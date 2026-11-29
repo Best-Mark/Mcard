@@ -67,8 +67,9 @@
         </div>
 
         <!-- 丰富展现（2026-11-29 用户定稿）：三种布局按内容自动选择（封面卡/图册卡/标准卡），稳定不跳动；
-             每张卡片吃自己名片的主题色 accent（无 accent 不写变量，CSS 回落站点主色） -->
-        <router-link v-for="c in list" :key="c.slug" :to="'/c/' + c.slug + '?src=market'" class="mk-card" :class="{ 'mk-card--cover': c.cover }" :style="c.accent ? { '--mk-ac': c.accent } : null">
+             每张卡片吃自己名片的主题色 accent（无 accent 不写变量，CSS 回落站点主色）；
+             模板色调（2026-11-30 定稿）：骨架行位不变，卡片按自己名片模板派生浅色调（mk-tpl-* 见样式区） -->
+        <router-link v-for="c in list" :key="c.slug" :to="'/c/' + c.slug + '?src=market'" class="mk-card" :class="[{ 'mk-card--cover': c.cover }, 'mk-tpl-' + (c.template || 'tang')]" :style="c.accent ? { '--mk-ac': c.accent } : null">
           <img v-if="c.cover" class="mk-cover" :src="c.cover" loading="lazy" alt="" />
           <div class="mk-card-top">
             <div class="mk-avatar">
@@ -418,8 +419,9 @@ onMounted(async () => {
 .mk-count { margin-bottom: 10px; }
 .mk-empty-ico { font-size: 46px; color: #cbd5e1; }
 .mk-empty b { display: block; color: var(--text, #0f172a); margin: 8px 0; }
-/* 卡片统一 flex 列 + 底部贴齐：同行 bio/tags 行数不同时高度一致，底栏不错位 */
-.mk-card { display: flex; flex-direction: column; background: var(--bg-card, #fff); border: 1px solid var(--line, #e8edf4); border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 16px rgba(15,23,42,.05); transition: transform .15s, box-shadow .15s; }
+/* 卡片统一 flex 列 + 底部贴齐：同行 bio/tags 行数不同时高度一致，底栏不错位；
+   底色/墨色/标签色走模板派生变量 --mk-*（.mk-tpl-* 定义，默认 tang 口径），行位骨架不变 */
+.mk-card { display: flex; flex-direction: column; --mk-ink: var(--text, #0f172a); --mk-mut: var(--muted, #6b7688); --mk-tag-bg: #f4f4f2; --mk-tag-c: var(--muted, #6b7688); background: var(--mk-bg, var(--bg-card, #fff)); border: 1px solid var(--line, #f3f5f9); border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 16px rgba(15,23,42,.05); transition: transform .15s, box-shadow .15s; }
 /* 封面卡变体：顶部通栏大图（老内核不用 object-fit 以外的新特性；cover 在各端均可用） */
 .mk-cover { width: 100%; height: 132px; object-fit: cover; border-radius: 10px; background: #f1f5f9; margin-bottom: 12px; flex-shrink: 0; }
 .mk-card:active { transform: scale(.995); }
@@ -432,17 +434,47 @@ onMounted(async () => {
 /* LOGO 优先位：contain 不裁切品牌标，白底垫透明 PNG；头像降级时保持 cover（人像填满） */
 .mk-avatar img.is-logo { object-fit: contain; background: #ffffff; }
 .mk-ident { flex: 1; min-width: 0; }
-.mk-name { font-size: 16px; font-weight: 800; }
-.mk-title { font-size: 12px; color: var(--muted, #6b7688); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-name { font-size: 16px; font-weight: 800; color: var(--mk-ink, var(--text, #0f172a)); }
+.mk-title { font-size: 12px; color: var(--mk-mut, var(--muted, #6b7688)); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-dist { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--mk-ac, var(--primary, #2563eb)); background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
 .mk-meta { display: flex; gap: 8px; margin-top: 10px; flex-wrap: nowrap; overflow: hidden; flex-shrink: 0; }
 .mk-industry { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; }
-.mk-bio { font-size: 13px; color: var(--muted, #6b7688); line-height: 1.55; margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
+.mk-bio { font-size: 13px; color: var(--mk-mut, var(--muted, #6b7688)); line-height: 1.55; margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
 .mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; flex-shrink: 0; }
 .mk-gallery { display: flex; gap: 6px; margin: 10px 0 0; }
 .mk-gallery img { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; background: #f1f5f9; flex-shrink: 0; }
-.mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: #f4f4f2; color: var(--muted, #6b7688); white-space: nowrap; flex-shrink: 0; }
-.mk-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line, #e8edf4); font-size: 12px; color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; flex-shrink: 0; }
+.mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--mk-tag-bg, #f4f4f2); color: var(--mk-tag-c, var(--muted, #6b7688)); white-space: nowrap; flex-shrink: 0; }
+.mk-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line, #f3f5f9); font-size: 12px; color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; flex-shrink: 0; }
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
+
+/* 模板派生浅色调（2026-11-30 用户定稿）：骨架/行位不变，每张卡按自己名片模板取一套浅色
+   （底色 + 墨色 + 标签色），让每张卡有自己名片的味道；深底模板（elite/glass/acid/star/neon/poster 等）
+   不取原深底，统一派生同色系浅底 + 深墨字，保证列表扫视与可读性。
+   行业/距离/底栏仍用名片自身主题色 --mk-ac（无 accent 回落站点主色），与模板色互不干扰。
+   值与 card-template-palettes.css 各模板色系同源，只做浅化；新增模板记得来这里补一行。 */
+.mk-tpl-tang       { --mk-bg:#fdf6ee; --mk-ink:#3b2a1c; --mk-mut:#8a7355; --mk-tag-bg:#f7efe2; --mk-tag-c:#8a6a3c; }
+.mk-tpl-vanna      { --mk-bg:#f0f6fb; --mk-ink:#0c2a4d; --mk-mut:#5b7c99; --mk-tag-bg:#e7f1f8; --mk-tag-c:#2a6a96; }
+.mk-tpl-phantom    { --mk-bg:#eff7f2; --mk-ink:#14532d; --mk-mut:#4e7a64; --mk-tag-bg:#e3f2ea; --mk-tag-c:#2f7d55; }
+.mk-tpl-lava       { --mk-bg:#f4f3f5; --mk-ink:#1a1a1e; --mk-mut:#6b6b76; --mk-tag-bg:#faeee4; --mk-tag-c:#c2410c; }
+.mk-tpl-star       { --mk-bg:#f1f1f6; --mk-ink:#1a1a24; --mk-mut:#7a7a90; --mk-tag-bg:#ececf2; --mk-tag-c:#5a5a78; }
+.mk-tpl-alas       { --mk-bg:#fdf3f4; --mk-ink:#4a0d14; --mk-mut:#96616a; --mk-tag-bg:#f8e9eb; --mk-tag-c:#a01722; }
+.mk-tpl-classic    { --mk-bg:#f2f7fd; --mk-ink:#0f172a; --mk-mut:#64748b; --mk-tag-bg:#eff6ff; --mk-tag-c:#2563eb; }
+.mk-tpl-minimal    { --mk-bg:#fafafa; --mk-ink:#111827; --mk-mut:#6b7280; --mk-tag-bg:#f3f4f6; --mk-tag-c:#374151; }
+.mk-tpl-elite      { --mk-bg:#f5f4f1; --mk-ink:#1c1917; --mk-mut:#78716c; --mk-tag-bg:#f6f1e8; --mk-tag-c:#96712e; }
+.mk-tpl-vivid      { --mk-bg:#f7f3fe; --mk-ink:#2e1065; --mk-mut:#7c6a9c; --mk-tag-bg:#f1ecfb; --mk-tag-c:#6d28d9; }
+.mk-tpl-seal       { --mk-bg:#f0f4fa; --mk-ink:#12213c; --mk-mut:#475569; --mk-tag-bg:#e7edf7; --mk-tag-c:#1e3a8a; }
+.mk-tpl-contact    { --mk-bg:#f0f3f8; --mk-ink:#12202e; --mk-mut:#4a5b6e; --mk-tag-bg:#f4f1ea; --mk-tag-c:#6b5a3c; }
+.mk-tpl-navygold   { --mk-bg:#eff3f8; --mk-ink:#12202e; --mk-mut:#4a5b6e; --mk-tag-bg:#f2efe7; --mk-tag-c:#6b5a3c; }
+.mk-tpl-paper      { --mk-bg:#f5f4f0; --mk-ink:#111111; --mk-mut:#6b675f; --mk-tag-bg:#ffffff; --mk-tag-c:#595959; }
+.mk-tpl-glass      { --mk-bg:#edf2f7; --mk-ink:#17222e; --mk-mut:#5b7183; --mk-tag-bg:#e5edf4; --mk-tag-c:#2f5a7d; }
+.mk-tpl-wood       { --mk-bg:#faf4ea; --mk-ink:#3b2f24; --mk-mut:#735b3f; --mk-tag-bg:#f5ecdc; --mk-tag-c:#7b6344; }
+.mk-tpl-neon       { --mk-bg:#f5eff6; --mk-ink:#2a1533; --mk-mut:#8a7a96; --mk-tag-bg:#fdeaf4; --mk-tag-c:#d6337f; }
+.mk-tpl-acid       { --mk-bg:#f7fae8; --mk-ink:#1f2408; --mk-mut:#7f8f2e; --mk-tag-bg:#eef4d4; --mk-tag-c:#5f7010; }
+.mk-tpl-pop        { --mk-bg:#f5f2fa; --mk-ink:#241b3a; --mk-mut:#6d5f8c; --mk-tag-bg:#f1ecf8; --mk-tag-c:#5b21b6; }
+.mk-tpl-magazine   { --mk-bg:#f3f1ea; --mk-ink:#1a1a1a; --mk-mut:#5c5850; --mk-tag-bg:#ece9df; --mk-tag-c:#5c5850; }
+.mk-tpl-poster     { --mk-bg:#eef3f8; --mk-ink:#17222e; --mk-mut:#64748b; --mk-tag-bg:#e6edf5; --mk-tag-c:#2a6a96; }
+.mk-tpl-ticket     { --mk-bg:#f8f4ec; --mk-ink:#2a2118; --mk-mut:#7d6a52; --mk-tag-bg:#f3ecdf; --mk-tag-c:#8a6a3c; }
+.mk-tpl-horizontal { --mk-bg:#f0f4f8; --mk-ink:#17222e; --mk-mut:#64748b; --mk-tag-bg:#e7eef5; --mk-tag-c:#2a6a96; }
+.mk-tpl-sidebar    { --mk-bg:#f9f6ef; --mk-ink:#2a2118; --mk-mut:#7d6a52; --mk-tag-bg:#f3ecdd; --mk-tag-c:#8a6a3c; }
 </style>
