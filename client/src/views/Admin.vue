@@ -1442,11 +1442,11 @@ async function saveUpdateConfig() {
 /* 布局 */
 .admin-layout { display: flex; min-height: 100vh; }
 .side { width: 224px; flex: 0 0 224px; background: linear-gradient(180deg, #0f172a, #111c33); color: #cbd5e1; padding: 18px 12px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 60; }
-.side-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: #fff; padding: 4px 8px 22px; }
-.side-brand > div { position: relative; line-height: 1.2; }
+.side-brand { display: flex; align-items: stretch; gap: 10px; font-size: 18px; font-weight: 800; color: #fff; padding: 4px 8px 22px; }
+.side-brand > div { line-height: 22px; }
+.side-brand small { display: block; margin-top: 2px; font-size: 10px; line-height: 14px; color: #64748b; font-weight: 400; }
 .side-brand em { color: #60a5fa; font-style: normal; }
-.side-brand small { position: absolute; left: 0; top: 100%; margin-top: 3px; font-size: 10px; color: #64748b; font-weight: 400; white-space: nowrap; }
-.side-logo { width: 44px; height: 44px; display: grid; place-items: center; font-size: 21px; color: #fff; flex-shrink: 0; }
+.side-logo { width: 40px; height: auto; align-self: stretch; display: grid; place-items: center; font-size: 20px; color: #fff; flex-shrink: 0; }
 .side-logo-img { object-fit: contain; padding: 3px; background: none; color: #0f172a; }
 .side-label { font-size: 10px; letter-spacing: 1px; color: #475569; padding: 12px 12px 6px; text-transform: uppercase; }
 .side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; }
