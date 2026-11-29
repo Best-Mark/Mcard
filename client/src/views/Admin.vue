@@ -354,12 +354,13 @@
                     </div>
                     <span class="small muted cfg-hint">最多 10 张，仅 jpg/png/gif/webp，分享时随机取用一张</span>
                   </div>
-                  <!-- 多行编辑：large 或 type=textarea 都走 textarea（协议/隐私等长文本不再挤成单行输入框） -->
+                  <!-- 多行编辑：large 或 type=textarea 都走 textarea（协议/隐私等长文本不再挤成单行输入框）。
+                       ⚠️ 这条 v-else-if 链到 <input v-else> 为止必须连续，中间不能插独立 v-if（会断链导致控件+裸值框双渲染） -->
                   <textarea v-else-if="f.large || f.type === 'textarea'" v-model="cfg[f.key]" class="textarea" rows="8" :placeholder="f.type === 'secret' ? (cfg[f.key] ? '留空则不修改已保存的密钥' : '粘贴 PEM 全文') : (f.placeholder || '')"></textarea>
-                  <!-- 带内置默认模板的长文本（协议/隐私）：一键恢复默认 = 清空后保存，服务端回落内置模板 -->
-                  <button v-if="f.type === 'textarea' && (f.label || '').includes('留空用内置默认模板')" class="cfg-manual-link" @click="restoreField(f)">恢复默认</button>
                   <input v-else v-model="cfg[f.key]" class="input" :type="f.type === 'secret' && !revealed[f.key] ? 'password' : 'text'"
                          :placeholder="f.type === 'secret' ? (cfg[f.key] ? '•••••• 已配置，留空不改' : '未配置') : ''" />
+                  <!-- 带内置默认模板的长文本（协议/隐私）：一键恢复默认 = 清空后保存，服务端回落内置模板 -->
+                  <button v-if="f.type === 'textarea' && (f.label || '').includes('留空用内置默认模板')" class="cfg-manual-link" @click="restoreField(f)">恢复默认</button>
                   <button v-if="f.type === 'secret' && f.upload && manualSecrets[f.key]" class="cfg-manual-link" @click="backToFileMode(f)">改用文件上传</button>
                   <!-- 非文件类字段的补充说明：图片字段自带 hint，文件类走 fileHint，这里只服务手工输入项 -->
                   <span v-if="f.hint && f.type !== 'image' && !f.upload" class="small muted cfg-hint">{{ f.hint }}</span>
