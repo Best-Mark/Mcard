@@ -213,7 +213,10 @@
                 <td>¥{{ ((u.balance_cents || 0) / 100).toFixed(2) }}</td>
                 <td>{{ u.card_count }}</td><td>{{ u.paid_orders }}</td>
                 <td><span class="badge" :class="u.status === 'active' ? 'ok' : 'off'">{{ u.status }}</span></td>
-                <td><button class="btn btn-sm btn-ghost" :disabled="busy || u.role === 'super_admin'" @click="setUserStatus(u)">{{ u.status === 'active' ? '停用' : '启用' }}</button></td>
+                <td>
+                  <a v-if="u.card_slug" class="btn btn-sm btn-ghost" :href="'/c/' + u.card_slug + '?src=admin'" target="_blank" rel="noopener">查看名片</a>
+                  <button class="btn btn-sm btn-ghost" :disabled="busy || u.role === 'super_admin'" @click="setUserStatus(u)">{{ u.status === 'active' ? '停用' : '启用' }}</button>
+                </td>
               </tr></tbody></table></div>
             <div v-if="!users.length" class="empty">暂无用户</div>
           </div>

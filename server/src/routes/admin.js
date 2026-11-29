@@ -119,6 +119,7 @@ router.get('/users', adminRequired, wrap((_req, res) => {
   const rows = db.prepare(`SELECT u.id, u.phone, u.nickname, u.role, u.status, u.created_at,
     u.is_promoter, u.invite_code, u.balance_cents,
     (SELECT COUNT(*) FROM cards c WHERE c.user_id = u.id) AS card_count,
+    (SELECT c.slug FROM cards c WHERE c.user_id = u.id ORDER BY c.id LIMIT 1) AS card_slug,
     (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = 'paid') AS paid_orders,
     (SELECT COUNT(*) FROM users inv WHERE inv.invited_by = u.id) AS invitee_count
     FROM users u ORDER BY u.id DESC LIMIT 300`).all()
