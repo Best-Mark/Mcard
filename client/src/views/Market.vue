@@ -449,25 +449,20 @@ onMounted(async () => {
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
 
-/* 底纹（2026-11-30 用户定稿）：名片页 .cv-sheen 同款丝绸质感，铺在整张卡面最上层（薄纱盖版）——
-   不用垫底方案：封面/图册/头像等不透明子块会把垫底纹理盖得每张卡残缺不一，
-   盖版让所有卡观感一致；alpha 仅 .018~.10 不遮字；pointer-events:none 不影响点击。
-   层压到 6 层（缎面柔光 + 微颗粒×2 + 斜纹 + 缎光带 + 角部投影），低端机 GPU 栅格化不吃紧；
-   全字面量 rgba 老内核兼容、四边定位；列表卡只取静态、不播呼吸/扫光动画 */
+/* 底纹（2026-11-30 用户定稿）：名片页 .cv-sheen 同款丝绸质感，铺在整张卡面最上层（薄纱盖版），
+   pointer-events:none 不影响点击、alpha 仅 .02~.06 不遮字。
+   ⚠️ 实现踩坑（真机实锤）：最初 6 层 CSS 渐变（微颗粒×2+斜纹×2+缎光+光影）在老 X5 内核
+   会按卡片高度/内容量随机掉层——同机有的卡纹全、有的只剩局部、有的整层不画。
+   治法 = 把织纹压成 1 个 8px SVG 瓦片平铺（斜纹+颗粒一体，data URI 零请求）+ 1 层缎光，
+   共 2 层、栅格化开销恒定，所有卡必然一致；瓦片用显式 px 不用 em（微信字体放大不改变纹距） */
 .mk-card > * { position: relative; z-index: 1; }
 .mk-card::after {
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   z-index: 2; border-radius: inherit; pointer-events: none;
-  background-image:
-    radial-gradient(140% 110% at 28% 12%, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 42%, transparent 68%),
-    radial-gradient(rgba(255,255,255,.055) .8px, transparent 1.1px),
-    radial-gradient(rgba(255,255,255,.03) .7px, transparent 1px),
-    repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 5px),
-    linear-gradient(115deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,.035) 52%, rgba(255,255,255,0) 78%),
-    radial-gradient(130% 110% at 85% 95%, rgba(0,0,0,.09) 0%, transparent 55%);
-  background-size: auto, .4em .4em, .4em .4em, auto, auto, auto;
-  background-position: 0 0, 0 0, .2em .2em, 0 0, center, center;
-  background-repeat: no-repeat, repeat, repeat, repeat, no-repeat, no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 8L8 0M0 0L8 8' stroke='%23ffffff' stroke-opacity='.04'/%3E%3Ccircle cx='1.5' cy='2.5' r='.7' fill='%23ffffff' fill-opacity='.06'/%3E%3Ccircle cx='5.5' cy='6.5' r='.6' fill='%23ffffff' fill-opacity='.035'/%3E%3C/svg%3E"), linear-gradient(115deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.04) 52%, rgba(255,255,255,0) 80%);
+  background-size: 8px 8px, auto;
+  background-position: 0 0, center;
+  background-repeat: repeat, no-repeat;
 }
 
 /* 模板身份头真实配色（2026-11-30 用户定稿，推翻此前浅色调派生）：整卡穿模板深色身份头，
