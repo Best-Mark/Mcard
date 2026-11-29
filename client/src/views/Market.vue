@@ -449,20 +449,20 @@ onMounted(async () => {
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
 
-/* 底纹（2026-11-30 用户定稿）：名片页 .cv-sheen 同款丝绸质感，铺在整张卡面最上层（薄纱盖版），
-   pointer-events:none 不影响点击、alpha 仅 .02~.06 不遮字。
-   ⚠️ 实现踩坑（真机实锤）：最初 6 层 CSS 渐变（微颗粒×2+斜纹×2+缎光+光影）在老 X5 内核
-   会按卡片高度/内容量随机掉层——同机有的卡纹全、有的只剩局部、有的整层不画。
-   治法 = 把织纹压成 1 个 8px SVG 瓦片平铺（斜纹+颗粒一体，data URI 零请求）+ 1 层缎光，
-   共 2 层、栅格化开销恒定，所有卡必然一致；瓦片用显式 px 不用 em（微信字体放大不改变纹距） */
+/* 底纹质感（2026-11-30 用户定稿）：细腻丝缎光——铺在整张卡面最上层的两层不重复渐变
+   （顶部受光 + 一条斜缎光带），pointer-events:none 不影响点击、不遮字。
+   ⚠️ 真机实锤两轮踩坑：① 多层 CSS 渐变在老 X5 按卡高/内容量随机掉层（卡与卡不一致）；
+   ② 8px SVG 瓦片平铺滚动时 GPU 按块重栅格化，出现「一块块动」的撕裂且细纹显糙。
+   结论：X5 上任何 repeat 平铺纹理都不可用——最终只留两层 no-repeat 纯渐变，
+   光滑绸缎质感、零平铺零颗粒，层少光柔，所有卡必然一致 */
 .mk-card > * { position: relative; z-index: 1; }
 .mk-card::after {
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   z-index: 2; border-radius: inherit; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 8L8 0M0 0L8 8' stroke='%23ffffff' stroke-opacity='.04'/%3E%3Ccircle cx='1.5' cy='2.5' r='.7' fill='%23ffffff' fill-opacity='.06'/%3E%3Ccircle cx='5.5' cy='6.5' r='.6' fill='%23ffffff' fill-opacity='.035'/%3E%3C/svg%3E"), linear-gradient(115deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,.04) 52%, rgba(255,255,255,0) 80%);
-  background-size: 8px 8px, auto;
+  background-image: radial-gradient(140% 120% at 22% 0%, rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 40%, transparent 65%), linear-gradient(115deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,.045) 50%, rgba(255,255,255,0) 76%);
+  background-size: auto, auto;
   background-position: 0 0, center;
-  background-repeat: repeat, no-repeat;
+  background-repeat: no-repeat, no-repeat;
 }
 
 /* 模板身份头真实配色（2026-11-30 用户定稿，推翻此前浅色调派生）：整卡穿模板深色身份头，
