@@ -254,7 +254,7 @@ router.put('/config', superRequired, wrap((req, res) => {
     if (isImageKey(k) && String(v ?? '') === '' && !removedList.includes(k)) {
       // 审计：谁试图把已配置的图片写成空值，pm2 日志直接可查（排查「更新后 LOGO 丢失」）
       if (k === 'site_logo' && settings.get('site_logo', '')) {
-        console.warn(`[Config] 已拦截 site_logo 空值写入（保留原值） ip=${req.ip} ua=${String(req.headers['user-agent'] || '').slice(0, 80)}`)
+        console.warn(`[${new Date().toLocaleString('sv-SE')}] [Config] 已拦截 site_logo 空值写入（保留原值） ip=${req.ip} ua=${String(req.headers['user-agent'] || '').slice(0, 80)}`)
       }
       continue
     }
@@ -305,7 +305,7 @@ router.put('/config', superRequired, wrap((req, res) => {
       const logoVal = JSON.parse(logoEntry[1])
       const prev = settings.get('site_logo', '')
       if (logoVal && logoVal !== prev) {
-        console.log(`[Config] site_logo 变更: ${prev || '(空)'} → ${logoVal} ip=${req.ip}`)
+        console.log(`[${new Date().toLocaleString('sv-SE')}] [Config] site_logo 变更: ${prev || '(空)'} → ${logoVal} ip=${req.ip}`)
       }
       if (logoVal) {
         db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES ('site_logo_last', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(logoEntry[1])

@@ -29,7 +29,13 @@ function restoreSiteLogoIfWiped(reason) {
     const logoBackup = String(settings.get('site_logo_last', '') || '')
     if (logoNow || !logoBackup) return
     db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES ('site_logo', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(JSON.stringify(logoBackup))
-    console.log(`[SelfHeal] 站点LOGO曾被写空，已从备份恢复（${reason}） →`, logoBackup)
+    console.log(`[${new Date().toLocaleString('sv-SE')}] [SelfHeal] 站点LOGO曾被写空，已从备份恢复（${reason}） →`, logoBackup)
+    // 数据库层审计（db.js 触发器）记录了 site_logo 的每一次变化，直接打印最近案发时间线定位写空者
+    try {
+      const rows = db.prepare('SELECT changed_at, old_value, new_value FROM config_audit ORDER BY id DESC LIMIT 8').all()
+      console.log(`[${new Date().toLocaleString('sv-SE')}] [SelfHeal] site_logo 变更审计（新→旧，空值 "" 即写空现场）：\n` +
+        rows.map(r => `  ${r.changed_at}  ${String(r.old_value).slice(0, 80)} => ${String(r.new_value).slice(0, 80)}`).join('\n'))
+    } catch { /* 审计表不存在时忽略 */ }
   } catch (e) { console.error('[SelfHeal] 站点LOGO备份恢复失败', e.message) }
 }
 restoreSiteLogoIfWiped('启动')
@@ -190,7 +196,7 @@ process.on('uncaughtException', err => console.error('[Uncaught]', err))
 process.on('unhandledRejection', err => console.error('[UnhandledRejection]', err))
 
 const server = app.listen(config.PORT, config.HOST, () => {
-  console.log(`MCard API 已启动: http://localhost:${config.PORT}  (支付模式: ${settings.payConfig().PAY_MODE})`)
+  console.log(`[${new Date().toLocaleString('sv-SE')}] MCard API 已启动: http://localhost:${config.PORT}  (支付模式: ${settings.payConfig().PAY_MODE})`)
   updater.startAutoUpdateLoop()
   startPayReconcileLoop()
   startPlanExpiryLoop()

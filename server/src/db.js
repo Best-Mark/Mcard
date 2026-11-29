@@ -580,4 +580,30 @@ if (!seeded('seed_regions_v2')) {
   })()
 }
 
+// ---------------- site_logo 数据库层审计（2026-11-29 排查「版本更新后站点LOGO丢」） ----------------
+// API 层日志只覆盖 PUT /config，写空者若绕过接口（任何代码路径直接写库）将无迹可查。
+// 触发器在 SQLite 层记录 site_logo 的每一次值变化/删除（旧值/新值/本地时间），谁改的一目了然；
+// 备份恢复自愈（app.js）触发时会把最近审计记录打进 pm2 日志，直接给出案发时间线。
+try {
+  db.exec(`CREATE TABLE IF NOT EXISTS config_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT,
+    changed_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  )`)
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_site_logo_update
+    AFTER UPDATE OF value ON site_config
+    WHEN OLD.key = 'site_logo' AND NEW.value IS NOT OLD.value
+  BEGIN
+    INSERT INTO config_audit (key, old_value, new_value) VALUES ('site_logo', OLD.value, NEW.value);
+  END`)
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_site_logo_delete
+    AFTER DELETE ON site_config
+    WHEN OLD.key = 'site_logo'
+  BEGIN
+    INSERT INTO config_audit (key, old_value, new_value) VALUES ('site_logo', OLD.value, '(整行被删除)');
+  END`)
+} catch (e) { console.error('[DB] site_logo 审计触发器创建失败（不影响启动）', e.message) }
+
 module.exports = db
