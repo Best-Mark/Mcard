@@ -345,9 +345,17 @@ function mountIo() {
     if (Object.keys(patch).length) shown.value = { ...shown.value, ...patch }
   }, { root: pagesEl.value, threshold: 0.12 }) } catch { io = null }
 }
+// 性能（2026-11-29）：deep watch 在拖动/滑杆调参时每帧触发，测量读 offsetHeight 是同步布局
+// （写样式→读布局=强制回流）。合并到 80ms 窗口尾统一量一次，拖动期间不再逐帧回流；
+// quickbar 跟手定位保持同步不走节流（只写 transform，成本低）
+let measurePending = 0
 watch(() => props.data, () => {
-  nextTick(() => { measureU(); scanAnims(); measureSel() })
   positionQuick()
+  if (measurePending) return
+  measurePending = setTimeout(() => {
+    measurePending = 0
+    nextTick(() => { measureU(); scanAnims(); measureSel() })
+  }, 80)
 }, { deep: true })
 watch(() => props.selKey, k => {
   if (inplaceKey.value && inplaceKey.value !== k) finishInplace()
@@ -366,6 +374,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   if (io) io.disconnect()
+  clearTimeout(measurePending)
   clearInterval(scTimer)
   clearTimeout(pgReplayTimer)
   clearTimeout(pgAnimTimer)

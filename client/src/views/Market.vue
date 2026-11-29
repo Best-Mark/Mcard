@@ -108,7 +108,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onActivated, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
 import { showToast, toggleDrawer } from '../store'
@@ -252,6 +252,7 @@ function onMapPicked(p) {
 }
 
 async function load() {
+  lastLoadAt = Date.now()
   loading.value = true; error.value = ''
   try {
     const params = { limit: 40 }
@@ -294,8 +295,12 @@ async function relocate() {
   } finally { locating.value = false }
 }
 
-onMounted(async () => {
-  // 门户首页跳转来的筛选：q=关键词、industry=行业、city=城市(+lat/lng=地图原点)、sort=排序
+// KeepAlive 缓存本页（App.vue include）：URL 筛选变化时重新应用筛选并重拉，否则超时静默刷新
+defineOptions({ name: 'Market' })
+let lastQueryKey = JSON.stringify(route.query || {})
+let lastLoadAt = 0
+const KEEP_REFRESH_MS = 60 * 1000
+function applyQueryFilters() {
   const q = String(route.query.q || '').trim()
   if (q) keyword.value = q
   const ind = String(route.query.industry || '').trim()
@@ -304,11 +309,6 @@ onMounted(async () => {
   const latQ = Number(route.query.lat)
   const lngQ = Number(route.query.lng)
   if (Number.isFinite(latQ) && Number.isFinite(lngQ)) { coords.value = { lat: latQ, lng: lngQ }; originCoords.value = { lat: latQ, lng: lngQ }; originSource.value = 'map' }
-
-  // 性能（2026-11-29）：列表请求最先发出——定位授权/降级链最长可拖 20s+（微信 SDK 8s → GPS 8s → IP 6s），
-  // 旧实现「先等元信息和定位再拉列表」是「点开集市半天不出内容」的主因。定位后台预热，
-  // 就绪后按新原点静默重拉一次（距离排序/距离标签）。
-  loadMeta().catch(() => {})
   if (cityQ) {
     city.value = cityQ
     if (!originSource.value) originSource.value = 'city'
@@ -319,9 +319,31 @@ onMounted(async () => {
   }
   const sortQ = String(route.query.sort || '')
   if (sortQ === 'views' || sortQ === 'distance') sort.value = sortQ
+  return cityQ
+}
+onActivated(() => {
+  const k = JSON.stringify(route.query || {})
+  if (k !== lastQueryKey) {
+    // 门户跳转 /market?q=..&city=.. 的筛选在缓存页上也能生效
+    lastQueryKey = k
+    applyQueryFilters()
+    load()
+  } else if (lastLoadAt && Date.now() - lastLoadAt > KEEP_REFRESH_MS) {
+    load() // 缓存页超过 1 分钟再静默刷新一次，平时直接秒开
+  }
+})
+
+onMounted(async () => {
+  const cityQ = applyQueryFilters()
+  // 性能（2026-11-29）：列表请求最先发出——定位授权/降级链最长可拖 20s+（微信 SDK 8s → GPS 8s → IP 6s），
+  // 旧实现「先等元信息和定位再拉列表」是「点开集市半天不出内容」的主因。定位后台预热，
+  // 就绪后按新原点静默重拉一次（距离排序/距离标签）。
+  loadMeta().catch(() => {})
   load()
-  // URL 带坐标（门户跳转的地图原点）同样回填地名
-  if (Number.isFinite(latQ) && Number.isFinite(lngQ)) resolveOriginPlace(latQ, lngQ)
+  // URL 带坐标（门户跳转的地图原点）回填地名
+  if (Number.isFinite(Number(route.query.lat)) && Number.isFinite(Number(route.query.lng))) {
+    resolveOriginPlace(Number(route.query.lat), Number(route.query.lng))
+  }
 
   // 无 query 城市/坐标时才预热定位；带明确筛选时尊重用户选择，不覆盖原点
   if (!cityQ && !coords.value) {

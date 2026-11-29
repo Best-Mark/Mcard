@@ -2,9 +2,15 @@
   <router-view v-slot="{ Component }">
     <DesktopShell v-if="useShell">
       <DesktopOverview v-if="isDesktopHome" />
-      <component v-else :is="Component" />
+      <!-- 性能（2026-11-29）：集市/工作台是高频往返页，KeepAlive 缓存实例切页秒开；
+           页内各自用 onActivated 做「URL 筛选变化重拉 + 超时静默刷新」，数据不会陈旧 -->
+      <KeepAlive v-else :include="KEEP_ALIVE">
+        <component :is="Component" />
+      </KeepAlive>
     </DesktopShell>
-    <component v-else :is="Component" />
+    <KeepAlive v-else :include="KEEP_ALIVE">
+      <component :is="Component" />
+    </KeepAlive>
   </router-view>
   <!-- 配色风格 / 名片集市 / 资料编辑是独立设计页，自带底部功能条与保存收敛，不再叠原来的 tabbar -->
   <MemberNav v-if="!isPC && !hideMemberNav" />
@@ -39,6 +45,9 @@ const useShell = computed(() => {
   const p = route.path
   return p === '/market' || (p.startsWith('/me') && !p.startsWith('/me/pay'))
 })
+// KeepAlive 白名单（与组件 defineOptions name 对应）：只缓存高频往返、无脏数据风险的页面。
+// 名片公开页 /c/:slug 绝不缓存（owner/访客双态 + slug 复用），编辑类页面每次都要新实例。
+const KEEP_ALIVE = ['Market', 'Dashboard']
 </script>
 
 <style scoped>

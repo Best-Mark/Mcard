@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, onActivated, onDeactivated } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
 import { showToast, toggleDrawer, siteConfig } from '../store'
@@ -65,6 +65,7 @@ const loading = ref(true)
 const busy = ref(false)
 const loadError = ref('')
 let loadStarted = false
+let lastLoadAt = 0
 
 // 顶栏随滚动方向收起/出现：往下推（页面向下滚）收起，往上拉（页面向上滚）出现，停在顶部必现。
 // 用 rAF 节流 + 6px 阈值，避免轻微抖动反复切换；独立标志不与业务状态耦合。
@@ -83,12 +84,23 @@ function onScroll() {
     lastScrollY = y
   })
 }
-onMounted(() => { lastScrollY = window.scrollY || 0; window.addEventListener('scroll', onScroll, { passive: true }) })
-onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); if (scrollRaf) cancelAnimationFrame(scrollRaf) })
+// KeepAlive 缓存本页（App.vue include）：滚动监听改由 activated/deactivated 挂拆，
+// 缓存期间在别的页面滚动不能继续驱动本页顶栏；回来超时静默刷新数据
+defineOptions({ name: 'Dashboard' })
+function attachScroll() { lastScrollY = window.scrollY || 0; window.addEventListener('scroll', onScroll, { passive: true }) }
+function detachScroll() { window.removeEventListener('scroll', onScroll); if (scrollRaf) cancelAnimationFrame(scrollRaf); scrollRaf = 0 }
+onMounted(attachScroll)
+onActivated(() => {
+  attachScroll()
+  if (lastLoadAt && Date.now() - lastLoadAt > 60 * 1000) load()
+})
+onDeactivated(detachScroll)
+onBeforeUnmount(detachScroll)
 
 async function load() {
   if (loadStarted && loading.value) return
   loadStarted = true
+  lastLoadAt = Date.now()
   loading.value = true
   loadError.value = ''
   try {
