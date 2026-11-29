@@ -364,9 +364,15 @@
         <section v-if="tab === 'config'" class="config-section">
           <div class="panel-head stand-alone"><h2>配置中心</h2><span class="small muted">分组管理 · 保存后立即生效</span></div>
           <div class="config-layout">
-            <!-- 分组导航：横向胶囊条（吸顶随长表单滚动，分组上下文不丢），右侧整宽给表单 -->
+            <!-- 两级导航：大类子菜单（站点运营/平台接入）+ 组内分组胶囊条（吸顶随长表单滚动） -->
+            <div class="config-cat card" role="tablist" aria-label="配置分类">
+              <button v-for="c in CFG_CATS" :key="c" :class="{ on: activeCat === c }" @click="switchCat(c)">
+                <b>{{ c === 'ops' ? '站点运营' : '平台接入' }}</b>
+                <small>{{ catCount(c) }} 个分组 · {{ c === 'ops' ? '站点 · 协议 · 素材 · 分销' : '支付 · 短信 · 小程序 · 存储' }}</small>
+              </button>
+            </div>
             <nav class="config-tabs card" aria-label="配置分组">
-              <button v-for="g in cfgGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="activeGroup = g.key">
+              <button v-for="g in visibleGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="activeGroup = g.key">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(groupMeta(g.key).i)" :key="i" :d="d" /></svg>
                 <b>{{ g.label }}</b>
                 <small>{{ groupDone(g) }}/{{ (g.fields || []).length }}</small>
@@ -788,6 +794,22 @@ const optionsFor = k => OPTIONS[k] || null
 const groupDone = g => (g.fields || []).filter(f => String(cfg.value[f.type === 'secret' ? f.key + '_fp' : f.key] || '') !== '').length
 // 大字段通栏：长文本/图片/文件类在双列网格里独占一行，短输入两两成行对齐
 const isWideField = f => !!(f.large || ['image', 'images', 'file', 'files'].includes(f.type))
+
+// 配置分类：11 个分组按「站点运营 / 平台接入」两类收敛，避免一屏胶囊太多；
+// 服务端未来新增分组自动归入「平台接入」，不会漏显
+const CFG_CATS = ['ops', 'tech']
+const OPS_GROUP_KEYS = ['site', 'legal', 'share', 'promo']
+const activeCat = ref('ops')
+const catOf = key => (OPS_GROUP_KEYS.includes(key) ? 'ops' : 'tech')
+const catCount = c => cfgGroups.value.filter(g => catOf(g.key) === c).length
+const visibleGroups = computed(() => cfgGroups.value.filter(g => catOf(g.key) === activeCat.value))
+function switchCat(c) {
+  if (activeCat.value === c) return
+  activeCat.value = c
+  const keys = visibleGroups.value.map(g => g.key)
+  // 当前分组不在新类目里时落回该类第一个分组，避免右侧面板空转
+  if (!keys.includes(activeGroup.value) && keys.length) activeGroup.value = keys[0]
+}
 const currentGroup = computed(() => cfgGroups.value.find(g => g.key === activeGroup.value) || cfgGroups.value[0] || null)
 
 async function login() {
@@ -849,6 +871,7 @@ async function goOssConfig() {
   tab.value = 'config'
   await loadTab('config')
   activeGroup.value = 'oss'
+  activeCat.value = catOf('oss')
 }
 async function loadOss() {
   if (ossBusy.value) return
@@ -950,6 +973,7 @@ async function loadTab(k) {
       pendingSecrets.value = {} // 重新拉取到权威状态，清掉「已读取待保存」的本地标记
       cfgGroups.value = Object.entries(d.groups || {}).map(([key, g]) => ({ key, ...g }))
       if (cfgGroups.value.length && !cfgGroups.value.some(g => g.key === activeGroup.value)) activeGroup.value = cfgGroups.value[0].key
+      activeCat.value = catOf(activeGroup.value)
       // 地域下拉：独立于配置加载链，失败也不阻塞配置显示（MShop 教训：链尾请求失败=功能永远不出）
       loadOssRegions()
     }
@@ -1555,6 +1579,15 @@ async function saveUpdateConfig() {
 /* 配置中心 */
 .config-section { max-width: 1100px; }
 .config-layout { display: flex; flex-direction: column; gap: 14px; }
+/* 大类子菜单：两枚分段按钮（站点运营/平台接入），选中主题色实心 */
+.config-cat { display: flex; gap: 8px; padding: 8px; }
+.config-cat button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; }
+.config-cat button b { font-size: 13.5px; color: #475569; }
+.config-cat button small { font-size: 10.5px; color: #94a3b8; }
+.config-cat button:hover { background: #f1f5f9; }
+.config-cat button.on { background: var(--primary); }
+.config-cat button.on b { color: #fff; }
+.config-cat button.on small { color: rgba(255,255,255,.85); }
 /* 分组导航：横向胶囊条，吸顶（topbar 60px 下方）随长表单滚动；进度以 n/m 徽标呈现 */
 .config-tabs { position: sticky; top: 70px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
 .config-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; font-size: 13px; color: #475569; }
