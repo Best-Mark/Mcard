@@ -117,15 +117,17 @@ async function buy(p) {
 <style scoped>
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .lifetime-tip { margin-bottom: 14px; border-color: var(--primary); }
-.plan { padding: 20px; position: relative; }
+.plan { padding: 20px; position: relative; display: flex; flex-direction: column; }
 .plan.hot { border-color: var(--primary); box-shadow: 0 10px 30px rgba(37,99,235,.14); }
 .plan-hot { position: absolute; right: 12px; top: 12px; font-size: 10px; background: var(--primary); color: #fff; padding: 3px 8px; border-radius: 999px; }
 .plan h3 { font-size: 17px; }
 .price { font-size: 32px; font-weight: 800; margin: 14px 0 10px; letter-spacing: -1px; }
 .price small { font-size: 15px; margin-right: 2px; }
 .price span { font-size: 12px; color: var(--muted); font-weight: 400; letter-spacing: 0; margin-left: 4px; }
-.plan ul { list-style: none; margin: 0 0 18px; }
+.plan ul { list-style: none; margin: 0 0 14px; flex: 1; }
 .plan li { font-size: 12px; color: var(--muted); padding: 4px 0; }
+/* 按钮贴底对齐（MShop 双列卡四件套口径）：功能条数不同的卡等高，按钮统一在最底部 */
+.plan .btn { margin-top: auto; }
 
 /* 订单卡片化（原在浏览统计页，属套餐/权益范畴，迁至本页） */
 .section-title { font-size: 15px; font-weight: 700; }
