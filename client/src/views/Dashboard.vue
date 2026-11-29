@@ -5,8 +5,12 @@
        顶部 header 属于工作台 chrome（与统计/名片夹等页同款），不属于名片模板，公开页没有是正常的。 -->
   <div :class="{ 'dash-collapsed': topCollapsed }" :style="card ? { paddingTop: 'calc(50px + var(--safe-top))' } : null">
     <header v-if="card" class="dash-top">
-      <span class="dash-brand">M<em>Card</em></span>
-      <span class="dash-sub">我的名片</span>
+      <!-- 品牌位 = 站点LOGO + 站点名（后台站点配置，未传 LOGO 回退文字标）；点击循环全站配色主题（复用名片 11 套色板） -->
+      <button class="dash-brand" type="button" aria-label="切换全站配色" @click="onBrandClick">
+        <img v-if="siteConfig.site_logo" class="dash-logo" :src="siteConfig.site_logo" alt="" />
+        <span v-else class="dash-brand-txt">M<em>Card</em></span>
+        <span class="dash-sub">{{ siteConfig.site_name }}</span>
+      </button>
       <span class="spacer"></span>
       <button class="dash-icon" aria-label="分享名片" @click="doShare">↗</button>
       <button class="dash-icon" aria-label="查看二维码" @click="router.push(`/c/${card.slug}?save=1`)"><AppIcon name="qrcode" :size="19" /></button>
@@ -46,7 +50,8 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
-import { showToast, toggleDrawer } from '../store'
+import { showToast, toggleDrawer, siteConfig } from '../store'
+import { cycleAppTheme } from '../utils/app-theme'
 import { isWeChat } from '../utils/save-image'
 import { shareOrCopy } from '../utils/share'
 import { setCardShare } from '../utils/wx-share'
@@ -111,6 +116,12 @@ async function createCard() {
   } catch (e) { showToast(e.message, 'error') } finally { busy.value = false }
 }
 
+// 点品牌位循环全站配色：每点一次换一套（名片 11 套色板），toast 报当前主题名
+function onBrandClick() {
+  const t = cycleAppTheme()
+  showToast(`已切换「${t.label}」配色`, 'success')
+}
+
 async function doShare() {
   // 优先用服务端下发的公开 URL（动态域名、干净无 query），绝不带地址栏上的内部参数
   const url = card.value?.url || (card.value?.slug ? `${location.origin}/c/${card.value.slug}` : location.origin)
@@ -122,16 +133,21 @@ async function doShare() {
 </script>
 
 <style scoped>
-/* 工作台头部：中性品牌蓝，不随名片模板变化（它是工作台 chrome，不属于名片本身） */
-/* 沉浸式顶到物理屏幕最上：状态栏区域也绘制品牌蓝，左右统一 16px。
+/* 工作台头部：工作台 chrome，不属于名片本身；配色跟全站主题（点品牌位循环），不跟当前名片模板 */
+/* 沉浸式顶到物理屏幕最上：状态栏区域也绘制品牌底，左右统一 16px。
    fixed + 滚动方向收起：往下推收起、往上拉出现；根 div 的 padding-top 补偿 fixed 脱离的文档流。 */
 /* 毛玻璃质感（与底部 dock 同语言）：品牌渐变降透明度 + backdrop blur + 上下高光细边。
-   老内核不认 backdrop-filter 时只剩半透明品牌底，.78 不透明度保证白字对比度不丢。 */
-.dash-top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: calc(50px + var(--safe-top)); display: flex; align-items: center; gap: 8px; padding: var(--safe-top) 16px 0; color: #fff; transition: transform .26s ease; background: linear-gradient(90deg, rgba(122,30,21,.78), rgba(166,43,43,.78) 58%, rgba(201,162,39,.78)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+   渐变颜色跟全站主题走（--primary/--primary-2/--gold，点品牌位循环切换）；
+   首行纯色兜底给不认 color-mix 的老内核（= 默认唐红鎏金），.78 不透明度保证白字对比度不丢。 */
+.dash-top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: calc(50px + var(--safe-top)); display: flex; align-items: center; gap: 8px; padding: var(--safe-top) 16px 0; color: #fff; transition: transform .26s ease; background: linear-gradient(90deg, rgba(122,30,21,.78), rgba(166,43,43,.78) 58%, rgba(201,162,39,.78)); background: linear-gradient(90deg, color-mix(in srgb, var(--primary-2, #7a1e15) 78%, transparent), color-mix(in srgb, var(--primary, #a62b2b) 78%, transparent) 58%, color-mix(in srgb, var(--gold, #c9a227) 78%, transparent)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
 .dash-collapsed .dash-top { transform: translateY(-105%); }
-.dash-brand { font-weight: 800; font-size: 18px; }
-.dash-brand em { font-style: normal; opacity: .75; }
-.dash-sub { font-size: 12px; opacity: .8; }
+/* 品牌位：站点LOGO + 站点名，点击循环全站配色 */
+.dash-brand { display: flex; align-items: center; gap: 8px; min-width: 0; border: 0; background: none; padding: 0; color: #fff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dash-brand:active { opacity: .82; }
+.dash-brand-txt { font-weight: 800; font-size: 18px; flex: 0 0 auto; }
+.dash-brand-txt em { font-style: normal; opacity: .75; }
+.dash-logo { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; object-fit: cover; background: rgba(255,255,255,.92); }
+.dash-sub { font-size: 12px; opacity: .85; min-width: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-top .spacer { flex: 1; }
 /* 圆形玻璃按钮：半透明白底 + 自身 blur + 高光细描边，与顶栏毛玻璃同质感 */
 .dash-icon { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 17px; display: grid; place-items: center; }

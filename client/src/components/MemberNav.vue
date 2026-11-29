@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
   transform: translateX(100%); transition: transform .22s ease; box-shadow: -12px 0 40px rgba(0,0,0,.22);
 }
 .m-drawer.open { transform: translateX(0); }
-.m-drawer-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px; background: linear-gradient(135deg, #7a1e15, #a62b2b 58%, #c9a227); color: #fff; flex: 0 0 auto; }
+.m-drawer-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px; color: #fff; flex: 0 0 auto; background: linear-gradient(135deg, #7a1e15, #a62b2b 58%, #c9a227); background: linear-gradient(135deg, var(--primary-2, #7a1e15), var(--primary, #a62b2b) 58%, var(--gold, #c9a227)); }
 .m-drawer-ava { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; font-weight: 700; }
 .m-drawer-who { flex: 1; min-width: 0; }
 .m-drawer-who b { display: block; font-size: 13px; }

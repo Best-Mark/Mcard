@@ -3,6 +3,7 @@ import App from './App.vue'
 import router from './router'
 import api from './api'
 import { ensureSiteConfig, setAuth, auth, bindPendingInvite, markAuthReady } from './store'
+import { initAppTheme } from './utils/app-theme'
 import './styles/global.css'
 import './styles/desktop.css'
 // 模板缩略图配色唯一真相源：CardEdit / CardStyle 共用；全局引入保证配色风格页打开就有色块
@@ -15,6 +16,7 @@ import './styles/card-sheet.css'
 
 createApp(App).use(router).mount('#app')
 ensureSiteConfig(api)
+initAppTheme()
 
 // 自愈：已登录用户刷新后静默拉取权威用户态，同步推广员等后台可变的身份标记。
 // 失败保留 localStorage 旧值，不影响主流程。

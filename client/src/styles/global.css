@@ -98,7 +98,7 @@ img { display: block; max-width: 100%; }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 /* ⚠️ 渐变前必须写纯色 fallback：微信老 WebView 解析不了「渐变里嵌 var()」，
    整条 background 失效会露白底，配合白字就是「按钮文字消失」（2026-11-25 实锤）。 */
-.btn-primary { background: var(--primary, #a62b2b); background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; box-shadow: 0 4px 14px rgba(166,43,43,.24); }
+.btn-primary { background: var(--primary, #a62b2b); background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; box-shadow: 0 4px 14px rgba(var(--primary-rgb, 166,43,43), .24); }
 /* 独立设计页唯一保存按钮：纯色、无渐变、无写死蓝色光晕（避免与名片主题撞色）。
    弹层里只收起面板的按钮用 btn-ghost，不再和「完成」抢同一视觉权重。 */
 .btn-finish { background: var(--primary, #a62b2b); color: #fff; border-color: transparent; box-shadow: none; }
@@ -118,7 +118,7 @@ img { display: block; max-width: 100%; }
   width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: #fff; outline: none; transition: .18s;
 }
-.input:focus, .textarea:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(166,43,43,.1); }
+.input:focus, .textarea:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb, 166,43,43), .1); }
 .textarea { min-height: 84px; resize: vertical; }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
@@ -164,8 +164,8 @@ tr:last-child td { border-bottom: 0; }
 
 /* 会员区底部三栏 + 右抽屉：页面底部留白由 body.member-shell 统一抬高，避免被导航遮住 */
 .member-shell .page, .member-shell .dash-page, .member-shell .market-page { padding-bottom: 140px; }
-.nav-menu-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(166,43,43,.1); color: var(--primary); display: grid; place-items: center; position: relative; }
-.nav-menu-btn:active { background: rgba(166,43,43,.2); }
+.nav-menu-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(var(--primary-rgb, 166,43,43), .1); color: var(--primary); display: grid; place-items: center; position: relative; }
+.nav-menu-btn:active { background: rgba(var(--primary-rgb, 166,43,43), .2); }
 /* 菜单图标：三横 ↔ 三竖（右抽屉打开时），带状态体现。用 background 画三条，跨主题用 currentColor。 */
 .menu-glyph { display: block; width: 16px; height: 14px; border-radius: 2px; background: linear-gradient(currentColor, currentColor) 0 0/100% 2px no-repeat,
   linear-gradient(currentColor, currentColor) 0 6px/100% 2px no-repeat,
