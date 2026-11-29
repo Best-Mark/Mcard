@@ -44,6 +44,14 @@
               </div>
             </div>
 
+            <!-- 封面图（选填，2026-11-29）：集市列表封面卡形态——设置后列表里以顶部通栏大图展示；
+                 走素材库弹窗（ImageField 点图即换口径），保存接口本就接受 cards.cover -->
+            <div class="identity-block divided">
+              <div class="block-title">🖼 封面图（选填）</div>
+              <ImageField v-model="form.cover" label="集市封面大图（建议横图）" />
+              <p class="small muted" style="margin:8px 0 0">设置后你的名片在集市列表里会以顶部通栏大图的样式优先展示。</p>
+            </div>
+
             <!-- 名片头像入口已移除：名片视觉主体是上面的 LOGO，账户头像在个人中心单独管；
                  cards.avatar 字段保留（存量数据与分享缩略图兜底仍会读），不再在这里暴露编辑项。 -->
             <div class="identity-block divided">
@@ -250,7 +258,7 @@ const blank = {
   mobile: '', phone: '', email: '', wechat: '', alipay: '', whatsapp: '',
   wechat_pay_qr: '', alipay_pay_qr: '',
   address: '', address_detail: '', province: '', city: '', district: '', street: '',
-  avatar: '', logo: '', bio: '', tags: [], links: [], template: DEFAULT_TPL, theme: DEFAULT_PAL.theme, accent: THEMES[DEFAULT_PAL.theme].accent,
+  avatar: '', logo: '', cover: '', bio: '', tags: [], links: [], template: DEFAULT_TPL, theme: DEFAULT_PAL.theme, accent: THEMES[DEFAULT_PAL.theme].accent,
   industry: '', city: '', latitude: null, longitude: null, market_opt_in: false,
   qr_fg: DEFAULT_PAL.qrFg, qr_bg: DEFAULT_PAL.qrBg, qr_logo: false,
   qr_style: { dot: 'square', eye: 'square', gradTo: '', logoShape: 'rounded', bgImage: '' }
@@ -463,7 +471,7 @@ async function onMapPicked(p) {
 
 // 每类字段清单：保存时只提交当前分类，真正实现「填一类存一类」的渐进式完善
 const SECTION_FIELDS = {
-  identity: ['name', 'name_en', 'title', 'company', 'department', 'logo', 'avatar'],
+  identity: ['name', 'name_en', 'title', 'company', 'department', 'logo', 'avatar', 'cover'],
   bio: ['bio', 'company_intro', 'tags'],
   // ⚠️ 坐标必须随联系方式一起保存：本页的「选地区/自动定位/地图选点」都会改 latitude/longitude，
   // 若只存省市文本不存坐标，就会出现「地址明明改了、集市距离却按旧坐标算」的错配。
