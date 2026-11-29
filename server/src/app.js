@@ -24,7 +24,9 @@ try { syncVerifyFile() } catch (e) { console.error('[VerifyFile] 启动同步失
   try {
     if (db.prepare('SELECT 1 FROM site_config WHERE key = ?').get('site_logo_trim_v1')) return
     db.prepare("INSERT OR IGNORE INTO site_config (key, value) VALUES ('site_logo_trim_v1', '1')").run()
-    const m = /^\/uploads\/([A-Za-z0-9_.-]{4,120})\.(png|jpe?g|webp)$/i.exec(String(settings.get('site_logo', '') || ''))
+    // site_logo 可能是本地 /uploads/x.png，也可能是 OSS 完整 URL（https://…/uploads/x.png）——统一按尾部文件名解析；
+    // OSS 双写机制保证本地磁盘始终有原文件，裁完走 putLocalFile 回写云端
+    const m = /uploads\/([A-Za-z0-9_.-]{4,120})\.(png|jpe?g|webp)(?:[?#].*)?$/i.exec(String(settings.get('site_logo', '') || ''))
     if (!m) return
     const src = path.join(config.UPLOAD_DIR, `${m[1]}.${m[2]}`)
     if (!fs.existsSync(src)) return
