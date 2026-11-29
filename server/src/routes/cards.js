@@ -511,10 +511,14 @@ const payGateShell = ({ title, body }) => `<!doctype html>
   .tip { margin: 16px 0 0; color: #6b6459; font-size: 14px; letter-spacing: 1px; }
   .tip-sub { margin: 6px 0 0; color: #a09a90; font-size: 12px; letter-spacing: 1px; }
   .btn { display: inline-block; margin: 8px 0 4px; padding: 13px 44px; border-radius: 999px; background: #26221c; color: #ffffff; text-decoration: none; font-size: 15px; letter-spacing: 2px; }
-  .back { display: inline-block; margin-top: 26px; color: #8a8378; font-size: 13px; letter-spacing: 1px; text-decoration: none; }
-  .topbar { text-align: left; margin: 0 0 18px; }
-  .back-top { display: inline-flex; align-items: center; gap: 5px; padding: 9px 16px 9px 12px; border-radius: 999px; background: #ffffff; box-shadow: 0 6px 18px rgba(31, 27, 22, .06); color: #6b6459; font-size: 13px; letter-spacing: 1px; text-decoration: none; }
-  .back-top svg { display: block; }
+  /* 返回签：与名片公开页左上角「名片集市」竖签同款（2026-11-29 用户要求统一）——
+     透明毛玻璃吸附屏幕左上角、卡片外圆角矩形、逐字竖排「返回名片」不依赖 writing-mode；
+     fixed 全程可见，底部不再放返回链接。安全区两级兜底，按压微缩；宽屏贴内容栏左侧 */
+  .back-sign { position: fixed; left: 0; z-index: 60; top: 8px; top: calc(8px + env(safe-area-inset-top)); width: 38px; min-height: 96px; padding: 12px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; border-radius: 0 14px 14px 0; color: #26221c; background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 6px 10px 28px rgba(31,27,22,.16), inset -1px 1px 0 rgba(255,255,255,.45); text-decoration: none; transform-origin: left center; transition: transform .15s ease; }
+  .back-sign:active { transform: scale(.95); }
+  .back-sign span { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; line-height: 1; }
+  .back-sign span i { font-style: normal; }
+  @media (min-width: 900px) { .back-sign { left: calc(50% - 210px); } }
 </style></head><body><div class="wrap">${body}</div>${PAY_HIDPI}</body></html>`
 
 router.get('/public/:slug/pay', wrap((req, res) => {
@@ -523,9 +527,9 @@ router.get('/public/:slug/pay', wrap((req, res) => {
   if (!row) return res.status(404).type('html').send(payGateShell({ title: '名片不存在', body: '<h1>名片不存在</h1><p class="sub">链接可能已失效</p>' }))
   const name = escHtml(row.name || '对方')
   const cardUrl = `/c/${encodeURIComponent(row.slug)}`
-  // 返回入口双层：顶部胶囊为首屏常驻入口（长按动作面板/首屏外的底部链接都遮不住它），底部链接接住滚动后返回
-  const backTop = `<div class="topbar"><a class="back-top" href="${cardUrl}"><svg width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M6 1 1 6l5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>返回名片</a></div>`
-  const back = `<a class="back" href="${cardUrl}">返回名片</a>`
+  // 返回签 = 名片公开页左上角同款竖签（2026-11-29 用户要求统一）：fixed 吸附左上角全程可见，
+  // 逐字竖排「返回名片」，不再有顶部胶囊与底部链接两种形态
+  const backSign = `<a class="back-sign" href="${cardUrl}" aria-label="返回名片"><span aria-hidden="true"><i>返</i><i>回</i><i>名</i><i>片</i></span></a>`
   // 干净码（图内付款链接重渲染纯黑白）优先；无链接的存量异形码回落上传原图。
   // 1:1 像素渲染保证码图干净（见 codeImg/PAY_HIDPI 注释），URL 带 size= 供按 DPR 改写、v= 换码击穿缓存
   const wxImg = row.wechat_pay_link ? `/api/cards/public/${row.slug}/pay-link.png?platform=wechat&size=720&v=${bust(row.wechat_pay_link)}` : (row.wechat_pay_qr || '')
@@ -541,23 +545,23 @@ router.get('/public/:slug/pay', wrap((req, res) => {
     if (aliLink) {
       return res.type('html').send(payGateShell({
         title: `向 ${name} 付款`,
-        body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">正在打开支付宝…</p><a class="btn" href="${escHtml(aliLink)}">打开支付宝付款</a><script>location.replace(${jsStr(aliLink)})</script>${back}`
+        body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">正在打开支付宝…</p><a class="btn" href="${escHtml(aliLink)}">打开支付宝付款</a><script>location.replace(${jsStr(aliLink)})</script>`
       }))
     }
     if (aliImg) {
       return res.type('html').send(payGateShell({
         title: `向 ${name} 付款`,
-        body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">支付宝</p>${codeImg(aliImg, '支付宝收款码', aliFallback)}<p class="tip">长按识别二维码，立即支付</p>${back}`
+        body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">支付宝</p>${codeImg(aliImg, '支付宝收款码', aliFallback)}<p class="tip">长按识别二维码，立即支付</p>`
       }))
     }
     if (wxImg) {
       // 只有微信码的名片：支付宝内打不开微信码，给对称兜底（同微信分支「对方暂未开通微信收款」口径）
       return res.type('html').send(payGateShell({
         title: `向 ${name} 付款`,
-        body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">对方暂未开通支付宝收款</p>${codeImg(wxImg, '微信收款码', wxFallback)}<p class="tip">保存图片后用微信扫一扫</p>${back}`
+        body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">对方暂未开通支付宝收款</p>${codeImg(wxImg, '微信收款码', wxFallback)}<p class="tip">保存图片后用微信扫一扫</p>`
       }))
     }
-    return res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">对方还没上传收款码</p>${back}` }))
+    return res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">对方还没上传收款码</p>` }))
   }
 
   // 微信：scheme 跳转被微信内置浏览器拦截；收款码图片长按识别被微信收敛（不出识别菜单），
@@ -566,16 +570,16 @@ router.get('/public/:slug/pay', wrap((req, res) => {
     if (wxImg) {
       return res.type('html').send(payGateShell({
         title: `向 ${name} 付款`,
-        body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">微信支付</p>${codeImg(wxImg, '微信收款码', wxFallback)}<p class="tip">长按图片保存后，用微信扫一扫识别，直达微信支付</p><p class="tip-sub">扫一扫 → 右下角「相册」选图，自动识别</p>${back}${PAY_PREVIEW}`
+        body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">微信支付</p>${codeImg(wxImg, '微信收款码', wxFallback)}<p class="tip">长按图片保存后，用微信扫一扫识别，直达微信支付</p><p class="tip-sub">扫一扫 → 右下角「相册」选图，自动识别</p>${PAY_PREVIEW}`
       }))
     }
     if (aliImg) {
       return res.type('html').send(payGateShell({
         title: `向 ${name} 付款`,
-        body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">对方暂未开通微信收款</p>${codeImg(aliImg, '支付宝收款码', aliFallback)}<p class="tip">保存图片后用支付宝扫一扫</p>${back}`
+        body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">对方暂未开通微信收款</p>${codeImg(aliImg, '支付宝收款码', aliFallback)}<p class="tip">保存图片后用支付宝扫一扫</p>`
       }))
     }
-    return res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backTop}<h1>向 ${name} 付款</h1><p class="sub">对方还没上传收款码</p>${back}` }))
+    return res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backSign}<h1>向 ${name} 付款</h1><p class="sub">对方还没上传收款码</p>` }))
   }
 
   // 其他扫码器 / 浏览器：选择页——支付宝走链接直唤，双方码图都给「保存 → 扫一扫」路径（长按识别不可依赖）
@@ -584,7 +588,7 @@ router.get('/public/:slug/pay', wrap((req, res) => {
   else if (aliImg) blocks.push(`<p class="sub">支付宝</p>${codeImg(aliImg, '支付宝收款码', aliFallback)}<p class="tip">支付宝 · 保存图片后用支付宝扫一扫</p>`)
   if (wxImg) blocks.push(`<p class="sub">微信</p>${codeImg(wxImg, '微信收款码', wxFallback)}<p class="tip">微信 · 保存图片后用微信扫一扫</p>`)
   if (!blocks.length) blocks.push('<p class="sub">对方还没上传收款码</p>')
-  res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backTop}<h1>向 ${name} 付款</h1>${blocks.join('')}${back}` }))
+  res.type('html').send(payGateShell({ title: `向 ${name} 付款`, body: `${backSign}<h1>向 ${name} 付款</h1>${blocks.join('')}` }))
 }))
 
 router.get('/public/:slug/pay.png', wrap(async (req, res) => {
