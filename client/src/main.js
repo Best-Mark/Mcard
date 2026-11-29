@@ -6,6 +6,23 @@ import { ensureSiteConfig, setAuth, auth, bindPendingInvite, markAuthReady } fro
 import { initAppTheme } from './utils/app-theme'
 import './styles/global.css'
 createApp(App).use(router).mount('#app')
+
+// 收掉首屏加载层（index.html 里 #boot-loader，参照 MShop 的形态）：首次导航就绪后淡出移除，
+// 8 秒兜底强制撤掉——路由卡在重定向里也不能让用户对着加载动画干等。失败同样交出界面。
+function dismissBootLoader() {
+  const boot = document.getElementById('boot-loader')
+  if (!boot) return
+  boot.classList.add('bl-hide')
+  setTimeout(() => boot.remove(), 220)
+}
+const bootFallback = setTimeout(dismissBootLoader, 8000)
+router.isReady().then(() => {
+  clearTimeout(bootFallback)
+  dismissBootLoader()
+}).catch(() => {
+  clearTimeout(bootFallback)
+  dismissBootLoader()
+})
 // 性能（2026-11-29）：模板/桌面样式（card-sheet + palettes + thumbs + desktop 共约 100KB+）
 // 不在首屏关键路径上（集市首屏完全用不到），改异步加载不阻塞 first paint。
 // async import 由 Vite 拆成独立 CSS chunk，挂载后立即拉取，/me 页打开前基本已就绪。

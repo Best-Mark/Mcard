@@ -99,6 +99,13 @@ function sendSpa(req, res) {
       html = html.replace(/<title>[\s\S]*?<\/title>/, meta)
     }
   }
+  // 首屏加载层烘焙：后台配了站点 LOGO/站名就替换 boot-loader 的默认图标与文案（参照 MShop withBootLogo/withBootName）
+  try {
+    const bootLogo = settings.get('site_logo', '')
+    if (bootLogo) html = html.replace(/(<img[^>]*\bid="boot-logo"[^>]*\bsrc=")[^"]*(")/i, `$1${esc(bootLogo)}$2`)
+    const siteName = String(settings.get('site_name', '') || '').trim()
+    if (siteName) html = html.replace(/(<div[^>]*\bid="boot-name"[^>]*>)[\s\S]*?(<\/div>)/i, `$1${esc(siteName)}$2`)
+  } catch { /* 烘焙失败回落默认，不拖垮页面 */ }
   // 入口 HTML 永不缓存：hash 资源文件名每次构建都变，浏览器若用缓存里的旧 index.html
   // 会引用已被删除的旧 chunk → SPA 白屏。静态资源本身靠文件名 hash 做长缓存即可。
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate').type('html').send(html)
