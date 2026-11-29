@@ -104,11 +104,11 @@
       <div v-if="siteLinks.length || quickEdit" class="card card-pad cv-block" data-sec="links">
         <h3>主页与店铺</h3>
         <div v-for="l in siteLinks" :key="l.key" class="cv-site">
-          <div :class="{ 'cv-qe-on': qeOn(l.key) }" @click="qeTap($event,l.key)"><b>{{ l.label }}</b><span class="small muted">{{ shortUrl(l.url) }}</span></div>
+          <div :class="{ 'cv-qe-on': qeOn(l.key) }" @click="qeTap($event,l.key)"><b>{{ l.label }}</b><span class="small muted">{{ webUrl(l.url) }}</span></div>
           <button v-if="qeOn(l.key)" class="cv-qe-tag" type="button" @click.stop="editField(l.key)">✎ 改网址</button>
           <div class="btn-row">
             <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="btn btn-sm btn-primary btn-icon" :title="'打开' + l.label" :aria-label="'打开' + l.label"><AppIcon name="link" :size="15" /></a>
-            <button class="btn btn-sm btn-ghost btn-icon" type="button" :title="'复制' + l.label" :aria-label="'复制' + l.label" @click="onCopy(l.url, l.label)"><AppIcon name="copy" :size="15" /></button>
+            <button class="btn btn-sm btn-ghost btn-icon" type="button" :title="'复制' + l.label" :aria-label="'复制' + l.label" @click="onCopy(webUrl(l.url), l.label)"><AppIcon name="copy" :size="15" /></button>
           </div>
         </div>
         <!-- 未填的主页/店铺占位胶囊 -->
@@ -271,7 +271,14 @@ function safeUrl(u) {
   const full = /^https?:\/\//i.test(s) ? s : `https://${s}`
   try { const x = new URL(full); return ['http:', 'https:'].includes(x.protocol) ? x.href : '#' } catch { return '#' }
 }
+// fullUrl 只服务站内相对路径（相册图 m.url 等），不能用于外部网址——没写协议时会被解析成站内相对路径
 function fullUrl(u) { return u ? new URL(u, window.location.origin).href : '' }
+// 网址展示/复制统一带 http(s):// 通用格式（2026-11-29 用户建议）：没写协议的按 https:// 补全，已带协议的原样展示
+function webUrl(u) {
+  const s = String(u || '').trim()
+  if (!s) return ''
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`
+}
 function isImageMaterial(m) {
   if (!m || m.type !== 'file') return false
   return /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(m.url || '')

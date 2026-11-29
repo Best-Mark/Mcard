@@ -237,6 +237,8 @@
 .cv-site { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .cv-site:last-child { border-bottom: 0; }
 .cv-site > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+/* 网址完整带协议展示（2026-11-29）：长网址省略号截断，不撑破卡片 */
+.cv-site span.small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-address { display: flex; align-items: center; gap: 8px; justify-content: space-between; cursor: pointer; }
 .cv-region-line { font-size: 13px; font-weight: 600; color: var(--t-accent); margin-bottom: 6px; }
 .cv-contact-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--t-line, rgba(0,0,0,.06)); cursor: pointer; }
