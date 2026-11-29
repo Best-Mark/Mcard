@@ -210,7 +210,7 @@
 /* .cv-clean .cv-profile > * 会把子元素强制 position:relative，这里用更高优先级锁回绝对定位 */
 .cv-clean .cv-main > .cv-profile > .cv-qr-entry { position: absolute; }
 .cv-qr-entry img { display: block; width: 100%; height: 100%; }
-/* 二维码弹层 tab（联系人码/名片链接码/收款码）：胶囊分段控件 */
+/* 二维码弹层 tab（联系人码/名片码/收款码）：胶囊分段控件 */
 .qr-mode-tabs { display: flex; justify-content: center; gap: 6px; margin: 0 0 10px; }
 .qr-mode-tab { border: 1px solid var(--border, #e2e8f0); background: var(--bg-page, #f1f5f9); color: var(--t-muted, #64748b); font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
 .qr-mode-tab.on { background: var(--primary, #2563eb); border-color: var(--primary, #2563eb); color: #fff; }

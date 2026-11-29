@@ -271,15 +271,15 @@
     </BottomSheet>
 
     <!-- 名片二维码弹层：联系人码（名片页 URL + contact=1，扫了自动弹「存入通讯录」入口）、
-         名片链接码（名片页 URL，扫了看名片）、收款码（双码分立：微信码 / 支付宝码，码下胶囊切换）。
-         默认名片链接码。
+         名片码（名片页 URL，扫了看名片）、收款码（双码分立：微信码 / 支付宝码，码下胶囊切换）。
+         默认名片码。
          ⚠️ 不是 vCard 文本码：微信不解析 BEGIN:VCARD，扫了只显示「暂不支持展示二维码中的文本内容」黑屏。
          一律 PNG（微信「识别图中二维码」不认 SVG），链接仅作文案可复制 -->
     <div v-if="qrModal" class="modal-mask" @click.self="qrModal = false">
       <div class="modal center">
         <h3>我的名片</h3>
         <div class="qr-mode-tabs">
-          <button :class="['qr-mode-tab', { on: qrMode === 'link' }]" @click="qrMode = 'link'">名片链接码</button>
+          <button :class="['qr-mode-tab', { on: qrMode === 'link' }]" @click="qrMode = 'link'">名片码</button>
           <button :class="['qr-mode-tab', { on: qrMode === 'vcard' }]" @click="qrMode = 'vcard'">联系人码</button>
           <button v-if="hasPayQr || owner" :class="['qr-mode-tab', { on: qrMode === 'pay' }]" @click="qrMode = 'pay'">收款码</button>
         </div>
@@ -302,7 +302,7 @@
           <p class="small muted center">{{ currentPayChan === 'wechat' ? '微信扫一扫，直接打开付款' : '支付宝扫一扫，直接打开付款' }}</p>
         </template>
         <template v-else>
-          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" :alt="qrMode === 'vcard' ? '联系人码' : '名片链接码'" />
+          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" :alt="qrMode === 'vcard' ? '联系人码' : '名片码'" />
           <!-- 2026-11-27 识别率定稿：弹层大码/保存一律用纯黑白标准识别码（plain=1），微信长按 100% 出
                「识别图中二维码」；名片本体码为标准方点 + 用户自选配色，不受影响 -->
           <p class="small muted center">扫一扫</p>
@@ -1266,7 +1266,7 @@ async function saveQr() {
   const mode = qrMode.value
   const url = qrUrlFor(mode, 900)
   guideImage.value = url // 长按引导里展示的就是这张码
-  const label = mode === 'vcard' ? '联系人码' : mode === 'pay' ? (currentPayChan.value === 'wechat' ? '微信收款码' : '支付宝收款码') : '名片链接码'
+  const label = mode === 'vcard' ? '联系人码' : mode === 'pay' ? (currentPayChan.value === 'wechat' ? '微信收款码' : '支付宝收款码') : '名片码'
   const r = await saveImageUrl(url, `${slug.value}-${label}.png`)
   if (r.kind === 'longpress') { await showGuide('qr'); return }
   showToast(r.kind === 'downloaded' ? '二维码已开始下载' : '已打开二维码，请长按保存', 'success')
