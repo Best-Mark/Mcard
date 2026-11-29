@@ -449,25 +449,25 @@ onMounted(async () => {
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
 
-/* 底纹（2026-11-30 用户定稿）：整卡铺名片页同款丝绸质感静态层（.cv-sheen 同配方：
-   缎面柔光 + 微颗粒 + 两组交叉斜纹 + 缎光带 + 大尺度光影，全部字面量 rgba 老内核兼容），
-   列表卡只取静态、不播呼吸/扫光动画；纹理垫在内容层之下（子元素抬 z1），不遮字不抢点击 */
+/* 底纹（2026-11-30 用户定稿）：名片页 .cv-sheen 同款丝绸质感，铺在整张卡面最上层（薄纱盖版）——
+   不用垫底方案：封面/图册/头像等不透明子块会把垫底纹理盖得每张卡残缺不一，
+   盖版让所有卡观感一致；alpha 仅 .018~.10 不遮字；pointer-events:none 不影响点击。
+   层压到 6 层（缎面柔光 + 微颗粒×2 + 斜纹 + 缎光带 + 角部投影），低端机 GPU 栅格化不吃紧；
+   全字面量 rgba 老内核兼容、四边定位；列表卡只取静态、不播呼吸/扫光动画 */
 .mk-card > * { position: relative; z-index: 1; }
-.mk-card::before {
+.mk-card::after {
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-  border-radius: inherit; pointer-events: none;
+  z-index: 2; border-radius: inherit; pointer-events: none;
   background-image:
     radial-gradient(140% 110% at 28% 12%, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 42%, transparent 68%),
     radial-gradient(rgba(255,255,255,.055) .8px, transparent 1.1px),
     radial-gradient(rgba(255,255,255,.03) .7px, transparent 1px),
     repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(25deg, rgba(255,255,255,.018) 0 1px, transparent 1px 7px),
     linear-gradient(115deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,.035) 52%, rgba(255,255,255,0) 78%),
-    radial-gradient(160% 120% at 20% 0%, rgba(255,255,255,.12) 0%, transparent 52%),
     radial-gradient(130% 110% at 85% 95%, rgba(0,0,0,.09) 0%, transparent 55%);
-  background-size: auto, .4em .4em, .4em .4em, auto, auto, auto, auto, auto;
-  background-position: 0 0, 0 0, .2em .2em, 0 0, 0 0, center, center, center;
-  background-repeat: no-repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-size: auto, .4em .4em, .4em .4em, auto, auto, auto;
+  background-position: 0 0, 0 0, .2em .2em, 0 0, center, center;
+  background-repeat: no-repeat, repeat, repeat, repeat, no-repeat, no-repeat;
 }
 
 /* 模板身份头真实配色（2026-11-30 用户定稿，推翻此前浅色调派生）：整卡穿模板深色身份头，
