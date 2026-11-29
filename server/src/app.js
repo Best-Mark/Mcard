@@ -22,22 +22,33 @@ try { syncVerifyFile() } catch (e) { console.error('[VerifyFile] 启动同步失
 // 裁剪产物写新文件并双写 OSS（原 LOGO 可能托管在 OSS），再改写 site_logo 指向；seed 标志保证只跑一次。
 ;(async () => {
   try {
-    if (db.prepare('SELECT 1 FROM site_config WHERE key = ?').get('site_logo_trim_v1')) return
-    db.prepare("INSERT OR IGNORE INTO site_config (key, value) VALUES ('site_logo_trim_v1', '1')").run()
+    if (db.prepare('SELECT 1 FROM site_config WHERE key = ?').get('site_logo_trim_v1')) {
+      // 兼容旧版「先写标志位后判断」烧掉的标志：site_logo 已指向 -trim 产物才算真完成，否则清标志重跑
+      if (/-trim\.png(?:[?#].*)?$/i.test(String(settings.get('site_logo', '') || ''))) return
+      db.prepare("DELETE FROM site_config WHERE key = 'site_logo_trim_v1'").run()
+    }
     // site_logo 可能是本地 /uploads/x.png，也可能是 OSS 完整 URL（https://…/uploads/x.png）——统一按尾部文件名解析；
     // OSS 双写机制保证本地磁盘始终有原文件，裁完走 putLocalFile 回写云端
     const m = /uploads\/([A-Za-z0-9_.-]{4,120})\.(png|jpe?g|webp)(?:[?#].*)?$/i.exec(String(settings.get('site_logo', '') || ''))
-    if (!m) return
+    if (!m) { markSiteLogoTrimDone(); return }
     const src = path.join(config.UPLOAD_DIR, `${m[1]}.${m[2]}`)
-    if (!fs.existsSync(src)) return
+    if (!fs.existsSync(src)) { markSiteLogoTrimDone(); return }
     const outName = `${m[1]}-trim.png`
     await imageService.trimTransparentBorder(src, path.join(config.UPLOAD_DIR, outName))
     const cloud = await oss.putLocalFile(path.join(config.UPLOAD_DIR, outName), `uploads/${outName}`)
     const url = cloud || `/uploads/${outName}`
     db.prepare("UPDATE site_config SET value = ?, updated_at = datetime('now') WHERE key = 'site_logo'").run(url)
     console.log('[SelfHeal] 站点LOGO透明边已裁剪 →', url)
-  } catch (e) { console.error('[SelfHeal] 站点LOGO透明边裁剪失败（跳过）', e.message) }
+    markSiteLogoTrimDone()
+  } catch (e) {
+    // 失败不写标志位：下次重启自动重试（如 OSS 暂时不可达），避免一次失败就永久跳过
+    console.error('[SelfHeal] 站点LOGO透明边裁剪失败（下次重启重试）', e.message)
+  }
 })()
+
+function markSiteLogoTrimDone() {
+  try { db.prepare("INSERT OR IGNORE INTO site_config (key, value) VALUES ('site_logo_trim_v1', '1')").run() } catch { /* 标志位写入失败不影响启动 */ }
+}
 
 const app = express()
 app.disable('x-powered-by')
