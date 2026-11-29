@@ -59,7 +59,7 @@
             <div class="grid2">
               <div class="field"><label>姓名 *</label><input v-model="form.name" class="input" maxlength="30" /></div>
               <div class="field"><label>英文名（选填）</label><input v-model="form.name_en" class="input" maxlength="40" /></div>
-              <div class="field"><label>职位</label><input v-model="form.title" class="input" maxlength="60" /></div>
+              <div class="field"><label>职位</label><input v-model="form.title" class="input" maxlength="40" /></div>
               <div class="field"><label>公司</label><input v-model="form.company" class="input" maxlength="60" /></div>
               <div class="field"><label>部门</label><input v-model="form.department" class="input" maxlength="40" /></div>
             </div>
@@ -71,7 +71,7 @@
           <div v-show="active === 'bio'" class="card card-pad" id="focus-bio">
             <div class="section-title" style="margin-top:0">标签简介</div>
             <p class="small muted" style="margin-bottom:12px">先用几个标签让人一眼记住你，再用简介补充说明。</p>
-            <div class="field"><label>标签（逗号分隔，最多 8 个）</label><input v-model="tagsText" class="input" placeholder="品牌顾问, 设计, 马拉松" /></div>
+            <div class="field"><label>标签（逗号分隔，最多 8 个）</label><input v-model="tagsText" class="input" maxlength="200" placeholder="品牌顾问, 设计, 马拉松" /></div>
             <!-- 简介只留一个字段 bio：用户反馈两个简介（个人/公司）让人混淆。存量 company_intro 在 loadCard 归一回 bio。 -->
             <div class="field"><label>简介</label><textarea v-model="form.bio" class="textarea" maxlength="1000" placeholder="一句话介绍自己或公司业务，展示在名片「简介」区块，并写入通讯录备注"></textarea></div>
             <div class="section-foot"><span class="save-state">修改即时反映到右侧预览 · 自动保存仅用于持久化</span></div>
@@ -81,12 +81,12 @@
           <div v-show="active === 'contact'" class="card card-pad" id="focus-contact">
             <div class="section-title" style="margin-top:0">联系方式</div>
             <div class="grid2">
-              <div class="field"><label>手机号</label><input v-model="form.mobile" class="input" inputmode="tel" /></div>
-              <div class="field"><label>座机</label><input v-model="form.phone" class="input" inputmode="tel" placeholder="带区号，如 0755-88886666" /></div>
-              <div class="field"><label>邮箱</label><input v-model="form.email" class="input" type="email" /></div>
-              <div class="field"><label>微信号</label><input v-model="form.wechat" class="input" /></div>
-              <div class="field"><label>支付宝账号</label><input v-model="form.alipay" class="input" /></div>
-              <div class="field"><label>WhatsApp</label><input v-model="form.whatsapp" class="input" /></div>
+              <div class="field"><label>手机号</label><input v-model="form.mobile" class="input" inputmode="tel" maxlength="30" /></div>
+              <div class="field"><label>座机</label><input v-model="form.phone" class="input" inputmode="tel" maxlength="30" placeholder="带区号，如 0755-88886666" /></div>
+              <div class="field"><label>邮箱</label><input v-model="form.email" class="input" type="email" maxlength="80" /></div>
+              <div class="field"><label>微信号</label><input v-model="form.wechat" class="input" maxlength="40" /></div>
+              <div class="field"><label>支付宝账号</label><input v-model="form.alipay" class="input" maxlength="64" /></div>
+              <div class="field"><label>WhatsApp</label><input v-model="form.whatsapp" class="input" maxlength="30" /></div>
             </div>
             <!-- 收款码：上传微信/支付宝收款码，名片收款页双码分立——
                  微信码内容=微信收款链接、支付宝码内容=支付宝付款链接，各自 App 扫码直接唤起支付。 -->
@@ -107,8 +107,8 @@
                 <button class="btn btn-sm btn-ghost" @click="mapOpen = true">🗺 地图选点</button>
               </div>
             </div>
-            <div class="field"><label>地址（用于一键导航）</label><input v-model="form.address" class="input" placeholder="街道门牌，越详细导航越准" /></div>
-            <div class="field"><label>门牌 / 楼层补充</label><input v-model="form.address_detail" class="input" /></div>
+            <div class="field"><label>地址（用于一键导航）</label><input v-model="form.address" class="input" maxlength="120" placeholder="街道门牌，越详细导航越准" /></div>
+            <div class="field"><label>门牌 / 楼层补充</label><input v-model="form.address_detail" class="input" maxlength="80" /></div>
             <div class="section-foot"><span class="save-state">修改即时反映到右侧预览 · 自动保存仅用于持久化</span></div>
           </div>
 
@@ -119,12 +119,12 @@
             <div class="section-title" style="margin-top:0">更多信息</div>
             <p class="small muted" style="margin-bottom:10px">公司主页、店铺、作品集等，同时写入通讯录备注。</p>
             <div class="grid2">
-              <div class="field"><label>公司主页 URL</label><input v-model="form.website" class="input" placeholder="https://" /></div>
-              <div class="field"><label>店铺 URL</label><input v-model="form.shop_url" class="input" placeholder="https:// 淘宝 / 抖音 / 微店等" /></div>
+              <div class="field"><label>公司主页 URL</label><input v-model="form.website" class="input" maxlength="200" placeholder="https://" /></div>
+              <div class="field"><label>店铺 URL</label><input v-model="form.shop_url" class="input" maxlength="200" placeholder="https:// 淘宝 / 抖音 / 微店等" /></div>
             </div>
             <div v-for="(l, i) in form.links" :key="i" class="link-row">
-              <input v-model="l.label" class="input" placeholder="标题，如 我的作品集" />
-              <input v-model="l.url" class="input" placeholder="https://" />
+              <input v-model="l.label" class="input" maxlength="40" placeholder="标题，如 我的作品集" />
+              <input v-model="l.url" class="input" maxlength="200" placeholder="https://" />
               <button class="btn btn-sm btn-danger" @click="form.links.splice(i, 1)">删</button>
             </div>
             <button class="btn btn-sm btn-ghost" @click="form.links.push({ label: '', url: '' })">+ 添加链接</button>

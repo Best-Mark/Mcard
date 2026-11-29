@@ -855,11 +855,14 @@ const IMAGE_URL_RE = /^(\/(uploads|media)\/[^\s]+|https?:\/\/[^\s]+)$/
 for (const k of ['avatar', 'cover', 'logo', 'wechat_qr', 'alipay_qr', 'wechat_pay_qr', 'alipay_pay_qr']) {
   FORMAT_RULES[k] = { re: IMAGE_URL_RE, hint: '图片地址不合法，请重新上传图片' }
 }
-// 文本长度上限（与前端表单 maxlength 同口径）；未列出的字段仍按通用 2000 截断
+// 文本长度上限（与前端表单 maxlength 同口径，唯一真相源）：美观性 + 防恶意超长填写（2026-11-29 用户定稿）
 const TEXT_CAPS = {
-  name: 30, name_en: 40, title: 60, company: 60, department: 40,
-  bio: 1000, company_intro: 1000, address: 200, address_detail: 100,
-  province: 40, city: 40, district: 40, street: 80, wechat: 40, alipay: 64,
+  name: 30, name_en: 40, title: 40, company: 60, department: 40,
+  bio: 1000, company_intro: 1000,
+  mobile: 30, phone: 30, email: 80, wechat: 40, alipay: 64, whatsapp: 30,
+  address: 120, address_detail: 80,
+  province: 40, city: 40, district: 40, street: 80,
+  website: 200, shop_url: 200,
   avatar: 500, cover: 500, logo: 500, wechat_qr: 500, alipay_qr: 500, wechat_pay_qr: 500, alipay_pay_qr: 500
 }
 // 网址归一化：用户习惯填「Card.microdot.net」这类无协议网址，与展示层 CardView.safeUrl 同口径
@@ -901,7 +904,7 @@ router.put('/mine', authRequired, wrap(async (req, res) => {
       for (const x of arr.slice(0, 20)) {
         if (typeof x === 'string') { const s = x.slice(0, 30); if (s) links.push(s); continue }
         const label = String(x?.label ?? '').trim().slice(0, 40)
-        let url = String(x?.url ?? '').trim()
+        let url = String(x?.url ?? '').trim().slice(0, 500)
         if (!label && !url) continue // 空行不落库（与前端过滤同口径）
         if (url && !/^https?:\/\//i.test(url)) url = `https://${url}` // 与 website 同口径自动补协议
         if (url && !URL_RE.test(url)) return fail(res, 400, '更多链接的网址需填完整的 http(s) 网址')

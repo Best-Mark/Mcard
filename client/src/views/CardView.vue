@@ -637,9 +637,9 @@ const QE_CONF = {
   mobile: { label: '手机号', fields: [{ key: 'mobile', label: '手机号', max: 30, inputmode: 'tel' }] },
   phone: { label: '座机', fields: [{ key: 'phone', label: '座机', max: 30, inputmode: 'tel', ph: '带区号，如 0755-88886666' }] },
   email: { label: '邮箱', fields: [{ key: 'email', label: '邮箱', max: 80, inputmode: 'email' }] },
-  wechat: { label: '微信号', fields: [{ key: 'wechat', label: '微信号', max: 60 }] },
-  alipay: { label: '支付宝', fields: [{ key: 'alipay', label: '支付宝', max: 60 }] },
-  whatsapp: { label: 'WhatsApp', fields: [{ key: 'whatsapp', label: 'WhatsApp', max: 60 }] },
+  wechat: { label: '微信号', fields: [{ key: 'wechat', label: '微信号', max: 40 }] },
+  alipay: { label: '支付宝', fields: [{ key: 'alipay', label: '支付宝', max: 64 }] },
+  whatsapp: { label: 'WhatsApp', fields: [{ key: 'whatsapp', label: 'WhatsApp', max: 30 }] },
   pay_qr: {
     label: '收款码',
     hint: '上传微信 / 支付宝「收付款 → 收款」里的收款码截图，自动识别是哪家的码并归位到对应位置，不用对号入座。识别不出会提示重新上传；已传的可直接更换或移除。',
