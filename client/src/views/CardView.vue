@@ -78,9 +78,9 @@
       <div v-if="full && !owner && moreOpen" class="cv-fab-mask" @click="moreOpen = false">
         <div class="cv-fab-menu" @click.stop>
           <button v-if="hasPayQr" @click="moreOpen = false; goPay()"><i class="mi">¥</i>向 TA 付款</button>
-          <button v-if="fullAddress && maps.length" @click="moreOpen = false; openMapSheet()"><i class="mi">➤</i>导航到此处</button>
+          <button v-if="fullAddress && maps.length" @click="moreOpen = false; openMapSheet()"><i class="mi">➤</i>导航</button>
           <button :class="{ 'fav-on': favorite }" @click="moreOpen = false; toggleFavorite()"><i class="mi">{{ favorite ? '★' : '☆' }}</i>{{ favorite ? '取消收藏' : '收藏名片' }}</button>
-          <button :disabled="exchanging" @click="moreOpen = false; openExchange()"><i class="mi">⇄</i>{{ exchanging ? '交换中…' : '交换名片' }}</button>
+          <button :disabled="exchanging" @click="moreOpen = false; openExchange()"><i class="mi">⇄</i>交换名片</button>
         </div>
       </div>
       <!-- 宣传页挂钩（2026-11-27 一对多定稿）：关联开关在宣传页侧（card_linked），
