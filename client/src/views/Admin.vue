@@ -639,6 +639,8 @@ const ICONS = {
   users: ['M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 'M23 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   promo: ['M3 11l18-8-8 18-2-8-8-2z', 'M11 13l10-10'],
   config: ['M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3', 'M1 14h6M9 8h6M17 16h6'],
+  ops: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', 'M2 12h20', 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'],
+  tech: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
   update: ['M21 2v6h-6', 'M3 12a9 9 0 0 1 15-6.7L21 8', 'M3 22v-6h6', 'M21 12a9 9 0 0 1-15 6.7L3 16'],
   external: ['M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6', 'M15 3h6v6', 'M10 14 21 3'],
   logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'],
@@ -661,8 +663,8 @@ const menus = [
   { k: 'cards', t: '名片管理', i: 'card', group: 'main' }, { k: 'orders', t: '订单管理', i: 'order', group: 'main' },
   { k: 'users', t: '用户管理', i: 'users', group: 'main' }, { k: 'promo', t: '推广管理', i: 'promo', group: 'main' },
   { k: 'config', t: '配置中心', i: 'config', group: 'sys' },
-  { k: 'config-ops', t: '站点运营', i: 'config', group: 'sys', cfgCat: 'ops' },
-  { k: 'config-tech', t: '平台接入', i: 'config', group: 'sys', cfgCat: 'tech' },
+  { k: 'config-ops', t: '站点运营', i: 'ops', group: 'sys', cfgCat: 'ops' },
+  { k: 'config-tech', t: '平台接入', i: 'tech', group: 'sys', cfgCat: 'tech' },
   { k: 'update', t: '版本更新', i: 'update', group: 'sys' }
 ]
 const mainMenus = menus.filter(m => m.group === 'main')
