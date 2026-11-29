@@ -9,7 +9,7 @@
     <div class="container" style="margin-top:18px">
       <div class="card card-pad intro">
         <b>我的名片夹</b>
-        <p class="small muted">这里集中管理你收藏的名片，以及和你交换过联系人的名片。点击任一名片即可查看完整资料、拨号或存入通讯录。</p>
+        <p class="small muted">这里集中管理你收藏的名片、与你互换的名片，以及你仅收下的名片。点击任一名片即可查看完整资料、拨号或存入通讯录。</p>
       </div>
 
       <div v-if="loading" class="card card-pad center" style="margin-top:14px">加载中…</div>
@@ -18,10 +18,27 @@
         <p class="small muted">{{ error }}</p>
         <button class="btn btn-primary" style="margin-top:12px" @click="load">重新加载</button>
       </div>
-      <div v-else-if="!contacts.length" class="card card-pad center" style="margin-top:14px;padding:44px 16px">
+
+      <!-- 待确认的交换请求（2026-11-29 交换需确认）：同意=双方互通；仅收下=对方名片单向留存；拒绝=不留痕 -->
+      <div v-if="!loading && !error && pending.length" class="card card-pad pending-box">
+        <b>待确认的交换请求</b>
+        <div v-for="p in pending" :key="'p' + p.exId" class="pend-row">
+          <div class="pend-info">
+            <b>{{ p.name || '未填写姓名' }}</b>
+            <span class="small muted">{{ [p.title, p.company].filter(Boolean).join(' · ') || '请求与你交换名片' }}</span>
+          </div>
+          <div class="pend-acts">
+            <button class="btn btn-sm btn-primary" :disabled="deciding === p.exId" @click="decide(p, 'accept')">同意互换</button>
+            <button class="btn btn-sm btn-ghost" :disabled="deciding === p.exId" @click="decide(p, 'receive')">仅收下</button>
+            <button class="btn btn-sm btn-ghost" :disabled="deciding === p.exId" @click="decide(p, 'reject')">拒绝</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="!loading && !error && !contacts.length" class="card card-pad center" style="margin-top:14px;padding:44px 16px">
         <div style="font-size:40px;opacity:.25">☆</div>
-        <h3 style="margin:10px 0">还没有收藏的名片</h3>
-        <p class="small muted">扫到别人的名片后，点底部「收藏」即可存到这里。</p>
+        <h3 style="margin:10px 0">名片夹还是空的</h3>
+        <p class="small muted">扫到别人的名片后，点「收藏」存到这里，或发起交换请求等对方确认。</p>
         <router-link to="/" class="btn btn-primary" style="margin-top:14px">去逛逛</router-link>
       </div>
 
@@ -49,7 +66,7 @@
             </div>
           </router-link>
           <div class="cc-side">
-            <span class="src-badge" :class="c.source">{{ c.source === 'favorite' ? '收藏' : '交换' }}</span>
+            <span class="src-badge" :class="[c.source, { pend: c.exStatus === 'pending' }]">{{ c.source === 'favorite' ? '收藏' : c.source === 'received' ? '收到名片' : c.exStatus === 'pending' ? '待对方确认' : '交换' }}</span>
             <a v-if="c.mobile" :href="`tel:${c.mobile}`" class="btn btn-sm btn-ghost">拨号</a>
             <button v-if="c.source === 'favorite'" class="btn btn-sm btn-ghost" @click="editContact(c)">标注</button>
           </div>
@@ -81,6 +98,8 @@ import api from '../api'
 import { toggleDrawer, showToast } from '../store'
 
 const contacts = ref([])
+const pending = ref([])
+const deciding = ref(0)
 const loading = ref(true)
 const error = ref('')
 const filter = ref('all')
@@ -116,11 +135,31 @@ async function load() {
   loadStarted = true
   loading.value = true
   error.value = ''
-  try { contacts.value = (await api.get('/api/cards/mine/contacts')).data.data?.contacts || [] }
+  try {
+    const d = (await api.get('/api/cards/mine/contacts')).data.data || {}
+    contacts.value = d.contacts || []
+    pending.value = d.pending || []
+  }
   catch (e) { error.value = e.message || '网络异常' }
   finally { loading.value = false }
 }
 onMounted(load)
+
+// 处理交换请求：同意=互通入列；仅收下=单向入列（来源「收到名片」）；拒绝=只移除待确认项
+async function decide(p, action) {
+  if (deciding.value) return
+  deciding.value = p.exId
+  try {
+    await api.post(`/api/cards/mine/exchange/${p.exId}/decide`, { action })
+    pending.value = pending.value.filter(x => x.exId !== p.exId)
+    if (action !== 'reject' && !contacts.value.some(c => c.slug === p.slug)) {
+      const { exId, ...rest } = p
+      contacts.value.unshift({ ...rest, source: action === 'accept' ? 'exchange' : 'received' })
+    }
+    showToast(action === 'accept' ? '已同意互换，双方名片互通' : action === 'receive' ? '已收下对方名片' : '已拒绝该请求', 'success')
+  } catch (e) { showToast(e.message || '操作失败', 'error') }
+  finally { deciding.value = 0 }
+}
 </script>
 
 <style scoped>
@@ -140,6 +179,13 @@ onMounted(load)
 .src-badge { font-size: 10px; padding: 3px 8px; border-radius: 999px; }
 .src-badge.favorite { background: #fffbeb; color: #b45309; }
 .src-badge.exchange { background: #eff6ff; color: #1d4ed8; }
+.src-badge.received { background: #f0fdf4; color: #15803d; }
+.src-badge.pend { background: #fef3c7; color: #b45309; }
+.pending-box { margin-top: 14px; border: 0; background: #fffbf2; }
+.pending-box > b { font-size: 14px; }
+.pend-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; }
+.pend-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pend-acts { display: flex; gap: 6px; flex: 0 0 auto; }
 .cc-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
 .cc-tags i { font-style: normal; font-size: 10px; padding: 2px 7px; border-radius: 999px; background: #eef2ff; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
 .cc-note { color: var(--muted); margin-top: 3px; }

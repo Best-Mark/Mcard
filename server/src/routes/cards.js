@@ -574,8 +574,9 @@ router.get('/public/:slug/card.vcf', wrap((req, res) => {
   res.send(text)
 }))
 
-// 交换名片：「我的名片」以登录身份为准（2026-11-28 去掉手填短码，登录即身份）；
-// body.slug 仅作旧小程序客户端（手填短码）的兼容回落，H5 传 {} 即可。
+// 交换名片（2026-11-29 更正式，需对方确认）：发起后置 pending，对方在名片夹处理——
+// 同意互换(accepted)=双方互通；仅收下(received)=对方名片夹单向留存发起人；拒绝(rejected)=双向不留痕。
+// 「我的名片」以登录身份为准（2026-11-28 去掉手填短码）；body.slug 仅作旧小程序客户端的兼容回落。
 router.post('/public/:slug/exchange', wrap((req, res) => {
   const from = db.prepare('SELECT * FROM cards WHERE slug = ?').get(req.params.slug)
   if (!from) return fail(res, 404, '名片不存在')
@@ -584,12 +585,35 @@ router.post('/public/:slug/exchange', wrap((req, res) => {
   if (!to) to = db.prepare('SELECT * FROM cards WHERE slug = ?').get(String(req.body?.slug || '').toLowerCase())
   if (!to) return fail(res, 400, '还没有自己的名片，创建后才能交换')
   if (from.id === to.id) return fail(res, 400, '不能和自己交换名片')
-  const r = db.prepare('INSERT OR IGNORE INTO card_exchanges (from_card_id, to_card_id) VALUES (?,?)').run(from.id, to.id)
-  // 仅首次建立互换时提醒对方名片主人（UNIQUE 去重），失败不影响主流程
-  if (r.changes) {
-    try { notify.notifyOwner(to, NOTIFY_TYPES.NEW_EXCHANGE, from.name || '一位名片用户') } catch (e) { console.error('[Notify] 交换提醒失败', e.message) }
+  const dup = db.prepare('SELECT * FROM card_exchanges WHERE (from_card_id=? AND to_card_id=?) OR (from_card_id=? AND to_card_id=?)')
+    .get(from.id, to.id, to.id, from.id)
+  if (dup && (dup.status === 'accepted' || dup.status === 'pending')) return ok(res, { status: dup.status, with: from.slug })
+  if (dup) {
+    // 曾被「仅收下 / 拒绝」：重新发起 = 再给对方一次确认机会，置回待确认并再次提醒
+    db.prepare('UPDATE card_exchanges SET status = ? WHERE id = ?').run('pending', dup.id)
+    try { notify.notifyExchangeRequest(from, to.name || '一位名片用户') } catch (e) { console.error('[Notify] 交换提醒失败', e.message) }
+    return ok(res, { status: 'pending', with: from.slug })
   }
-  ok(res, { exchanged: true, with: to.slug })
+  db.prepare('INSERT INTO card_exchanges (from_card_id, to_card_id, status) VALUES (?,?,?)').run(from.id, to.id, 'pending')
+  // 仅首次发起时提醒对方名片主人，失败不影响主流程
+  try { notify.notifyExchangeRequest(from, to.name || '一位名片用户') } catch (e) { console.error('[Notify] 交换提醒失败', e.message) }
+  ok(res, { status: 'pending', with: from.slug })
+}))
+
+// 处理收到的交换请求（仅被请求方=from 名片主人可操作）：accept=双向互通 / receive=仅收下 / reject=拒绝
+router.post('/mine/exchange/:id/decide', authRequired, wrap((req, res) => {
+  const row = db.prepare('SELECT * FROM card_exchanges WHERE id = ?').get(req.params.id)
+  if (!row) return fail(res, 404, '交换请求不存在')
+  const mine = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
+  if (!mine || row.from_card_id !== mine.id) return fail(res, 403, '只能处理发给自己名片的交换请求')
+  if (row.status !== 'pending') return fail(res, 400, '该请求已处理过')
+  const action = String(req.body?.action || '')
+  const status = action === 'accept' ? 'accepted' : action === 'receive' ? 'received' : action === 'reject' ? 'rejected' : ''
+  if (!status) return fail(res, 400, '无效的操作')
+  db.prepare('UPDATE card_exchanges SET status = ? WHERE id = ?').run(status, row.id)
+  // 结果通知发起方（to 名片的主人），失败不影响主流程
+  try { notify.notifyExchangeDecided(row, status) } catch (e) { console.error('[Notify] 交换结果通知失败', e.message) }
+  ok(res, { status })
 }))
 
 // 收藏 / 取消收藏（需登录）；返回当前收藏状态，前端据此切按钮
@@ -898,7 +922,7 @@ router.post('/mine/pay-qr/inspect', authRequired, wrap(async (req, res) => {
 router.get('/mine/stats', authRequired, wrap((req, res) => {
   const card = db.prepare('SELECT id, views FROM cards WHERE user_id = ?').get(req.user.id)
   if (!card) return ok(res, { views: 0, exchanges: 0, daily: [], sources: [], cities: [], hourly: [] })
-  const exchanges = db.prepare('SELECT COUNT(*) AS n FROM card_exchanges WHERE from_card_id = ? OR to_card_id = ?').get(card.id, card.id).n
+  const exchanges = db.prepare("SELECT COUNT(*) AS n FROM card_exchanges WHERE (from_card_id = ? OR to_card_id = ?) AND status = 'accepted'").get(card.id, card.id).n
   const daily = db.prepare(`SELECT date(created_at) AS day, COUNT(*) AS n FROM card_views
     WHERE card_id = ? GROUP BY date(created_at) ORDER BY day DESC LIMIT 14`).all(card.id)
   // 访客画像：来源渠道 / 城市分布 / 时段热力（近 30 天）
@@ -986,21 +1010,33 @@ router.post('/public/materials/:id/view', wrap((req, res) => {
   ok(res, { ok: true })
 }))
 
-// 我的收藏夹：我收藏的名片 + 与我交换过的名片（合并去重，标注来源）
+// 我的收藏夹：收藏 + 交换关系（accepted=互通 / pending=我发起待确认 / received=我仅收下），pending 另列待确认区
 router.get('/mine/contacts', authRequired, wrap((req, res) => {
   const mine = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
   const myId = mine?.id || -1
   const origin = originOf(req)
   const favs = db.prepare(`SELECT c.*, f.created_at AS rel_at FROM card_favorites f
     JOIN cards c ON c.id = f.card_id WHERE f.user_id = ? ORDER BY f.created_at DESC`).all(req.user.id)
-  const ex = db.prepare(`SELECT c.*, e.created_at AS rel_at FROM card_exchanges e
+  const ex = db.prepare(`SELECT c.*, e.created_at AS rel_at, e.status, e.id AS ex_id, (e.from_card_id = ?) AS is_owner
+    FROM card_exchanges e
     JOIN cards c ON c.id = (
       CASE WHEN e.from_card_id = ? THEN e.to_card_id ELSE e.from_card_id END
-    ) WHERE e.from_card_id = ? OR e.to_card_id = ? ORDER BY e.created_at DESC`).all(myId, myId, myId)
+    ) WHERE e.from_card_id = ? OR e.to_card_id = ? ORDER BY e.created_at DESC`).all(myId, myId, myId, myId)
   const map = new Map()
   for (const r of favs) map.set(r.id, { ...publicView(r, origin), source: 'favorite', relAt: r.rel_at, note: r.note || '', tags: parseJson(r.tags, []) })
-  for (const r of ex) if (!map.has(r.id)) map.set(r.id, { ...publicView(r, origin), source: 'exchange', relAt: r.rel_at, note: '', tags: [] })
-  ok(res, { contacts: [...map.values()] })
+  const pending = []
+  for (const r of ex) {
+    if (map.has(r.id)) continue
+    const base = { ...publicView(r, origin), relAt: r.rel_at, note: '', tags: [] }
+    if (r.status === 'accepted') map.set(r.id, { ...base, source: 'exchange' })
+    else if (r.status === 'pending') {
+      // 被请求方：进待确认区；发起方：列表里标「待对方确认」
+      if (r.is_owner) pending.push({ ...base, exId: r.ex_id })
+      else map.set(r.id, { ...base, source: 'exchange', exStatus: 'pending' })
+    } else if (r.status === 'received' && r.is_owner) map.set(r.id, { ...base, source: 'received' })
+    // rejected：双向都不显示
+  }
+  ok(res, { contacts: [...map.values()], pending })
 }))
 
 module.exports = router

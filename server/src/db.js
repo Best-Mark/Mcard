@@ -370,6 +370,10 @@ addColumnIfMissing('card_views', 'source', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_views', 'city', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_favorites', 'note', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_favorites', 'tags', "TEXT NOT NULL DEFAULT '[]'")
+// 交换流程 2026-11-29 更正式（需对方确认）：status = accepted(已互通)/pending(待对方确认)/
+// received(仅收下对方名片,单向留存)/rejected(拒绝,不留痕)。存量行默认 accepted——
+// 老数据=旧口径「即时互通」，行为不变，无需回填。必须放在建表 exec 之后（表此时才存在）
+addColumnIfMissing('card_exchanges', 'status', "TEXT NOT NULL DEFAULT 'accepted'")
 // 草料式二维码美化样式（JSON：dot/eye/gradTo/logoShape/bgImage），空串=经典样式
 addColumnIfMissing('cards', 'qr_style', "TEXT NOT NULL DEFAULT ''")
 // 宣传页关联名片开关（2026-11-27 一对多定稿）：card_linked=1 且已发布的宣传页在名片公开页出入口

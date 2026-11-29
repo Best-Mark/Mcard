@@ -410,7 +410,7 @@
     <div v-if="exchangeOpen" class="modal-mask" @click.self="exchangeOpen = false">
       <div class="modal">
         <h3>交换名片</h3>
-        <p v-if="exchangeGuide === 'login'">登录后即可与对方交换名片，双方名片夹里都能找到彼此。</p>
+        <p v-if="exchangeGuide === 'login'">登录后即可向对方发起交换请求，对方确认后双方名片互通。</p>
         <p v-else>创建自己的名片后，才能与对方交换。</p>
         <div class="btn-row" style="margin-top:14px;justify-content:flex-end">
           <button class="btn btn-ghost" @click="exchangeOpen = false">取消</button>
@@ -1341,9 +1341,10 @@ async function doExchange() {
   if (exchanging.value) return
   exchanging.value = true
   try {
-    await api.post(`${qrApi.value}/exchange`, {})
+    const { data } = await api.post(`${qrApi.value}/exchange`, {})
     exchangeOpen.value = false
-    showToast(`已与「${card.value?.name || '对方'}」交换名片`, 'success')
+    // 交换需对方确认（2026-11-29）：accepted=此前已互通；pending=请求已发出等对方处理
+    showToast(data.data?.status === 'accepted' ? '你们已互换过名片' : `交换请求已发给「${card.value?.name || '对方'}」，对方确认后互通`, 'success')
   } catch (e) {
     // 服务端按登录身份找「我的名片」，没有名片时给创建引导；其余错误直接提示
     if (String(e.message || '').includes('还没有自己的名片')) {
