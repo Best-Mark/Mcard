@@ -31,7 +31,7 @@
         <span>{{ m.t }}</span>
       </button>
       <div class="side-label">系统</div>
-      <button v-for="m in sysMenus" :key="m.k" :class="{ on: tab === m.k }" @click="switchTab(m.k)">
+      <button v-for="m in sysMenus" :key="m.k" :class="{ on: tab === m.k || (m.cfgCat && tab === 'config' && activeCat === m.cfgCat), sub: !!m.cfgCat }" @click="switchTab(m.k)">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(m.i)" :key="i" :d="d" /></svg>
         <span>{{ m.t }}</span>
       </button>
@@ -247,15 +247,9 @@
 
         <!-- 配置中心 -->
         <section v-if="tab === 'config'" class="config-section">
-          <div class="panel-head stand-alone"><h2>配置中心</h2><span class="small muted">分组管理 · 保存后立即生效</span></div>
+          <div class="panel-head stand-alone"><h2>配置中心 · {{ activeCat === 'ops' ? '站点运营' : '平台接入' }}</h2><span class="small muted">分组管理 · 保存后立即生效 · 类目切换在左侧「配置中心」子菜单</span></div>
           <div class="config-layout">
-            <!-- 两级导航：大类子菜单（站点运营/平台接入）+ 组内分组胶囊条（吸顶随长表单滚动） -->
-            <div class="config-cat card" role="tablist" aria-label="配置分类">
-              <button v-for="c in CFG_CATS" :key="c" :class="{ on: activeCat === c }" @click="switchCat(c)">
-                <b>{{ c === 'ops' ? '站点运营' : '平台接入' }}</b>
-                <small>{{ catCount(c) }} 个分组 · {{ c === 'ops' ? '站点 · 协议 · 素材 · 分销' : '支付 · 短信 · 小程序 · 存储' }}</small>
-              </button>
-            </div>
+            <!-- 组内分组胶囊条（吸顶随长表单滚动） -->
             <nav class="config-tabs card" aria-label="配置分组">
               <button v-for="g in visibleGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="pickGroup(g.key)">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(groupMeta(g.key).i)" :key="i" :d="d" /></svg>
@@ -663,6 +657,8 @@ const menus = [
   { k: 'cards', t: '名片管理', i: 'card', group: 'main' }, { k: 'orders', t: '订单管理', i: 'order', group: 'main' },
   { k: 'users', t: '用户管理', i: 'users', group: 'main' }, { k: 'promo', t: '推广管理', i: 'promo', group: 'main' },
   { k: 'config', t: '配置中心', i: 'config', group: 'sys' },
+  { k: 'config-ops', t: '站点运营', i: 'config', group: 'sys', cfgCat: 'ops' },
+  { k: 'config-tech', t: '平台接入', i: 'config', group: 'sys', cfgCat: 'tech' },
   { k: 'update', t: '版本更新', i: 'update', group: 'sys' }
 ]
 const mainMenus = menus.filter(m => m.group === 'main')
@@ -788,21 +784,12 @@ const groupDone = g => (g.fields || []).filter(f => String(cfg.value[f.type === 
 // 大字段通栏：长文本/图片/文件类在双列网格里独占一行，短输入两两成行对齐
 const isWideField = f => !!(f.large || ['image', 'images', 'file', 'files'].includes(f.type))
 
-// 配置分类：11 个分组按「站点运营 / 平台接入」两类收敛，避免一屏胶囊太多；
+// 配置分类：11 个分组按「站点运营 / 平台接入」两类收敛，入口是左侧栏「配置中心」子菜单；
 // 服务端未来新增分组自动归入「平台接入」，不会漏显
-const CFG_CATS = ['ops', 'tech']
 const OPS_GROUP_KEYS = ['site', 'legal', 'share', 'promo']
 const activeCat = ref('ops')
 const catOf = key => (OPS_GROUP_KEYS.includes(key) ? 'ops' : 'tech')
-const catCount = c => cfgGroups.value.filter(g => catOf(g.key) === c).length
 const visibleGroups = computed(() => cfgGroups.value.filter(g => catOf(g.key) === activeCat.value))
-function switchCat(c) {
-  if (activeCat.value === c) return
-  activeCat.value = c
-  const keys = visibleGroups.value.map(g => g.key)
-  // 当前分组不在新类目里时落回该类第一个分组，避免右侧面板空转
-  if (!keys.includes(activeGroup.value) && keys.length) activeGroup.value = keys[0]
-}
 
 // 切分组时按需加载附块数据：定位与地图 → 区划数据；对象存储 OSS → 运行状态/同步进度/文件列表
 function pickGroup(key) {
@@ -942,7 +929,13 @@ async function deleteOssFile(f) {
   } catch (e) { showToast(e.message, 'error') } finally { ossBusy.value = false }
 }
 
-function switchTab(k) { if (tab.value === k && sideOpen.value) { sideOpen.value = false; return } tab.value = k; sideOpen.value = false; loadTab(k) }
+function switchTab(k) {
+  // 配置中心子菜单（站点运营/平台接入）：落到 config tab 并激活对应大类，不作为独立 tab 存在
+  const m = menus.find(x => x.k === k)
+  if (m?.cfgCat) { tab.value = 'config'; activeCat.value = m.cfgCat; sideOpen.value = false; loadTab('config'); return }
+  if (tab.value === k && sideOpen.value) { sideOpen.value = false; return }
+  tab.value = k; sideOpen.value = false; loadTab(k)
+}
 
 async function loadTab(k) {
   if (loading.value) return
@@ -1447,6 +1440,8 @@ async function saveUpdateConfig() {
 .side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; }
 .side button:hover, .side-foot a:hover, .side-foot button:hover { background: #1e293b; color: #fff; }
 .side button.on { background: linear-gradient(135deg, #2563eb, #4338ca); color: #fff; font-weight: 700; box-shadow: 0 6px 16px rgba(37,99,235,.28); }
+/* 配置中心的大类子菜单（站点运营/平台接入）：缩进一层 */
+.side button.sub { padding-left: 34px; font-size: 12.5px; }
 .side-foot { margin-top: auto; border-top: 1px solid #1e293b; padding-top: 12px; display: flex; flex-direction: column; gap: 2px; }
 .side-foot a, .side-foot button { color: #94a3b8; font-size: 12px; }
 .ico { width: 17px; height: 17px; flex: 0 0 17px; }
@@ -1568,15 +1563,6 @@ async function saveUpdateConfig() {
 /* 配置中心 */
 .config-section { max-width: 1100px; }
 .config-layout { display: flex; flex-direction: column; gap: 14px; }
-/* 大类子菜单：两枚分段按钮（站点运营/平台接入），选中主题色实心 */
-.config-cat { display: flex; gap: 8px; padding: 8px; }
-.config-cat button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; }
-.config-cat button b { font-size: 13.5px; color: #475569; }
-.config-cat button small { font-size: 10.5px; color: #94a3b8; }
-.config-cat button:hover { background: #f1f5f9; }
-.config-cat button.on { background: var(--primary); }
-.config-cat button.on b { color: #fff; }
-.config-cat button.on small { color: rgba(255,255,255,.85); }
 /* 分组导航：横向胶囊条，吸顶（topbar 60px 下方）随长表单滚动；进度以 n/m 徽标呈现 */
 .config-tabs { position: sticky; top: 70px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
 .config-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; font-size: 13px; color: #475569; }
