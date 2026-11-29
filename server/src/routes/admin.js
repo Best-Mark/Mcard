@@ -290,6 +290,20 @@ router.put('/config', superRequired, wrap((req, res) => {
   }
   const stmt = db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES (?,?,datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')")
   db.transaction(() => { for (const [k, v] of entries) stmt.run(k, v) })()
+  // site_logo_last 备份（兜底「版本更新后站点 LOGO 丢失」）：写非空 site_logo 时同步备份；
+  // 显式 _removed 清空时连备份一起删（用户主动移除后重启不得复活）。
+  // 该键不在 ALL_KEYS/PUBLIC_KEYS，后台 UI 与公开接口均不可见，仅供启动自愈恢复用。
+  const logoEntry = entries.find(([k]) => k === 'site_logo')
+  if (logoEntry) {
+    try {
+      const logoVal = JSON.parse(logoEntry[1])
+      if (logoVal) {
+        db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES ('site_logo_last', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(logoEntry[1])
+      } else {
+        db.prepare("DELETE FROM site_config WHERE key = 'site_logo_last'").run()
+      }
+    } catch (e) { console.error('[Config] site_logo 备份失败', e.message) }
+  }
   // 校验文件落盘：DB 已写入权威底本，立即同步镜像到 client/dist（新增/替换/清空删除都在这里生效）。
   // 落盘失败不影响配置保存成功——动态路由仍从 DB 下发，且下次启动会自愈重试。
   if (entries.some(([k]) => k === 'wechat_verify_files' || k === 'wechat_oauth_verify_name' || k === 'wechat_oauth_verify_content')) {
