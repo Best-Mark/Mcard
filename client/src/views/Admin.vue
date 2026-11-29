@@ -245,121 +245,6 @@
           </div>
         </section>
 
-        <!-- 定位管理：行政区划 -->
-        <section v-if="tab === 'regions'" class="region-section">
-          <div class="panel-head stand-alone"><h2>定位管理</h2><span class="small muted">省 / 市 / 区 / 街道四级行政区划 · 高德 Key 在「配置中心 → 定位与地图」设置</span></div>
-          <div class="panel card">
-            <div class="region-toolbar">
-              <div class="region-filters">
-                <select v-model="regionLevel" class="select" @change="loadRegions">
-                  <option :value="0">全部层级</option>
-                  <option :value="1">省 / 直辖市</option>
-                  <option :value="2">城市</option>
-                  <option :value="3">区 / 县</option>
-                  <option :value="4">街道 / 乡镇</option>
-                </select>
-                <button class="btn btn-sm" :disabled="regionBusy" @click="loadRegions">刷新</button>
-              </div>
-              <button class="btn btn-sm btn-primary" :disabled="regionBusy" @click="newRegion">+ 新增区域</button>
-            </div>
-
-            <div class="region-form" v-if="regionForm.code || regionEditing">
-              <div class="field"><label>区域编码</label><input v-model="regionForm.code" class="input" :disabled="regionEditing" placeholder="如 P上海|浦东" /></div>
-              <div class="field"><label>父级编码</label><input v-model="regionForm.parent_code" class="input" placeholder="省级留空；子级填父级 code" /></div>
-              <div class="field"><label>名称</label><input v-model="regionForm.name" class="input" placeholder="如 浦东" /></div>
-              <div class="field"><label>层级</label>
-                <select v-model.number="regionForm.level" class="select">
-                  <option :value="1">省/直辖市</option><option :value="2">城市</option><option :value="3">区/县</option><option :value="4">街道/乡镇</option>
-                </select>
-              </div>
-              <div class="field"><label>排序</label><input v-model.number="regionForm.sort" class="input" type="number" /></div>
-              <div class="field"><label>启用</label><select v-model="regionForm.enabled" class="select"><option :value="true">启用</option><option :value="false">停用</option></select></div>
-              <div class="region-form-actions">
-                <button class="btn btn-sm btn-primary" :disabled="regionBusy" @click="saveRegion">{{ regionEditing ? '保存修改' : '新增' }}</button>
-                <button class="btn btn-sm btn-ghost" @click="regionForm = { code:'', parent_code:'', name:'', level:1, sort:0, enabled:true }; regionEditing = false">取消</button>
-              </div>
-            </div>
-
-            <div class="table-wrap"><table><thead><tr><th>编码</th><th>名称</th><th>层级</th><th>父级编码</th><th>排序</th><th>状态</th><th>操作</th></tr></thead>
-              <tbody><tr v-for="r in regions" :key="r.code">
-                <td class="mono small">{{ r.code }}</td><td>{{ r.name }}</td><td>{{ LEVEL_NAMES[r.level] || r.level }}</td>
-                <td class="mono small">{{ r.parent_code || '—' }}</td><td>{{ r.sort }}</td>
-                <td><span class="badge" :class="r.enabled ? 'ok' : 'off'">{{ r.enabled ? '启用' : '停用' }}</span></td>
-                <td><button class="btn btn-sm btn-ghost" :disabled="regionBusy" @click="editRegion(r)">编辑</button>
-                    <button class="btn btn-sm btn-ghost" :disabled="regionBusy" @click="deleteRegion(r)">删除</button></td>
-              </tr></tbody></table></div>
-            <div v-if="!regions.length && !regionBusy" class="empty">暂无区域数据</div>
-            <p class="small muted" style="margin-top:10px">共 {{ regions.length }} 条。级联编码用「|」连接父级（如 <span class="mono">P上海|浦东</span>）。删除某区域会级联删除其下级。</p>
-          </div>
-        </section>
-
-        <!-- 对象存储 OSS -->
-        <section v-if="tab === 'oss'" class="oss-section">
-          <div class="panel-head stand-alone"><h2>对象存储</h2><span class="small muted">多项目共用一个 Bucket 时，靠「项目路径前缀」隔离目录</span></div>
-          <div class="panel card">
-            <div class="oss-status">
-              <div class="oss-status-item"><span class="small muted">当前状态</span><b><span class="badge" :class="ossStatus.enabled ? 'ok' : 'off'">{{ ossStatus.enabled ? '云存储已启用' : '本地存储' }}</span></b></div>
-              <div class="oss-status-item"><span class="small muted">存储方式</span><b>{{ ossStatus.provider }}</b></div>
-              <div class="oss-status-item"><span class="small muted">项目路径</span><b class="mono">{{ ossStatus.pathPrefix || '—' }}/uploads/</b></div>
-              <div class="oss-status-item"><span class="small muted">Bucket</span><b class="mono">{{ ossStatus.bucket || '—' }}</b></div>
-              <div class="oss-status-item"><span class="small muted">地域</span><b>{{ ossStatus.region || '—' }}</b></div>
-              <div class="oss-actions">
-                <button class="btn btn-sm" :disabled="ossBusy" @click="loadOss">刷新</button>
-                <button class="btn btn-sm btn-primary" :disabled="ossBusy" @click="testOss">{{ ossBusy ? '检测中…' : '连通性自检' }}</button>
-                <button class="btn btn-sm btn-ghost" :disabled="ossBusy" @click="goOssConfig">去配置</button>
-              </div>
-            </div>
-            <p class="small muted" style="margin:12px 0;padding:10px 12px;background:var(--bg-page,#f8fafc);border-radius:8px">
-              上传的图片会自动同步到云存储（失败自动回落本地，不影响使用）。配置在「配置中心 → 对象存储 OSS」；<b>项目路径前缀</b>决定本项目文件落在 Bucket 的哪个目录，改前缀后旧对象不会迁移。密钥只写不读，留空即沿用已保存值。
-            </p>
-
-            <!-- 存量图片同步：保存 OSS 配置后自动触发，也可手动启动/停止；服务端单例，刷新不丢 -->
-            <div class="oss-migrate">
-              <div class="oss-migrate-head">
-                <b>存量图片同步</b>
-                <span class="small muted" v-if="migrate.ossPrefer">✅ OSS 优先已激活（图片走 CDN，本地保留兜底）</span>
-                <span class="small muted" v-else>⏳ 尚未全量同步，图片仍走本地</span>
-              </div>
-              <p class="small muted" style="margin:6px 0 10px">
-                保存 OSS 配置后会自动把服务器 uploads/ 里已有图片上传到云端，并把数据库里的图片地址换成 OSS 链接。已上传的自动跳过，中断后可从断点继续；全部成功且 0 失败才切换为 OSS 优先。
-              </p>
-              <div class="oss-migrate-actions">
-                <button class="btn btn-sm btn-primary" :disabled="ossMigrateBusy || migrate.running || !ossStatus.enabled" @click="runMigrate">
-                  {{ migrate.running ? '同步中…' : (migrate.total ? '继续 / 重新同步' : '开始同步') }}
-                </button>
-                <button v-if="migrate.running" class="btn btn-sm" @click="stopMigrate">停止</button>
-                <span v-if="!ossStatus.enabled" class="small muted">需先启用 OSS 配置</span>
-              </div>
-              <div v-if="migrate.total" class="oss-migrate-progress">
-                <div class="oss-bar"><i :style="{ width: migratePct + '%' }"></i></div>
-                <div class="small muted" style="margin-top:6px">
-                  {{ migrate.running ? '同步中' : (migrate.failed ? '已停止/完成' : '同步完成') }}：
-                  {{ migrate.done + migrate.skipped }} / {{ migrate.total }}
-                  （上传 {{ migrate.done }} · 跳过 {{ migrate.skipped }} · 失败 {{ migrate.failed }}<span v-if="migrate.backfilled"> · 回填 {{ migrate.backfilled }} 条地址</span>）
-                  <span v-if="migrate.running">，可随时停止，下次续跑</span>
-                </div>
-                <div v-if="migrate.lastError" class="small" style="color:#c0392b;margin-top:4px;word-break:break-all">最近失败：{{ migrate.lastError }}</div>
-              </div>
-            </div>
-
-            <div class="oss-files-head">
-              <b>云端文件 <span class="small muted">({{ ossFilteredFiles.length }})</span></b>
-              <input v-model="ossFilter" class="input" placeholder="筛选文件名" />
-            </div>
-            <div v-if="!ossStatus.enabled" class="empty small">云存储未启用：新上传的文件保存在本地。要启用请先在配置中心填写 OSS 参数。</div>
-            <div v-else-if="!ossFiles.length && !ossBusy" class="empty small">项目路径下暂无对象（上传图片后会自动出现在这里）</div>
-            <div v-else class="table-wrap"><table><thead><tr><th>文件名</th><th>对象 key</th><th>大小</th><th>更新时间</th><th>操作</th></tr></thead>
-              <tbody><tr v-for="f in ossFilteredFiles" :key="f.key">
-                <td><a :href="f.url" target="_blank" rel="noopener">{{ f.name }}</a></td>
-                <td class="mono small">{{ f.key }}</td>
-                <td>{{ fmtSize(f.size) }}</td>
-                <td class="small muted">{{ f.lastModified }}</td>
-                <td><a class="btn btn-sm btn-ghost" :href="f.url" target="_blank" rel="noopener">查看</a>
-                    <button class="btn btn-sm btn-ghost" :disabled="ossBusy" @click="deleteOssFile(f)">删除</button></td>
-              </tr></tbody></table></div>
-          </div>
-        </section>
-
         <!-- 配置中心 -->
         <section v-if="tab === 'config'" class="config-section">
           <div class="panel-head stand-alone"><h2>配置中心</h2><span class="small muted">分组管理 · 保存后立即生效</span></div>
@@ -372,7 +257,7 @@
               </button>
             </div>
             <nav class="config-tabs card" aria-label="配置分组">
-              <button v-for="g in visibleGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="activeGroup = g.key">
+              <button v-for="g in visibleGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="pickGroup(g.key)">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(groupMeta(g.key).i)" :key="i" :d="d" /></svg>
                 <b>{{ g.label }}</b>
                 <small>{{ groupDone(g) }}/{{ (g.fields || []).length }}</small>
@@ -494,6 +379,116 @@
               <div class="cfg-actions">
                 <span class="small muted">保存仅影响当前分组，其他分组不受影响</span>
                 <button class="btn btn-primary" :disabled="busy" @click="saveGroup">{{ busy ? '保存中…' : '保存「' + currentGroup.label + '」' }}</button>
+              </div>
+
+              <!-- 定位与地图分组附块：区划数据（原独立「定位管理」页并入，Key 在上方字段配置） -->
+              <div v-if="activeGroup === 'map'" class="cfg-extra">
+                <div class="panel-head inner"><h3>区划数据</h3><span class="small muted">省 / 市 / 区 / 街道四级，供小程序地址级联选择</span></div>
+                <div class="region-toolbar">
+                  <div class="region-filters">
+                    <select v-model="regionLevel" class="select" @change="loadRegions">
+                      <option :value="0">全部层级</option>
+                      <option :value="1">省 / 直辖市</option>
+                      <option :value="2">城市</option>
+                      <option :value="3">区 / 县</option>
+                      <option :value="4">街道 / 乡镇</option>
+                    </select>
+                    <button class="btn btn-sm" :disabled="regionBusy" @click="loadRegions">刷新</button>
+                  </div>
+                  <button class="btn btn-sm btn-primary" :disabled="regionBusy" @click="newRegion">+ 新增区域</button>
+                </div>
+
+                <div class="region-form" v-if="regionForm.code || regionEditing">
+                  <div class="field"><label>区域编码</label><input v-model="regionForm.code" class="input" :disabled="regionEditing" placeholder="如 P上海|浦东" /></div>
+                  <div class="field"><label>父级编码</label><input v-model="regionForm.parent_code" class="input" placeholder="省级留空；子级填父级 code" /></div>
+                  <div class="field"><label>名称</label><input v-model="regionForm.name" class="input" placeholder="如 浦东" /></div>
+                  <div class="field"><label>层级</label>
+                    <select v-model.number="regionForm.level" class="select">
+                      <option :value="1">省/直辖市</option><option :value="2">城市</option><option :value="3">区/县</option><option :value="4">街道/乡镇</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>排序</label><input v-model.number="regionForm.sort" class="input" type="number" /></div>
+                  <div class="field"><label>启用</label><select v-model="regionForm.enabled" class="select"><option :value="true">启用</option><option :value="false">停用</option></select></div>
+                  <div class="region-form-actions">
+                    <button class="btn btn-sm btn-primary" :disabled="regionBusy" @click="saveRegion">{{ regionEditing ? '保存修改' : '新增' }}</button>
+                    <button class="btn btn-sm btn-ghost" @click="regionForm = { code:'', parent_code:'', name:'', level:1, sort:0, enabled:true }; regionEditing = false">取消</button>
+                  </div>
+                </div>
+
+                <div class="table-wrap"><table><thead><tr><th>编码</th><th>名称</th><th>层级</th><th>父级编码</th><th>排序</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody><tr v-for="r in regions" :key="r.code">
+                    <td class="mono small">{{ r.code }}</td><td>{{ r.name }}</td><td>{{ LEVEL_NAMES[r.level] || r.level }}</td>
+                    <td class="mono small">{{ r.parent_code || '—' }}</td><td>{{ r.sort }}</td>
+                    <td><span class="badge" :class="r.enabled ? 'ok' : 'off'">{{ r.enabled ? '启用' : '停用' }}</span></td>
+                    <td><button class="btn btn-sm btn-ghost" :disabled="regionBusy" @click="editRegion(r)">编辑</button>
+                        <button class="btn btn-sm btn-ghost" :disabled="regionBusy" @click="deleteRegion(r)">删除</button></td>
+                  </tr></tbody></table></div>
+                <div v-if="!regions.length && !regionBusy" class="empty">暂无区域数据</div>
+                <p class="small muted" style="margin-top:4px">共 {{ regions.length }} 条。级联编码用「|」连接父级（如 <span class="mono">P上海|浦东</span>）。删除某区域会级联删除其下级。</p>
+              </div>
+
+              <!-- 对象存储 OSS 分组附块：运行状态/存量同步/云端文件（原独立页并入，参数即上方字段） -->
+              <div v-if="activeGroup === 'oss'" class="cfg-extra">
+                <div class="panel-head inner"><h3>云存储运行状态</h3><span class="small muted">保存上方参数后，点「刷新」查看最新状态</span></div>
+                <div class="oss-status">
+                  <div class="oss-status-item"><span class="small muted">当前状态</span><b><span class="badge" :class="ossStatus.enabled ? 'ok' : 'off'">{{ ossStatus.enabled ? '云存储已启用' : '本地存储' }}</span></b></div>
+                  <div class="oss-status-item"><span class="small muted">存储方式</span><b>{{ ossStatus.provider }}</b></div>
+                  <div class="oss-status-item"><span class="small muted">项目路径</span><b class="mono">{{ ossStatus.pathPrefix || '—' }}/uploads/</b></div>
+                  <div class="oss-status-item"><span class="small muted">Bucket</span><b class="mono">{{ ossStatus.bucket || '—' }}</b></div>
+                  <div class="oss-status-item"><span class="small muted">地域</span><b>{{ ossStatus.region || '—' }}</b></div>
+                  <div class="oss-actions">
+                    <button class="btn btn-sm" :disabled="ossBusy" @click="loadOss">刷新</button>
+                    <button class="btn btn-sm btn-primary" :disabled="ossBusy" @click="testOss">{{ ossBusy ? '检测中…' : '连通性自检' }}</button>
+                  </div>
+                </div>
+                <p class="small muted" style="margin:2px 0;padding:10px 12px;background:var(--bg-page,#f8fafc);border-radius:8px">
+                  启用后上传的图片自动同步到云存储（失败自动回落本地，不影响使用）。<b>项目路径前缀</b>决定本项目文件落在 Bucket 的哪个目录，改前缀后旧对象不会迁移。密钥只写不读，留空即沿用已保存值。
+                </p>
+
+                <!-- 存量图片同步：保存 OSS 配置后自动触发，也可手动启动/停止；服务端单例，刷新不丢 -->
+                <div class="oss-migrate">
+                  <div class="oss-migrate-head">
+                    <b>存量图片同步</b>
+                    <span class="small muted" v-if="migrate.ossPrefer">✅ OSS 优先已激活（图片走 CDN，本地保留兜底）</span>
+                    <span class="small muted" v-else>⏳ 尚未全量同步，图片仍走本地</span>
+                  </div>
+                  <p class="small muted" style="margin:6px 0 10px">
+                    保存 OSS 配置后会自动把服务器 uploads/ 里已有图片上传到云端，并把数据库里的图片地址换成 OSS 链接。已上传的自动跳过，中断后可从断点继续；全部成功且 0 失败才切换为 OSS 优先。
+                  </p>
+                  <div class="oss-migrate-actions">
+                    <button class="btn btn-sm btn-primary" :disabled="ossMigrateBusy || migrate.running || !ossStatus.enabled" @click="runMigrate">
+                      {{ migrate.running ? '同步中…' : (migrate.total ? '继续 / 重新同步' : '开始同步') }}
+                    </button>
+                    <button v-if="migrate.running" class="btn btn-sm" @click="stopMigrate">停止</button>
+                    <span v-if="!ossStatus.enabled" class="small muted">需先在上方启用 OSS 配置并保存</span>
+                  </div>
+                  <div v-if="migrate.total" class="oss-migrate-progress">
+                    <div class="oss-bar"><i :style="{ width: migratePct + '%' }"></i></div>
+                    <div class="small muted" style="margin-top:6px">
+                      {{ migrate.running ? '同步中' : (migrate.failed ? '已停止/完成' : '同步完成') }}：
+                      {{ migrate.done + migrate.skipped }} / {{ migrate.total }}
+                      （上传 {{ migrate.done }} · 跳过 {{ migrate.skipped }} · 失败 {{ migrate.failed }}<span v-if="migrate.backfilled"> · 回填 {{ migrate.backfilled }} 条地址</span>）
+                      <span v-if="migrate.running">，可随时停止，下次续跑</span>
+                    </div>
+                    <div v-if="migrate.lastError" class="small" style="color:#c0392b;margin-top:4px;word-break:break-all">最近失败：{{ migrate.lastError }}</div>
+                  </div>
+                </div>
+
+                <div class="oss-files-head">
+                  <b>云端文件 <span class="small muted">({{ ossFilteredFiles.length }})</span></b>
+                  <input v-model="ossFilter" class="input" placeholder="筛选文件名" />
+                </div>
+                <div v-if="!ossStatus.enabled" class="empty small">云存储未启用：新上传的文件保存在本地。要启用请在上方填写 OSS 参数并保存。</div>
+                <div v-else-if="!ossFiles.length && !ossBusy" class="empty small">项目路径下暂无对象（上传图片后会自动出现在这里）</div>
+                <div v-else class="table-wrap"><table><thead><tr><th>文件名</th><th>对象 key</th><th>大小</th><th>更新时间</th><th>操作</th></tr></thead>
+                  <tbody><tr v-for="f in ossFilteredFiles" :key="f.key">
+                    <td><a :href="f.url" target="_blank" rel="noopener">{{ f.name }}</a></td>
+                    <td class="mono small">{{ f.key }}</td>
+                    <td>{{ fmtSize(f.size) }}</td>
+                    <td class="small muted">{{ f.lastModified }}</td>
+                    <td><a class="btn btn-sm btn-ghost" :href="f.url" target="_blank" rel="noopener">查看</a>
+                        <button class="btn btn-sm btn-ghost" :disabled="ossBusy" @click="deleteOssFile(f)">删除</button></td>
+                  </tr></tbody></table></div>
               </div>
             </div>
           </div>
@@ -668,8 +663,6 @@ const menus = [
   { k: 'cards', t: '名片管理', i: 'card', group: 'main' }, { k: 'orders', t: '订单管理', i: 'order', group: 'main' },
   { k: 'users', t: '用户管理', i: 'users', group: 'main' }, { k: 'promo', t: '推广管理', i: 'promo', group: 'main' },
   { k: 'config', t: '配置中心', i: 'config', group: 'sys' },
-  { k: 'regions', t: '定位管理', i: 'location', group: 'sys' },
-  { k: 'oss', t: '对象存储', i: 'cloud', group: 'sys' },
   { k: 'update', t: '版本更新', i: 'update', group: 'sys' }
 ]
 const mainMenus = menus.filter(m => m.group === 'main')
@@ -810,6 +803,13 @@ function switchCat(c) {
   // 当前分组不在新类目里时落回该类第一个分组，避免右侧面板空转
   if (!keys.includes(activeGroup.value) && keys.length) activeGroup.value = keys[0]
 }
+
+// 切分组时按需加载附块数据：定位与地图 → 区划数据；对象存储 OSS → 运行状态/同步进度/文件列表
+function pickGroup(key) {
+  activeGroup.value = key
+  if (key === 'map' && !regions.value.length) loadRegions()
+  if (key === 'oss') loadOss()
+}
 const currentGroup = computed(() => cfgGroups.value.find(g => g.key === activeGroup.value) || cfgGroups.value[0] || null)
 
 async function login() {
@@ -864,15 +864,6 @@ const ossFilteredFiles = computed(() => {
   return ossFiles.value.filter(f => (f.name || '').toLowerCase().includes(q) || (f.key || '').toLowerCase().includes(q))
 })
 function fmtSize(n) { const b = Number(n) || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB' }
-async function goOssConfig() {
-  // 先切到配置中心并等 groups 加载完，再定位到 oss 分组
-  // （loadTab('config') 会在未命中时把 activeGroup 重置为第一个分组，必须在它之后再设）
-  sideOpen.value = false
-  tab.value = 'config'
-  await loadTab('config')
-  activeGroup.value = 'oss'
-  activeCat.value = catOf('oss')
-}
 async function loadOss() {
   if (ossBusy.value) return
   ossBusy.value = true
@@ -977,8 +968,6 @@ async function loadTab(k) {
       // 地域下拉：独立于配置加载链，失败也不阻塞配置显示（MShop 教训：链尾请求失败=功能永远不出）
       loadOssRegions()
     }
-    if (k === 'regions') await loadRegions()
-    if (k === 'oss') await loadOss()
     if (k === 'update') await loadUpdate()
   } catch (e) { showToast(e.message, 'error') } finally { loading.value = false }
 }
@@ -1635,6 +1624,8 @@ async function saveUpdateConfig() {
 .cfg-images-del:hover { background: var(--danger, #e5484d); }
 .cfg-actions { display: flex; align-items: center; gap: 14px; justify-content: flex-end; padding-top: 16px; margin-top: 6px; border-top: 1px solid var(--line); }
 .sms-test { margin-top: 18px; padding-top: 6px; border-top: 1px dashed var(--line); }
+/* 分组附块（定位与地图→区划数据 / 对象存储 OSS→状态与文件）：原独立页并入配置中心，随分组显隐 */
+.cfg-extra { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 12px; }
 .sms-row { display: flex; gap: 10px; max-width: 520px; }
 .config-card { max-width: 640px; }
 @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } .config-tabs { top: 64px; } }
