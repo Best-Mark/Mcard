@@ -84,16 +84,17 @@
             </div>
             <span v-if="c.distanceKm != null" class="mk-dist">{{ fmtDist(c.distanceKm) }}</span>
           </div>
-          <div class="mk-meta">
+          <!-- 信息有则显示、无则不渲染（2026-11-29 用户定稿：没有补位行距紧凑，图册是补位，卡片有最高限制） -->
+          <div v-if="c.industryLabel || c.city" class="mk-meta">
             <span v-if="c.industryLabel" class="mk-industry">{{ c.industryLabel }}</span>
             <span v-if="c.city" class="mk-city">⌖ {{ c.city }}</span>
           </div>
-          <p class="mk-bio">{{ c.bio || '' }}</p>
-          <!-- 公司相册缩略行：紧跟简介成组（2026-11-29 用户定稿「和简介放一起」），有图册才显示（服务端随机下发前 3 张） -->
+          <p v-if="c.bio" class="mk-bio">{{ c.bio }}</p>
+          <!-- 公司相册缩略行：紧跟简介成组，有图册才显示（服务端随机下发最多 3 张），有补位卡片适当加高 -->
           <div v-if="c.gallery?.length" class="mk-gallery">
             <img v-for="(g, gi) in c.gallery" :key="gi" :src="g" loading="lazy" alt="" />
           </div>
-          <div class="mk-tags">
+          <div v-if="(c.tags || []).length" class="mk-tags">
             <span v-for="tag in (c.tags || []).slice(0, 4)" :key="tag">{{ tag }}</span>
           </div>
           <div class="mk-card-bottom"><span>查看名片 · 一键存入通讯录</span><span class="mk-arrow">›</span></div>
@@ -422,6 +423,8 @@ onMounted(async () => {
 .mk-cover { width: 100%; height: 132px; object-fit: cover; border-radius: 10px; background: #f1f5f9; margin-bottom: 12px; flex-shrink: 0; }
 .mk-card:active { transform: scale(.995); }
 .mk-card:hover { box-shadow: 0 10px 26px rgba(15,23,42,.1); }
+/* 卡片列表最高限制：非封面卡（无通栏图）信息再全也不超过此高度，超出裁切；封面卡因含 132px 通栏图不适用 */
+.mk-card:not(.mk-card--cover) { max-height: 340px; overflow: hidden; }
 .mk-card-top { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .mk-avatar { flex: 0 0 52px; height: 52px; border-radius: 12px; overflow: hidden; background: var(--mk-ac, var(--primary, #2563eb)); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
 .mk-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -431,12 +434,12 @@ onMounted(async () => {
 .mk-name { font-size: 16px; font-weight: 800; }
 .mk-title { font-size: 12px; color: var(--muted, #6b7688); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-dist { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--mk-ac, var(--primary, #2563eb)); background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); padding: 4px 9px; border-radius: 999px; }
-.mk-meta { display: flex; gap: 8px; margin-top: 10px; flex-wrap: nowrap; overflow: hidden; flex-shrink: 0; min-height: 23px; }
+.mk-meta { display: flex; gap: 8px; margin-top: 10px; flex-wrap: nowrap; overflow: hidden; flex-shrink: 0; }
 .mk-industry { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; }
 .mk-city { font-size: 11px; color: var(--muted, #6b7688); }
 /* bio 固定两行高度，空值也占位；tags 固定一行高度，避免有无标签时卡片高度不一致 */
-.mk-bio { font-size: 13px; color: var(--muted, #6b7688); line-height: 1.55; margin-top: 10px; min-height: 40px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
-.mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; min-height: 21px; flex-shrink: 0; }
+.mk-bio { font-size: 13px; color: var(--muted, #6b7688); line-height: 1.55; margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
+.mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; flex-shrink: 0; }
 .mk-gallery { display: flex; gap: 6px; margin: 10px 0 0; }
 .mk-gallery img { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; background: #f1f5f9; flex-shrink: 0; }
 .mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--bg-page, #f4f6fb); background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 8%, transparent); color: var(--mk-ac, var(--muted, #6b7688)); white-space: nowrap; flex-shrink: 0; }
