@@ -272,15 +272,15 @@
 
     <!-- 名片二维码弹层：联系人码（名片页 URL + contact=1，扫了自动弹「存入通讯录」入口）、
          名片链接码（名片页 URL，扫了看名片）、收款码（双码分立：微信码 / 支付宝码，码下胶囊切换）。
-         默认联系人码。
+         默认名片链接码。
          ⚠️ 不是 vCard 文本码：微信不解析 BEGIN:VCARD，扫了只显示「暂不支持展示二维码中的文本内容」黑屏。
          一律 PNG（微信「识别图中二维码」不认 SVG），链接仅作文案可复制 -->
     <div v-if="qrModal" class="modal-mask" @click.self="qrModal = false">
       <div class="modal center">
         <h3>我的名片</h3>
         <div class="qr-mode-tabs">
-          <button :class="['qr-mode-tab', { on: qrMode === 'vcard' }]" @click="qrMode = 'vcard'">联系人码</button>
           <button :class="['qr-mode-tab', { on: qrMode === 'link' }]" @click="qrMode = 'link'">名片链接码</button>
+          <button :class="['qr-mode-tab', { on: qrMode === 'vcard' }]" @click="qrMode = 'vcard'">联系人码</button>
           <button v-if="hasPayQr || owner" :class="['qr-mode-tab', { on: qrMode === 'pay' }]" @click="qrMode = 'pay'">收款码</button>
         </div>
         <template v-if="qrMode === 'pay' && !hasPayQr">
@@ -830,7 +830,7 @@ const template = ref('contact')
 // 旧版 6 套（classic/minimal/elite/vivid/seal/navygold）原先是分开的多张卡，现在也走 cv-clean 骨架，
 // 配色在样式表末尾「全模板统一层」里给出；原模板专属结构规则被该统一层按特异性覆盖，不逐条删除以便回滚。
 const isCleanTpl = computed(() => true)
-const qrModal = ref(false); const qrMode = ref('vcard'); const guide = ref(''); const guideImage = ref(''); const exchangeOpen = ref(false)
+const qrModal = ref(false); const qrMode = ref('link'); const guide = ref(''); const guideImage = ref(''); const exchangeOpen = ref(false)
 // 联系人码落地弹层（?contact=1）：微信扫一扫打开名片页自动弹；成对防重入（disabled + busy 守卫）
 const contactAutoOpen = ref(false); const contactAutoBusy = ref(false)
 async function onContactAutoSave() {
