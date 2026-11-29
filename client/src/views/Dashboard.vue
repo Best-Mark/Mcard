@@ -146,7 +146,7 @@ async function doShare() {
 .dash-brand:active { opacity: .82; }
 .dash-brand-txt { font-weight: 800; font-size: 18px; flex: 0 0 auto; }
 .dash-brand-txt em { font-style: normal; opacity: .75; }
-.dash-logo { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; object-fit: cover; background: rgba(255,255,255,.92); }
+.dash-logo { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; object-fit: contain; }
 .dash-sub { font-size: 12px; opacity: .85; min-width: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-top .spacer { flex: 1; }
 /* 圆形玻璃按钮：半透明白底 + 自身 blur + 高光细描边，与顶栏毛玻璃同质感 */
