@@ -90,6 +90,7 @@ function publicView(row, origin) {
     latitude: row.latitude ?? null, longitude: row.longitude ?? null, market_opt_in: !!row.market_opt_in,
     theme: row.theme, accent: row.accent, qr_fg: row.qr_fg, qr_bg: row.qr_bg, qr_logo: !!row.qr_logo,
     qr_style: normalizeStyle(parseJson(row.qr_style, {})),
+    share_shot: row.share_shot || '', share_shot_fp: row.share_shot_fp || '',
     active: cardPlanActive(row),
     expiresAt: row.expires_at, views: row.views
   }
@@ -325,6 +326,50 @@ router.get('/public/:slug/share.png', wrap(async (req, res) => {
   const palette = { bg: req.query.bg, fg: req.query.fg, mu: req.query.mu, ac: req.query.ac }
   const buf = await require('../utils/shareCard').buildSharePng(publicView(row, origin), `${origin}/c/${row.slug}`, palette)
   res.type('png').set('Cache-Control', 'public, max-age=600').send(buf)
+}))
+
+// 同源头像代理：html2canvas 截图不能用跨域图（OSS 无 CORS 头会污染画布，toBlob 直接抛错）。
+// 截图前前端把外链 LOGO/头像换成这个同源地址；服务端内联（webp→PNG），与身份卡 logo||avatar 同口径
+router.get('/public/:slug/avatar.png', wrap(async (req, res) => {
+  const row = db.prepare('SELECT logo, avatar FROM cards WHERE slug = ?').get(req.params.slug)
+  if (!row) return fail(res, 404, '名片不存在')
+  let data = ''
+  for (const u of [row.logo, row.avatar]) {
+    if (!u) continue
+    try { data = await inlineImage(u, { allowAny: true }); if (data) break } catch { /* 下一个 */ }
+  }
+  const m = data.match(/^data:image\/([a-z+]+);base64,([\s\S]+)$/)
+  if (!m) return fail(res, 404, '暂无头像')
+  let buf = Buffer.from(m[2], 'base64')
+  if (m[1] !== 'png' && m[1] !== 'jpeg') {
+    try { buf = await require('sharp')(buf).png().toBuffer() } catch { /* 转换失败原样返回 */ }
+  }
+  // 头像在身份卡里最大 ~168px：代理图限宽 500px 足够清晰，避免原图直接转 PNG 后暴涨（实测 826KB）
+  try { buf = await require('sharp')(buf).resize({ width: 500, withoutEnlargement: true }).png().toBuffer() } catch { /* 保持原样 */ }
+  res.type('png').set('Cache-Control', 'public, max-age=3600').send(buf)
+}))
+
+// 分享图截图上传（仅名片本人）：工作台用 html2canvas 截身份卡真实外观。
+// 固定文件名覆写（OSS 同 key 覆盖），URL 由前端带 ?v=指纹前缀 击穿缓存；fp 用于变化检测
+router.post('/share-shot', authRequired, wrap(async (req, res) => {
+  const card = db.prepare('SELECT id, slug FROM cards WHERE user_id = ?').get(req.user.id)
+  if (!card) return fail(res, 400, '还没有自己的名片')
+  const m = String(req.body?.dataUrl || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/)
+  if (!m) return fail(res, 400, '截图数据无效')
+  const raw = Buffer.from(m[1], 'base64')
+  if (!raw.length || raw.length > 2 * 1024 * 1024) return fail(res, 400, '截图过大')
+  const fp = String(req.body?.fp || '').slice(0, 200)
+  const png = await require('sharp')(raw).resize({ width: 750, withoutEnlargement: true }).png({ compressionLevel: 9 }).toBuffer()
+  const fs = require('fs')
+  const path = require('path')
+  const config = require('../config')
+  const name = `share-shot-${card.slug}.png`
+  const localPath = path.join(config.UPLOAD_DIR, name)
+  fs.writeFileSync(localPath, png)
+  const oss = require('../services/oss')
+  const url = (await oss.putLocalFile(localPath, name)) || `/uploads/${name}`
+  db.prepare('UPDATE cards SET share_shot = ?, share_shot_fp = ? WHERE id = ?').run(url, fp, card.id)
+  ok(res, { url, fp })
 }))
 
 // vCard 文本（唯一真相源仍是 services/vcard.build；2026-11-27 起二维码不再用 vCard 文本，

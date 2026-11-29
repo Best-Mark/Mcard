@@ -376,6 +376,11 @@ addColumnIfMissing('card_favorites', 'tags', "TEXT NOT NULL DEFAULT '[]'")
 addColumnIfMissing('card_exchanges', 'status', "TEXT NOT NULL DEFAULT 'accepted'")
 // 草料式二维码美化样式（JSON：dot/eye/gradTo/logoShape/bgImage），空串=经典样式
 addColumnIfMissing('cards', 'qr_style', "TEXT NOT NULL DEFAULT ''")
+// 分享图截图（2026-11-29 所见即所得定稿）：前端在工作台截身份卡真实外观上传（html2canvas），
+// share_shot=截图 URL；share_shot_fp=外观指纹（模板/主题/资料字段快照），变了才重截。
+// 访客/公开页按 fp 匹配取用，不匹配回落服务端重绘 share.png
+addColumnIfMissing('cards', 'share_shot', 'TEXT')
+addColumnIfMissing('cards', 'share_shot_fp', "TEXT NOT NULL DEFAULT ''")
 // 宣传页关联名片开关（2026-11-27 一对多定稿）：card_linked=1 且已发布的宣传页在名片公开页出入口
 addColumnIfMissing('h5_pages', 'card_linked', 'INTEGER NOT NULL DEFAULT 0')
 // 草稿/线上双版本（2026-11-28 用户定稿「编辑不自动上架，点上架才上架」）：编辑只写 schema（草稿），

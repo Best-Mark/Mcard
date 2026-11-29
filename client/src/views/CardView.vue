@@ -440,7 +440,7 @@ import { showToast, auth, siteConfig } from '../store'
 import { THEMES, TEMPLATE_PALETTES, themeOf, themeVars } from '../utils/themes'
 import { isWeChat, isIOS, saveImageUrl, prepareExternalOpen, openVcfInline, androidContactIntent, deviceEnv, SAVE_IMAGE_TIPS } from '../utils/save-image'
 import { shareOrCopy, mapLinks } from '../utils/share'
-import { setCardShare } from '../utils/wx-share'
+import { setCardShare, shareShotFp } from '../utils/wx-share'
 import { scanQrUrl } from '../utils/qr'
 import { loadQrStyles } from '../utils/qrStyles'
 // dock 翻转行的模板缩略（与配色风格页/编辑页同一份唯一真相源）
@@ -1027,6 +1027,7 @@ watch(gfZoom, z => {
 onBeforeUnmount(() => {
   clearTimeout(gfTimer)
   clearTimeout(gfTapTimer)
+  clearTimeout(shotTimer)
   if (gfKeyHandler) window.removeEventListener('keydown', gfKeyHandler)
 })
 
@@ -1207,6 +1208,8 @@ async function load() {
   materialsList.value = await materialsP
   // 浏览上报仅公开页：owner/embed 不污染访问统计
   if (!embed && !owner) traceVisit()
+  // 持有者工作台：指纹变化时重截分享图（公开页/嵌入预览只复用不截）
+  scheduleShareShot()
 }
 async function traceVisit() {
   try {
@@ -1218,6 +1221,53 @@ async function traceVisit() {
     if (src || city) await api.post(`${qrApi.value}/trace`, { source: src, city })
   } catch { /* 上报失败静默 */ }
 }
+
+// ── 分享图截图（2026-11-29 所见即所得定稿）──
+// 持有者工作台（/me）加载完把身份卡真实外观截下来上传（cards.share_shot），
+// 指纹变了才重截；访客/公开页绝不截图上传，只按指纹复用最新截图（见 setCardShare）。
+const shotFp = computed(() => shareShotFp(card.value || {}))
+let shotBusy = false
+let shotTimer = 0
+function scheduleShareShot() {
+  if (!owner || !full || !card.value) return
+  clearTimeout(shotTimer)
+  shotTimer = setTimeout(captureShareShot, 1200) // 等身份卡渲染与图片就绪
+}
+async function captureShareShot() {
+  if (shotBusy || !card.value) return
+  if (card.value.share_shot && card.value.share_shot_fp === shotFp.value) return // 已是最新
+  const el = document.querySelector('.cv-page [data-sec="identity"]')
+  if (!el || document.visibilityState !== 'visible') return
+  shotBusy = true
+  const swaps = []
+  try {
+    const html2canvas = (await import('html2canvas-pro')).default
+    // OSS 无 CORS 头：跨域图会污染画布（toBlob 抛 SecurityError），截图前把外链 LOGO/头像换成同源代理图
+    const own = [card.value.logo, card.value.avatar].filter(Boolean).map(u => String(u).split('?')[0])
+    for (const img of el.querySelectorAll('img')) {
+      if (own.includes(img.src.split('?')[0]) && !img.src.startsWith(location.origin)) {
+        swaps.push({ img, src: img.src })
+        img.src = `/api/cards/public/${slug.value}/avatar.png`
+      }
+    }
+    await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r })))
+    // 体量收敛：base64 超 700KB 就降 scale 重截（服务端 JSON 上限 1MB）
+    let scale = 2, dataUrl = ''
+    for (; scale >= 1; scale -= 0.5) {
+      const canvas = await html2canvas(el, { useCORS: true, backgroundColor: '#ffffff', scale, logging: false })
+      dataUrl = canvas.toDataURL('image/png')
+      if (dataUrl.length < 700000) break
+    }
+    if (!dataUrl || dataUrl.length >= 900000) throw new Error('shot too large')
+    const { data } = await api.post('/api/cards/share-shot', { dataUrl, fp: shotFp.value })
+    card.value.share_shot = data.data?.url || ''
+    card.value.share_shot_fp = shotFp.value
+    // 截图已就位：重设微信分享卡，缩略图立即换成本次真实外观
+    setCardShare(api, card.value, publicLink.value, `${qrApi.value}/share.png`)
+  } catch { /* 截图/上传失败静默：继续用服务端重绘 share.png */ }
+  finally { swaps.forEach(s => { s.img.src = s.src }); shotBusy = false }
+}
+watch(shotFp, () => scheduleShareShot())
 onMounted(() => {
   load()
   // 样式选项独立启动，挂在 load 链尾会被前置请求拖住（同密钥加载教训）

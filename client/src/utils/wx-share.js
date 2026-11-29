@@ -150,6 +150,16 @@ export const setWechatShare = setupWechatShare
  * 不传则由本函数按 card.slug 兜底推导；配色从 themeOf(card) 下发（前端 themes.js 唯一真相源）。
  * 工作台必须自己配置，不能只靠异步嵌入的 CardView——否则加载慢时转发走全局兜底。
  */
+// 分享截图指纹：影响分享图外观的字段快照。持有者工作台按它判断「变了才重截」，
+// 消费方（含访客公开页）按 fp 匹配才取用截图，过期截图绝不使用（回落服务端重绘图）
+export function shareShotFp(card = {}) {
+  return [
+    card.slug, card.template, card.theme, card.accent, card.name, card.name_en,
+    card.title, card.department, card.company, (card.tags || []).join('|'),
+    card.avatar, card.logo, card.qr_fg, card.qr_bg, card.qr_style ? JSON.stringify(card.qr_style) : ''
+  ].map(v => String(v ?? '')).join('~').replace(/\s+/g, ' ').slice(0, 200)
+}
+
 export function setCardShare(api, card, link, shareImage) {
   const target = link || card?.url || ''
   const title = `${card?.name || card?.name_en || '名片'}的名片`
@@ -162,13 +172,21 @@ export function setCardShare(api, card, link, shareImage) {
   const pal = `bg=${encodeURIComponent(t.surface)}&fg=${encodeURIComponent(t.text)}&mu=${encodeURIComponent(t.muted)}&ac=${encodeURIComponent(t.accent)}`
   const base = shareImage || (card?.slug ? `/api/cards/public/${encodeURIComponent(card.slug)}/share.png` : '')
   const cardShot = base && /\/share\.png($|\?)/.test(base) ? `${base}${base.includes('?') ? '&' : '?'}${pal}` : base
+  // 所见即所得（2026-11-29 定稿）：名片本人的真实截图（share_shot）指纹匹配时最优先——
+  // 与当前模板一模一样；过期/缺失回落服务端重绘 share.png，再落 LOGO/头像/分享池
+  const fp = shareShotFp(card || {})
+  const shotFresh = card?.share_shot && card?.share_shot_fp === fp
+  const realShot = shotFresh
+    ? `${absoluteMediaUrl(card.share_shot)}${String(card.share_shot).includes('?') ? '&' : '?'}v=${fp.slice(-8)}`
+    : ''
   return setupWechatShare(api, {
     title,
     desc: String(card?.bio || card?.company_intro || '').slice(0, 120),
     link: target,
-    // 身份卡图（本人形象+资料）→ 公司 LOGO → 名片头像 → 项目 LOGO → 分享池。
-    // 前几档若是 webp 会被 cardImage 过滤并自动落到下一档；全都不合格才由 setupWechatShare 落 share_image。
+    // 真实截图 → 身份卡重绘图 → 公司 LOGO → 名片头像 → 项目 LOGO → 分享池。
+    // webp 档会被 cardImage 过滤自动落到下一档；全都不合格才由 setupWechatShare 落 share_image。
     imgCandidates: [
+      realShot,
       absoluteMediaUrl(cardShot),
       absoluteMediaUrl(card?.logo),
       absoluteMediaUrl(card?.avatar),
