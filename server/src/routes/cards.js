@@ -261,11 +261,17 @@ router.get('/public/market', wrap((req, res) => {
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
     return a.slice(0, n)
   }
+  // 去重口径：去掉协议/域名前缀与查询串再比路径，兼容相对地址与绝对地址两种存法
+  const normUrl = u => String(u || '').trim().replace(/^https?:\/\/[^/]+/i, '').split('?')[0]
   for (const p of page) {
     const row = rowBySlug.get(p.slug)
-    const picked = pickRandom(matByCard.get(row?.id) || [], 3)
+    // 图册不重复展示卡片其他图位已用的图（LOGO/头像/封面）：相册空、素材库只剩 LOGO 时，
+    // 补位若再拿它会出现「同一张图既当 LOGO 又躺进图册」的怪相（2026-11-29 用户截图反馈）
+    const shown = new Set([row?.logo, row?.avatar, row?.cover].filter(Boolean).map(normUrl))
+    const picked = pickRandom((matByCard.get(row?.id) || []).filter(u => !shown.has(normUrl(u))), 3)
+    picked.forEach(u => shown.add(normUrl(u)))
     if (picked.length < 3) {
-      const lib = (assetsByUser.get(row?.user_id) || []).filter(u => !picked.includes(u))
+      const lib = (assetsByUser.get(row?.user_id) || []).filter(u => !shown.has(normUrl(u)))
       picked.push(...pickRandom(lib, 3 - picked.length))
     }
     p.gallery = picked
