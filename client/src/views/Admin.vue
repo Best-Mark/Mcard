@@ -961,8 +961,11 @@ async function loadTab(k) {
       cfg.value = d.values || {}
       pendingSecrets.value = {} // 重新拉取到权威状态，清掉「已读取待保存」的本地标记
       cfgGroups.value = Object.entries(d.groups || {}).map(([key, g]) => ({ key, ...g }))
-      if (cfgGroups.value.length && !cfgGroups.value.some(g => g.key === activeGroup.value)) activeGroup.value = cfgGroups.value[0].key
-      activeCat.value = catOf(activeGroup.value)
+      // 类目（activeCat）由侧栏子菜单/pickGroup 决定，加载不反夺回；
+      // 只在当前分组失效时，优先落回当前类目的第一个分组
+      if (cfgGroups.value.length && !cfgGroups.value.some(g => g.key === activeGroup.value)) {
+        activeGroup.value = (visibleGroups.value[0] || cfgGroups.value[0]).key
+      }
       // 地域下拉：独立于配置加载链，失败也不阻塞配置显示（MShop 教训：链尾请求失败=功能永远不出）
       loadOssRegions()
     }
