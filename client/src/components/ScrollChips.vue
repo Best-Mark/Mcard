@@ -23,6 +23,7 @@ let dragging = false
 let moved = false
 let startX = 0
 let startScroll = 0
+let pid = 0
 
 function measure() {
   const el = track.value
@@ -58,15 +59,17 @@ function onPointerDown(e) {
   moved = false
   startX = e.clientX
   startScroll = el.scrollLeft
-  el.setPointerCapture?.(e.pointerId)
+  pid = e.pointerId
 }
 function onPointerMove(e) {
   if (!dragging) return
   const el = track.value
   if (!el) return
   const dx = e.clientX - startX
-  if (Math.abs(dx) > 4) moved = true
-  el.scrollLeft = startScroll - dx
+  // 只有真拖动（位移>4px）才 setPointerCapture：down 时立即捕获会把鼠标 click 的目标
+  // 重定向到轨道元素，chip 按钮的 @click 永远不触发——PC 点行业筛选无反应的根因（2026-11-29 实锤）
+  if (!moved && Math.abs(dx) > 4) { moved = true; el.setPointerCapture?.(pid) }
+  if (moved) el.scrollLeft = startScroll - dx
 }
 function onPointerUp() { dragging = false }
 // 拖拽产生的 click 不应触发 chip 筛选

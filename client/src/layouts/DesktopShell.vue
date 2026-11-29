@@ -13,7 +13,7 @@
           <button :class="{ on: route.path === '/me/stats' }" @click="go('/me/stats')">统计</button>
         </nav>
         <div class="ds-actions">
-          <button class="ds-search" title="搜索名片" @click="go('/market')">⌕ <span>搜索名片 / 伙伴</span></button>
+          <button class="ds-search" title="搜索名片" @click="goSearch()">⌕ <span>搜索名片 / 伙伴</span></button>
           <button class="ds-icon" title="消息通知" @click="go('/me/notifications')">🔔<em v-if="unread" class="ds-dot"></em></button>
           <template v-if="logged">
             <div class="ds-user-wrap" @click.stop>
@@ -58,6 +58,14 @@ let unreadTimer = null
 
 function closeMenu() { userMenuOpen.value = false }
 function go(path) { closeMenu(); if (route.fullPath !== path) router.push(path) }
+// 顶栏搜索（2026-11-29 修）：已在集市页时直接聚焦页内搜索框——同路由 push 是空操作，用户点 titles 以为坏了
+function goSearch() {
+  closeMenu()
+  if (route.path === '/market') {
+    const el = document.querySelector('.mk-search .input')
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus() }
+  } else router.push('/market')
+}
 function menuGo(path) { go(path) }
 
 async function loadUnread() {
