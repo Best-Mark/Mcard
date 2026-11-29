@@ -1428,7 +1428,7 @@ async function saveUpdateConfig() {
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; position: relative; overflow: hidden; background: radial-gradient(900px 500px at 20% 10%, #1e3a8a, transparent 60%), linear-gradient(135deg, #0b1224, #131e3a 60%, #0f172a); }
 .login-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: .8; }
 .login-card { position: relative; width: min(100%, 410px); padding: 32px; box-shadow: 0 24px 70px rgba(0,0,0,.35); border: 0; }
-.login-logo { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #60a5fa, #4338ca); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 800; box-shadow: 0 8px 20px rgba(59,130,246,.35); }
+.login-logo { width: 48px; height: 48px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #4338ca; }
 .login-logo-img { object-fit: contain; padding: 4px; background: none; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
 .brand { font-size: 20px; font-weight: 800; margin-top: 14px; }
 .brand em { color: var(--primary); font-style: normal; }
@@ -1444,7 +1444,7 @@ async function saveUpdateConfig() {
 .side-brand > div { position: relative; line-height: 1.2; }
 .side-brand em { color: #60a5fa; font-style: normal; }
 .side-brand small { position: absolute; left: 0; top: 100%; margin-top: 3px; font-size: 10px; color: #64748b; font-weight: 400; white-space: nowrap; }
-.side-logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #60a5fa, #4338ca); display: grid; place-items: center; font-size: 19px; flex-shrink: 0; }
+.side-logo { width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; color: #fff; flex-shrink: 0; }
 .side-logo-img { object-fit: contain; padding: 3px; background: none; color: #0f172a; }
 .side-label { font-size: 10px; letter-spacing: 1px; color: #475569; padding: 12px 12px 6px; text-transform: uppercase; }
 .side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; }
