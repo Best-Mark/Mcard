@@ -79,7 +79,7 @@
         <div class="cv-fab-menu" @click.stop>
           <button v-if="hasPayQr" @click="moreOpen = false; goPay()">向 TA 付款</button>
           <button v-if="fullAddress && maps.length" @click="moreOpen = false; openMapSheet()">导航到此处</button>
-          <button @click="moreOpen = false; toggleFavorite()">{{ favorite ? '已收藏' : '收藏名片' }}</button>
+          <button :class="{ 'fav-on': favorite }" @click="moreOpen = false; toggleFavorite()">{{ favorite ? '★ 取消收藏' : '☆ 收藏名片' }}</button>
           <button :disabled="exchanging" @click="moreOpen = false; openExchange()">{{ exchanging ? '交换中…' : '交换名片' }}</button>
         </div>
       </div>

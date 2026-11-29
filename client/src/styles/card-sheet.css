@@ -390,6 +390,8 @@
 .cv-fab-menu { position: absolute; right: 14px; bottom: calc(124px + env(safe-area-inset-bottom)); width: 168px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 18px 44px rgba(15,23,42,.28); }
 .cv-fab-menu button { display: block; width: 100%; padding: 12px 14px; border: 0; border-radius: 9px; background: transparent; color: #1f2937; font-size: 14px; font-weight: 600; text-align: left; }
 .cv-fab-menu button:active { background: #f1f5f9; }
+/* 已收藏态：菜单项直接显示「取消收藏」这个动作（按当前功能口径出提示），星标实心 + 主题色强调 */
+.cv-fab-menu button.fav-on { color: var(--t-accent, #a62b2b); }
 
 
 /* ============ 布局模板：template × theme 正交组合，template 只改布局/形状，配色仍走 --t-* 变量 ============ */
