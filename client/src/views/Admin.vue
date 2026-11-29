@@ -354,7 +354,10 @@
                     </div>
                     <span class="small muted cfg-hint">最多 10 张，仅 jpg/png/gif/webp，分享时随机取用一张</span>
                   </div>
-                  <textarea v-else-if="f.large" v-model="cfg[f.key]" class="textarea" rows="5" :placeholder="f.type === 'secret' ? (cfg[f.key] ? '留空则不修改已保存的密钥' : '粘贴 PEM 全文') : (f.placeholder || '')"></textarea>
+                  <!-- 多行编辑：large 或 type=textarea 都走 textarea（协议/隐私等长文本不再挤成单行输入框） -->
+                  <textarea v-else-if="f.large || f.type === 'textarea'" v-model="cfg[f.key]" class="textarea" rows="8" :placeholder="f.type === 'secret' ? (cfg[f.key] ? '留空则不修改已保存的密钥' : '粘贴 PEM 全文') : (f.placeholder || '')"></textarea>
+                  <!-- 带内置默认模板的长文本（协议/隐私）：一键恢复默认 = 清空后保存，服务端回落内置模板 -->
+                  <button v-if="f.type === 'textarea' && (f.label || '').includes('留空用内置默认模板')" class="cfg-manual-link" @click="restoreField(f)">恢复默认</button>
                   <input v-else v-model="cfg[f.key]" class="input" :type="f.type === 'secret' && !revealed[f.key] ? 'password' : 'text'"
                          :placeholder="f.type === 'secret' ? (cfg[f.key] ? '•••••• 已配置，留空不改' : '未配置') : ''" />
                   <button v-if="f.type === 'secret' && f.upload && manualSecrets[f.key]" class="cfg-manual-link" @click="backToFileMode(f)">改用文件上传</button>
@@ -782,7 +785,9 @@ const groupMeta = k => GROUP_META[k] || { i: 'config', desc: '保存后立即生
 const optionsFor = k => OPTIONS[k] || null
 const groupDone = g => (g.fields || []).filter(f => String(cfg.value[f.type === 'secret' ? f.key + '_fp' : f.key] || '') !== '').length
 // 大字段通栏：长文本/图片/文件类在双列网格里独占一行，短输入两两成行对齐
-const isWideField = f => !!(f.large || ['image', 'images', 'file', 'files'].includes(f.type))
+const isWideField = f => !!(f.large || f.type === 'textarea' || ['image', 'images', 'file', 'files'].includes(f.type))
+// 协议/隐私等「留空用内置默认模板」字段：清空后保存即回落服务端内置模板
+function restoreField(f) { cfg.value[f.key] = ''; showToast('已恢复为内置默认模板，点「保存」生效', 'success') }
 
 // 配置分类：11 个分组按「站点运营 / 平台接入」两类收敛，入口是左侧栏「配置中心」子菜单；
 // 服务端未来新增分组自动归入「平台接入」，不会漏显
@@ -1420,7 +1425,7 @@ async function saveUpdateConfig() {
 .login-bg { position: absolute; inset: 0; opacity: .8; }
 .login-card { position: relative; width: min(100%, 410px); padding: 32px; box-shadow: 0 24px 70px rgba(0,0,0,.35); border: 0; }
 .login-logo { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #60a5fa, #4338ca); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 800; box-shadow: 0 8px 20px rgba(59,130,246,.35); }
-.login-logo-img { object-fit: contain; padding: 4px; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+.login-logo-img { object-fit: contain; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
 .brand { font-size: 20px; font-weight: 800; margin-top: 14px; }
 .brand em { color: var(--primary); font-style: normal; }
 .brand small { font-size: 12px; font-weight: 500; color: var(--muted); }
@@ -1433,7 +1438,7 @@ async function saveUpdateConfig() {
 .side { width: 224px; flex: 0 0 224px; background: linear-gradient(180deg, #0f172a, #111c33); color: #cbd5e1; padding: 18px 12px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 60; }
 .side-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: #fff; padding: 4px 8px 22px; }
 .side-logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #60a5fa, #4338ca); display: grid; place-items: center; font-size: 19px; }
-.side-logo-img { object-fit: contain; padding: 3px; background: #fff; color: #0f172a; }
+.side-logo-img { object-fit: contain; padding: 3px; color: #0f172a; }
 .side-brand em { color: #60a5fa; font-style: normal; }
 .side-brand small { display: block; font-size: 10px; color: #64748b; font-weight: 400; }
 .side-label { font-size: 10px; letter-spacing: 1px; color: #475569; padding: 12px 12px 6px; text-transform: uppercase; }
