@@ -47,9 +47,10 @@ function pick(v) {
 .bsel-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border: 1px solid var(--line, #e8edf4); border-radius: 8px; background: #fff; color: var(--text, #162033); font-size: 14px; text-align: left; }
 .bsel-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bsel-arrow { color: var(--muted, #6b7688); font-size: 18px; flex: 0 0 auto; }
-.bsel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.bsel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #f3f5f9; }
 .bsel-list { max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 10px; }
-.bsel-option { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; font-size: 14px; border-bottom: 1px solid var(--line); }
+/* 分割线与切换城市弹层同款浅色（2026-11-29 用户反馈）：不用 var(--line)，深色主题上下文里会显过深 */
+.bsel-option { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; font-size: 14px; border-bottom: 1px solid #f3f5f9; }
 /* 先给老 WebView 认识的纯色底，再用 color-mix 覆盖成淡主题色（不支持则保留前者） */
 .bsel-option.on { color: var(--primary, #2563eb); font-weight: 700; background: #f0f6ff; background: color-mix(in srgb, var(--primary, #2563eb) 6%, transparent); }
 .bsel-check { color: var(--primary, #2563eb); font-weight: 800; }
