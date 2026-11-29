@@ -211,6 +211,7 @@ async function performUpdate(cfg = getConfig()) {
   if (busy) throw Object.assign(new Error('已有更新任务正在执行，请稍候'), { status: 409 })
   if (!fs.existsSync(path.join(ROOT, '.git'))) throw badRequest('当前目录不是 Git 仓库，无法自动更新')
   startProgress('apply')
+  let updateStashed = false
   try {
     setProgress({ step: '检查 Git 远端', pct: 8 })
     try { await git(['remote', 'get-url', 'origin']) } catch { throw badRequest('未配置 origin 远端，无法自动更新') }
@@ -228,7 +229,22 @@ async function performUpdate(cfg = getConfig()) {
       return finishProgress(result)
     }
     setProgress({ step: '合并代码（git pull）', pct: 32 })
-    await git(['pull', '--ff-only', 'origin', cfg.branch])
+    // 自愈：本地有改动（如服务器 npm 版本差异重写 package-lock.json、手动装依赖）会挡住 merge。
+    // 先 stash 暂存（可恢复），pull 完成后不弹回——部署目录以远端代码为权威底本。
+    try {
+      const dirty = (await git(['status', '--porcelain'])).stdout.trim()
+      if (dirty) {
+        await git(['stash', 'push', '-m', '[Updater] 自动暂存：更新前清理本地改动'])
+        updateStashed = true
+      }
+    } catch (e) { console.error('[Updater] 检查/暂存本地改动失败（忽略，继续 pull）', e.message) }
+    try {
+      await git(['pull', '--ff-only', 'origin', cfg.branch])
+    } catch (e) {
+      // stash 后仍失败则还原现场再抛错，避免把工作区搞乱
+      if (updateStashed) { try { await git(['stash', 'pop']) } catch { /* 保持 stash 存在即可 */ } }
+      throw e
+    }
     const files = (await git(['diff', '--name-only', before, after])).stdout
       .split('\n').map(s => s.trim()).filter(Boolean)
     const log = []
