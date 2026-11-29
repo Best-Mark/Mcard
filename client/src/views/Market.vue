@@ -72,10 +72,12 @@
           <img v-if="c.cover" class="mk-cover" :src="c.cover" loading="lazy" alt="" />
           <div class="mk-card-top">
             <div class="mk-avatar">
-              <img v-if="c.avatar" :src="c.avatar" :alt="c.name" loading="lazy" />
+              <!-- LOGO 优先（2026-11-29 用户定稿）：名片展示只认公司 LOGO，未设 LOGO 才降级用名片头像；
+                   头像本质是账户资料，不作为名片的常规展示位，不再与 LOGO 并排双图 -->
+              <img v-if="c.logo" class="is-logo" :src="c.logo" :alt="(c.company || '公司') + ' LOGO'" loading="lazy" />
+              <img v-else-if="c.avatar" :src="c.avatar" :alt="c.name" loading="lazy" />
               <span v-else>{{ (c.name || '名').slice(0, 1) }}</span>
             </div>
-            <img v-if="c.logo" class="mk-logo" :src="c.logo" :alt="(c.company || '公司') + ' LOGO'" loading="lazy" />
             <div class="mk-ident">
               <div class="mk-name">{{ c.name || c.name_en || '未填写姓名' }}</div>
               <div class="mk-title">{{ [c.title, c.company].filter(Boolean).join(' · ') || '商务伙伴' }}</div>
@@ -423,7 +425,8 @@ onMounted(async () => {
 .mk-card-top { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .mk-avatar { flex: 0 0 52px; height: 52px; border-radius: 12px; overflow: hidden; background: var(--mk-ac, var(--primary, #2563eb)); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
 .mk-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.mk-logo { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; background: rgba(127,127,127,.06); padding: 2px; }
+/* LOGO 优先位：contain 不裁切品牌标，白底垫透明 PNG；头像降级时保持 cover（人像填满） */
+.mk-avatar img.is-logo { object-fit: contain; background: #ffffff; }
 .mk-ident { flex: 1; min-width: 0; }
 .mk-name { font-size: 16px; font-weight: 800; }
 .mk-title { font-size: 12px; color: var(--muted, #6b7688); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
