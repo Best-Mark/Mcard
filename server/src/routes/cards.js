@@ -225,24 +225,51 @@ router.get('/public/market', wrap((req, res) => {
     return b.views - a.views
   })
   const page = list.slice(0, limit).map(({ _rel, ...item }) => item)
-  // 集市卡片附图册（2026-11-29 用户定稿）：批量取每张名片图片类素材前 3 张
-  // （file 类型 + 图片扩展名，与公开页 isImageMaterial 口径一致），单条 IN 查询避免逐卡 N+1；
-  // 无图册的名片字段为空数组，前端不渲染缩略行
-  const slugId = new Map(rows.map(r => [r.slug, r.id]))
-  const galIds = [...new Set(page.map(p => slugId.get(p.slug)).filter(Boolean))]
-  const galByCard = new Map()
+  // 集市卡片附图册（2026-11-29 用户定稿「随机显示几张，资料不完善时那里挺空的」）：
+  // ① 资料夹图片类素材（file + 图片扩展名，与公开页口径一致）随机抽最多 3 张——每次刷新不同，列表有活力；
+  // ② 不足 3 张时从名片主人的素材库（user_assets，主人上传用于名片的图）随机补位——资料不全的名片中部不空；
+  // ③ 批量 IN 查询避免逐卡 N+1；两源都无图则 gallery 为空数组，前端不渲染缩略行
+  const rowBySlug = new Map(rows.map(r => [r.slug, r]))
+  const galIds = [...new Set(page.map(p => rowBySlug.get(p.slug)?.id).filter(Boolean))]
+  const matByCard = new Map()
   if (galIds.length) {
+    // ⚠️ SELECT 必须带 type：下方按 mr.type 过滤图片素材，漏列会让所有资料夹图被静默丢弃（2026-11-29 实锤踩坑）
     const mrows = db.prepare(
-      `SELECT card_id, url FROM card_materials WHERE card_id IN (${galIds.map(() => '?').join(',')}) ORDER BY sort ASC, id ASC`
+      `SELECT card_id, type, url FROM card_materials WHERE card_id IN (${galIds.map(() => '?').join(',')}) ORDER BY sort ASC, id ASC`
     ).all(...galIds)
     for (const mr of mrows) {
       if (mr.type !== 'file' || !/\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(mr.url || '')) continue
-      const arr = galByCard.get(mr.card_id) || []
-      if (arr.length < 3) arr.push(mr.url)
-      galByCard.set(mr.card_id, arr)
+      let arr = matByCard.get(mr.card_id)
+      if (!arr) { arr = []; matByCard.set(mr.card_id, arr) }
+      arr.push(mr.url)
     }
   }
-  for (const p of page) p.gallery = galByCard.get(slugId.get(p.slug)) || []
+  const assetUserIds = [...new Set(page.map(p => rowBySlug.get(p.slug)?.user_id).filter(Boolean))]
+  const assetsByUser = new Map()
+  if (assetUserIds.length) {
+    const arows = db.prepare(
+      `SELECT user_id, url FROM user_assets WHERE user_id IN (${assetUserIds.map(() => '?').join(',')}) AND type = 'image' ORDER BY created_at DESC, id DESC`
+    ).all(...assetUserIds)
+    for (const ar of arows) {
+      let arr = assetsByUser.get(ar.user_id)
+      if (!arr) { arr = []; assetsByUser.set(ar.user_id, arr) }
+      arr.push(ar.url)
+    }
+  }
+  const pickRandom = (arr, n) => {
+    const a = [...arr]
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
+    return a.slice(0, n)
+  }
+  for (const p of page) {
+    const row = rowBySlug.get(p.slug)
+    const picked = pickRandom(matByCard.get(row?.id) || [], 3)
+    if (picked.length < 3) {
+      const lib = (assetsByUser.get(row?.user_id) || []).filter(u => !picked.includes(u))
+      picked.push(...pickRandom(lib, 3 - picked.length))
+    }
+    p.gallery = picked
+  }
   ok(res, { list: page, total: list.length, origin: originLat != null ? { lat: originLat, lng: originLng } : null, radiusKm, sort, q, tokens })
 }))
 
