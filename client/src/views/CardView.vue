@@ -231,7 +231,7 @@
           <p class="small muted" style="margin:0 0 8px">作品集 / 公众号 / 任意主页都行，访客点开直达。</p>
           <div v-for="(l, i) in qeLinksList" :key="i" class="qe-link-row">
             <input v-model.trim="l.label" maxlength="40" placeholder="标题，如 我的作品集" />
-            <input v-model.trim="l.url" maxlength="200" placeholder="https://…" />
+            <input v-model.trim="l.url" maxlength="200" placeholder="www.example.com" />
             <button type="button" class="qe-link-del" aria-label="删除此链接" @click="removeLinkRow(i)">✕</button>
           </div>
           <button v-if="qeLinksList.length < LINKS_MAX" type="button" class="qe-link-add" @click="addLinkRow">＋ 添加链接</button>
@@ -646,8 +646,8 @@ const QE_CONF = {
     fields: [{ key: 'wechat_pay_qr', label: '微信收款码', type: 'image' }, { key: 'alipay_pay_qr', label: '支付宝收款码', type: 'image' }]
   },
   address: { label: '地址', fields: [{ key: 'address', label: '详细地址', max: 120 }, { key: 'address_detail', label: '门牌 / 楼层（选填）', max: 80 }] },
-  website: { label: '公司主页', fields: [{ key: 'website', label: '网址', max: 200, ph: 'https://…' }] },
-  shop_url: { label: '店铺主页', fields: [{ key: 'shop_url', label: '网址', max: 200, ph: 'https://…' }] }
+  website: { label: '公司主页', fields: [{ key: 'website', label: '网址（可不带 http(s):// 前缀）', max: 200, ph: 'www.example.com' }] },
+  shop_url: { label: '店铺主页', fields: [{ key: 'shop_url', label: '网址（可不带 http(s):// 前缀）', max: 200, ph: 'www.example.com' }] }
 }
 const qeOpen = ref(false)
 const qeKey = ref('')

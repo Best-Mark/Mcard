@@ -117,14 +117,14 @@
           <!-- 更多信息 -->
           <div v-show="active === 'links'" class="card card-pad" id="focus-links">
             <div class="section-title" style="margin-top:0">更多信息</div>
-            <p class="small muted" style="margin-bottom:10px">公司主页、店铺、作品集等，同时写入通讯录备注。</p>
+            <p class="small muted" style="margin-bottom:10px">网址可不带 http(s):// 前缀（名片上展示时自动补上）。公司主页/店铺在名片上供查看与复制，不直接跳转；更多链接可点开直达。</p>
             <div class="grid2">
-              <div class="field"><label>公司主页 URL</label><input v-model="form.website" class="input" maxlength="200" placeholder="https://" /></div>
-              <div class="field"><label>店铺 URL</label><input v-model="form.shop_url" class="input" maxlength="200" placeholder="https:// 淘宝 / 抖音 / 微店等" /></div>
+              <div class="field"><label>公司主页 URL</label><input v-model="form.website" class="input" maxlength="200" placeholder="www.example.com" /></div>
+              <div class="field"><label>店铺 URL</label><input v-model="form.shop_url" class="input" maxlength="200" placeholder="www.taobao.com / shop.example.com" /></div>
             </div>
             <div v-for="(l, i) in form.links" :key="i" class="link-row">
               <input v-model="l.label" class="input" maxlength="40" placeholder="标题，如 我的作品集" />
-              <input v-model="l.url" class="input" maxlength="200" placeholder="https://" />
+              <input v-model="l.url" class="input" maxlength="200" placeholder="www.example.com" />
               <button class="btn btn-sm btn-danger" @click="form.links.splice(i, 1)">删</button>
             </div>
             <button class="btn btn-sm btn-ghost" @click="form.links.push({ label: '', url: '' })">+ 添加链接</button>
