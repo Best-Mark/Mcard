@@ -180,17 +180,6 @@
           <button class="btn btn-primary btn-block" @click="copyContactInfo">一键复制名片信息</button>
         </div>
       </BottomSheet>
-      <!-- 收藏备注（2026-11-29）：收藏当下可顺手写标签/备注（均可留空直接收藏），落到名片夹这条收藏上；
-           取消收藏保持一键直点。复用快捷编辑弹层样式（轻奢去线条口径，零新增 CSS）。 -->
-      <BottomSheet :show="favOpen" @update:show="favOpen = $event">
-        <div class="qe-sheet">
-          <div class="qe-head"><b>收藏名片</b><button type="button" @click="favOpen = false">×</button></div>
-          <p class="qe-hint">加个标签或备注，方便以后在名片夹里找到这个人，两项都可不填。</p>
-          <label class="qe-field"><span>标签（逗号分隔，最多 8 个）</span><input v-model.trim="favTags" placeholder="如：展会、意向客户" maxlength="60" /></label>
-          <label class="qe-field"><span>备注</span><input v-model.trim="favNote" placeholder="如：会场遇到，谈门店合作" maxlength="200" /></label>
-          <div class="qe-actions"><button class="btn btn-primary" :disabled="favBusy" @click="confirmFavorite">收藏</button></div>
-        </div>
-      </BottomSheet>
     </template>
 
     <!-- 快捷编辑弹层（2026-11-27 用户定稿）：点名片里的字段 → 字段后面浮出「✎ 改这项」标 → 点标只弹这一项；
@@ -886,7 +875,6 @@ const contactFallbackOpen = ref(false) // 安卓 intent 拉不起通讯录时的
 const mapOpen = ref(false); const moreOpen = ref(false)
 const exchangeGuide = ref(''); const exchanging = ref(false) // exchangeGuide：'login' | 'create'，交换名片只给引导不填短码
 const favorite = ref(false); const favBusy = ref(false)
-const favOpen = ref(false); const favTags = ref(''); const favNote = ref('')
 const materialsList = ref([])
 const galleryIndex = ref(-1)
 const imageMaterials = computed(() => materialsList.value.filter(m => isImageMaterial(m)))
@@ -1419,24 +1407,6 @@ async function toggleFavorite() {
   if (favBusy.value) return
   if (!auth.token) return showToast('请先登录再收藏名片', 'error')
   if (isOwner.value) return showToast('不能收藏自己的名片')
-  if (favorite.value) return unfavorite()
-  // 收藏时先弹小弹层填标签/备注（可不填，确认才入库），与展会连扫的统一打标同口径
-  favTags.value = ''; favNote.value = ''
-  favOpen.value = true
-}
-async function confirmFavorite() {
-  if (favBusy.value) return
-  favBusy.value = true
-  try {
-    const tags = favTags.value.split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0, 8)
-    const { data } = await api.post(`${qrApi.value}/favorite`, { note: favNote.value.trim(), tags })
-    favorite.value = !!data.data?.favorite
-    favOpen.value = false
-    showToast('已收藏到我的名片夹', 'success')
-  } catch (e) { showToast(e.message, 'error') } finally { favBusy.value = false }
-}
-async function unfavorite() {
-  if (favBusy.value) return
   favBusy.value = true
   try {
     const { data } = await api.post(`${qrApi.value}/favorite`)
