@@ -244,8 +244,9 @@ async function resolveOriginPlace(lat, lng) {
     const { data } = await api.get('/api/geo/reverse-geocode', { params: { lat, lng }, timeout: 5000 })
     const a = data?.data
     if (!a) return
-    const parts = [a.city, a.district, a.street].filter(Boolean)
-    originPlace.value = (parts.length ? parts.join(' · ') : a.address || '').slice(0, 40)
+    const parts = [a.city, a.district].filter(Boolean)
+    // 只显示到区（2026-11-29 用户定稿）：街道级信息不展示，避免「像在暴露用户位置」；缺失时回落默认文案链
+    originPlace.value = parts.join(' · ').slice(0, 40)
   } catch { /* 逆编码不可用：回落城市/定位文案 */ }
 }
 function onMapPicked(p) {
@@ -440,7 +441,7 @@ onMounted(async () => {
 .mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; flex-shrink: 0; }
 .mk-gallery { display: flex; gap: 6px; margin: 10px 0 0; }
 .mk-gallery img { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; background: #f1f5f9; flex-shrink: 0; }
-.mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--bg-page, #f4f6fb); background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 8%, transparent); color: var(--mk-ac, var(--muted, #6b7688)); white-space: nowrap; flex-shrink: 0; }
+.mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: #f4f4f2; color: var(--muted, #6b7688); white-space: nowrap; flex-shrink: 0; }
 .mk-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line, #e8edf4); font-size: 12px; color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; flex-shrink: 0; }
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
