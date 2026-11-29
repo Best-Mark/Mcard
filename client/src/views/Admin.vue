@@ -1444,7 +1444,7 @@ async function saveUpdateConfig() {
 .side-brand > div { position: relative; line-height: 1.2; }
 .side-brand em { color: #60a5fa; font-style: normal; }
 .side-brand small { position: absolute; left: 0; top: 100%; margin-top: 3px; font-size: 10px; color: #64748b; font-weight: 400; white-space: nowrap; }
-.side-logo { width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; color: #fff; flex-shrink: 0; }
+.side-logo { width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; color: #fff; flex-shrink: 0; }
 .side-logo-img { object-fit: contain; padding: 3px; background: none; color: #0f172a; }
 .side-label { font-size: 10px; letter-spacing: 1px; color: #475569; padding: 12px 12px 6px; text-transform: uppercase; }
 .side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; }

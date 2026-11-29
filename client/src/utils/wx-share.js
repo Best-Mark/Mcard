@@ -60,9 +60,13 @@ export function setShareMeta({ title, desc, img } = {}) {
   const image = cardImage(img)
   setMeta('property', 'og:title', title || '')
   setMeta('itemprop', 'name', title || '')
-  setMeta('property', 'og:description', desc || '')
-  setMeta('itemprop', 'description', desc || '')
-  setMeta('name', 'description', desc || '')
+  // desc 为空时不覆盖：保留服务端 SEO 注入的 meta description（如名片页的姓名+职位兜底），
+  // 否则微信网页收藏/转发读到的描述会被清空
+  if (desc) {
+    setMeta('property', 'og:description', desc)
+    setMeta('itemprop', 'description', desc)
+    setMeta('name', 'description', desc)
+  }
   if (image) {
     setMeta('property', 'og:image', image)
     setMeta('itemprop', 'image', image)
@@ -181,7 +185,9 @@ export function setCardShare(api, card, link, shareImage) {
     : ''
   return setupWechatShare(api, {
     title,
-    desc: String(card?.bio || card?.company_intro || '').slice(0, 120),
+    // 微信网页收藏/转发卡描述：简介 → 公司简介 → 姓名+职位+公司，与服务端 SEO 注入同口径；
+    // 全空时也不允许把页面 meta description 清空（收藏里没描述的根因）
+    desc: String(card?.bio || card?.company_intro || [card?.name, card?.title, card?.company].filter(Boolean).join(' ') || '').slice(0, 120),
     link: target,
     // 真实截图 → 身份卡重绘图 → 公司 LOGO → 名片头像 → 项目 LOGO → 分享池。
     // webp 档会被 cardImage 过滤自动落到下一档；全都不合格才由 setupWechatShare 落 share_image。
