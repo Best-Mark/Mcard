@@ -364,20 +364,21 @@
         <section v-if="tab === 'config'" class="config-section">
           <div class="panel-head stand-alone"><h2>配置中心</h2><span class="small muted">分组管理 · 保存后立即生效</span></div>
           <div class="config-layout">
-            <aside class="config-nav card">
-              <button v-for="g in cfgGroups" :key="g.key" :class="{ on: g.key === activeGroup }" @click="activeGroup = g.key">
-                <span class="cfg-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(groupMeta(g.key).i)" :key="i" :d="d" /></svg></span>
-                <span class="cfg-text"><b>{{ g.label }}</b><small>{{ groupDone(g) }}/{{ (g.fields || []).length }} 项已配置</small></span>
-                <span class="cfg-bar"><i :style="{ width: (groupDone(g) / Math.max(1, (g.fields || []).length) * 100) + '%' }"></i></span>
+            <!-- 分组导航：横向胶囊条（吸顶随长表单滚动，分组上下文不丢），右侧整宽给表单 -->
+            <nav class="config-tabs card" aria-label="配置分组">
+              <button v-for="g in cfgGroups" :key="g.key" :class="{ on: g.key === activeGroup }" :title="groupMeta(g.key).desc" @click="activeGroup = g.key">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path v-for="(d, i) in ic(groupMeta(g.key).i)" :key="i" :d="d" /></svg>
+                <b>{{ g.label }}</b>
+                <small>{{ groupDone(g) }}/{{ (g.fields || []).length }}</small>
               </button>
-              <div class="cfg-nav-foot">参数由服务端统一下发<br />密钥类只写不读 · 不留明文</div>
-            </aside>
+            </nav>
 
             <div class="config-main card panel" v-if="currentGroup">
-              <div class="panel-head inner"><h3>{{ currentGroup.label }}</h3><span class="small muted">{{ groupMeta(activeGroup).desc }}</span></div>
+              <div class="panel-head inner"><h3>{{ currentGroup.label }}</h3><span class="small muted">{{ groupMeta(activeGroup).desc }} · 参数由服务端统一下发，密钥类只写不读</span></div>
               <div class="cfg-fields">
                 <template v-for="f in currentGroup.fields" :key="f.key">
-                <div class="field" v-if="!f.showIfLevel || Number(cfg.promo_levels || '1') >= f.showIfLevel">
+                <!-- 短字段双列、大字段通栏：textarea/图片/文件类独占一行，短输入两两成行对齐 -->
+                <div class="field" :class="{ 'field-wide': isWideField(f) }" v-if="!f.showIfLevel || Number(cfg.promo_levels || '1') >= f.showIfLevel">
                   <label>
                     {{ f.label }}
                     <span v-if="f.type === 'secret' && cfg[f.key + '_fp']" class="badge ok small">已配置 · 指纹 {{ cfg[f.key + '_fp'] }}</span>
@@ -785,6 +786,8 @@ const OPTIONS = {
 const groupMeta = k => GROUP_META[k] || { i: 'config', desc: '保存后立即生效。' }
 const optionsFor = k => OPTIONS[k] || null
 const groupDone = g => (g.fields || []).filter(f => String(cfg.value[f.type === 'secret' ? f.key + '_fp' : f.key] || '') !== '').length
+// 大字段通栏：长文本/图片/文件类在双列网格里独占一行，短输入两两成行对齐
+const isWideField = f => !!(f.large || ['image', 'images', 'file', 'files'].includes(f.type))
 const currentGroup = computed(() => cfgGroups.value.find(g => g.key === activeGroup.value) || cfgGroups.value[0] || null)
 
 async function login() {
@@ -1551,22 +1554,19 @@ async function saveUpdateConfig() {
 
 /* 配置中心 */
 .config-section { max-width: 1100px; }
-.config-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 14px; align-items: start; }
-.config-nav { padding: 8px; position: sticky; top: 78px; }
-.config-nav button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 10px; border-radius: 10px; text-align: left; flex-wrap: wrap; }
-.config-nav button:hover { background: #f8fafc; }
-.config-nav button.on { background: #eff6ff; }
-.cfg-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #f1f5f9; color: #64748b; }
-.config-nav button.on .cfg-ico { background: #2563eb; color: #fff; }
-.cfg-text { flex: 1; min-width: 0; }
-.cfg-text b, .cfg-text small { display: block; }
-.cfg-text b { font-size: 13px; }
-.cfg-text small { font-size: 10px; color: var(--muted); }
-.cfg-bar { flex: 0 0 100%; height: 3px; border-radius: 3px; background: #eef2f7; overflow: hidden; margin-top: 6px; }
-.cfg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #60a5fa, #2563eb); border-radius: 3px; }
-.cfg-nav-foot { font-size: 10px; line-height: 1.6; color: #94a3b8; padding: 12px 10px 4px; border-top: 1px solid var(--line); margin-top: 8px; }
+.config-layout { display: flex; flex-direction: column; gap: 14px; }
+/* 分组导航：横向胶囊条，吸顶（topbar 60px 下方）随长表单滚动；进度以 n/m 徽标呈现 */
+.config-tabs { position: sticky; top: 70px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+.config-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; font-size: 13px; color: #475569; }
+.config-tabs button .ico { width: 15px; height: 15px; }
+.config-tabs button:hover { background: #f1f5f9; }
+.config-tabs button.on { background: var(--primary); color: #fff; font-weight: 700; }
+.config-tabs button small { font-size: 10px; color: #94a3b8; }
+.config-tabs button.on small { color: rgba(255,255,255,.85); }
 .config-main { min-height: 420px; }
-.cfg-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; padding-top: 16px; }
+.cfg-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; padding-top: 16px; }
+/* 大字段通栏（textarea/图片/文件类），短输入两两成行对齐 */
+.cfg-fields .field-wide { grid-column: 1 / -1; }
 .cfg-fields .field label { display: flex; align-items: center; gap: 8px; }
 .eye { margin-left: auto; color: var(--muted); display: grid; place-items: center; }
 .eye:hover { color: var(--primary); }
@@ -1604,6 +1604,6 @@ async function saveUpdateConfig() {
 .sms-test { margin-top: 18px; padding-top: 6px; border-top: 1px dashed var(--line); }
 .sms-row { display: flex; gap: 10px; max-width: 520px; }
 .config-card { max-width: 640px; }
-@media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } .config-layout { grid-template-columns: 1fr; } .config-nav { position: static; display: flex; overflow-x: auto; } .config-nav button { min-width: 150px; } .cfg-bar { display: none; } }
+@media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } .config-tabs { top: 64px; } }
 @media (max-width: 640px) { .cfg-fields { grid-template-columns: 1fr; } .clock, .who-text { display: none; } .menu-toggle { display: grid; } .side { position: fixed; left: 0; transform: translateX(-100%); transition: transform .22s; } .side.open { transform: translateX(0); } .side-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 55; } .main-body { padding: 16px 14px 50px; } .hero-badge { display: none; } }
 </style>
