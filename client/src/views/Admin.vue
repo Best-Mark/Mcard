@@ -1451,7 +1451,7 @@ async function saveUpdateConfig() {
 .side-logo { width: 50px; height: auto; align-self: stretch; display: grid; place-items: center; font-size: 24px; color: #fff; flex-shrink: 0; }
 .side-logo-img { object-fit: contain; padding: 0; background: none; color: #0f172a; width: auto; max-width: 50px; }
 .side-label { font-size: 10px; letter-spacing: 1px; color: #475569; padding: 12px 12px 6px; text-transform: uppercase; }
-.side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; }
+.side button, .side-foot a, .side-foot button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: #cbd5e1; transition: .18s; margin: 2px 0; }
 .side button:hover, .side-foot a:hover, .side-foot button:hover { background: #1e293b; color: #fff; }
 .side button.on { background: linear-gradient(135deg, #2563eb, #4338ca); color: #fff; font-weight: 700; box-shadow: 0 6px 16px rgba(37,99,235,.28); }
 /* 配置中心的大类子菜单（站点运营/平台接入）：缩进一层 */
