@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 .ds-main-links button { border: 0; background: transparent; font-size: 14px; color: #4a5568; padding: 8px 0; cursor: pointer; }
 .ds-main-links button:hover, .ds-main-links button.on { color: #1d4ed8; font-weight: 700; }
 .ds-actions { display: flex; align-items: center; gap: 10px; }
-.ds-search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; color: #94a3b8; font-size: 13px; cursor: pointer; }
+.ds-search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid var(--line, #f3f5f9); border-radius: 10px; background: #f8fafc; color: #94a3b8; font-size: 13px; cursor: pointer; }
 .ds-search:hover { border-color: var(--gold, #c9a227); color: var(--primary, #a62b2b); }
 .ds-icon { position: relative; width: 38px; height: 38px; border-radius: 10px; border: 1px solid #f3f5f9; background: #fff; font-size: 15px; cursor: pointer; }
 .ds-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }

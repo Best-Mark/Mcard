@@ -252,7 +252,7 @@ onBeforeUnmount(stopPoll)
 .rp-loading { padding: 60px 0; text-align: center; }
 .rp-columns { position: relative; display: flex; height: 264px; overflow: hidden; }
 /* 贯穿三列的选中横线：1px 上下细线，无圆角无填充（van-picker frame 同款） */
-.rp-frame { position: absolute; top: 50%; left: 0; right: 0; height: 44px; transform: translateY(-50%); border-top: 1px solid var(--line, #e5e7eb); border-bottom: 1px solid var(--line, #e5e7eb); pointer-events: none; z-index: 2; }
+.rp-frame { position: absolute; top: 50%; left: 0; right: 0; height: 44px; transform: translateY(-50%); border-top: 1px solid var(--line, #f3f5f9); border-bottom: 1px solid var(--line, #f3f5f9); pointer-events: none; z-index: 2; }
 /* 上下渐变遮罩：消除硬切边，让滚轮看起来连续 */
 .rp-mask { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(180deg, var(--bg-card, #fff) 0%, rgba(255,255,255,.1) 100%), linear-gradient(0deg, var(--bg-card, #fff) 0%, rgba(255,255,255,.1) 100%); background-position: top, bottom; background-size: 100% 50%; background-repeat: no-repeat; }
 .rp-column { flex: 1; min-width: 0; height: 264px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; }

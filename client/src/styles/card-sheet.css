@@ -88,7 +88,7 @@
 .cv-dock.cv-dock-flip .dock-mk-status { flex: 0 0 auto; align-self: center; padding: 0 8px; font-size: 10.5px; color: rgba(38,34,28,.75); white-space: nowrap; }
 /* 宣传页挂钩入口（2026-11-27）：持有者发布的宣传页自动出现在名片公开页（访客视图），
    白卡一行式，通用深浅主题都成立；点击进 /h5/:slug 公开宣传页 */
-.cv-promo-entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 24px); max-width: 560px; margin: 12px auto; padding: 13px 15px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(15,23,42,.08); color: var(--text, #0f172a); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cv-promo-entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 24px); max-width: 560px; margin: 12px auto; padding: 13px 15px; border: 1px solid var(--line, #f3f5f9); border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(15,23,42,.08); color: var(--text, #0f172a); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cv-pe-ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; display: grid; place-items: center; background: #fbeedc; color: var(--t-accent, #a62b2b); font-size: 16px; font-style: normal; }
 .cv-pe-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cv-pe-t b { font-size: 14px; }
@@ -212,7 +212,7 @@
 .cv-qr-entry img { display: block; width: 100%; height: 100%; }
 /* 二维码弹层 tab（联系人码/名片码/收款码）：胶囊分段控件 */
 .qr-mode-tabs { display: flex; justify-content: center; gap: 6px; margin: 0 0 10px; }
-.qr-mode-tab { border: 1px solid var(--border, #e2e8f0); background: var(--bg-page, #f1f5f9); color: var(--t-muted, #64748b); font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
+.qr-mode-tab { border: 1px solid var(--border, #f3f5f9); background: var(--bg-page, #f1f5f9); color: var(--t-muted, #64748b); font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
 .qr-mode-tab.on { background: var(--primary, #2563eb); border-color: var(--primary, #2563eb); color: #fff; }
 /* 收款码 tab 空态（还没上传微信/支付宝收款码）：说明 + 去上传入口 */
 .qr-pay-empty { padding: 12px 8px 4px; }
@@ -459,7 +459,7 @@
 }
 .cv-tpl-seal .cv-brand { color: #fff; }
 .cv-tpl-seal .cv-main { margin-top: -44px; }
-.cv-tpl-seal .card { border-radius: 4px; border: 1px solid #cbd5e1; box-shadow: 4px 4px 0 rgba(30,58,138,.12); }
+.cv-tpl-seal .card { border-radius: 4px; border: 1px solid #eef3f9; box-shadow: 4px 4px 0 rgba(30,58,138,.12); }
 .cv-tpl-seal .cv-profile { border-top: 3px solid #1e3a8a; padding: 20px 16px; }
 .cv-tpl-seal .cv-avatar { border-radius: 4px; border: 3px solid #1e3a8a; box-shadow: 3px 3px 0 rgba(30,58,138,.18); }
 .cv-tpl-seal .cv-name { font-weight: 800; letter-spacing: 1px; color: #12213c; }
@@ -500,10 +500,10 @@
 
 /* ② 极简白 minimal：无封面 + 大留白 + 超大姓名 + 细线分隔（瑞士极简） */
 .cv-tpl-minimal { background: #fff; }
-.cv-tpl-minimal .cv-cover { height: 54px; border-radius: 0; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.cv-tpl-minimal .cv-cover { height: 54px; border-radius: 0; background: #fff; border-bottom: 1px solid #f3f5f9; }
 .cv-tpl-minimal .cv-brand { color: #111827; opacity: 1; top: calc(16px + var(--safe-top)); }
 .cv-tpl-minimal .cv-main { margin-top: 0; }
-.cv-tpl-minimal .card { border: 0; border-bottom: 1px solid #eef0f3; border-radius: 0; box-shadow: none; background: transparent; }
+.cv-tpl-minimal .card { border: 0; border-bottom: 1px solid #f4f6f8; border-radius: 0; box-shadow: none; background: transparent; }
 .cv-tpl-minimal .cv-profile { padding: 26px 18px 22px; align-items: flex-start; gap: 16px; }
 .cv-tpl-minimal .cv-avatar { width: 54px; height: 54px; flex-basis: 54px; border-radius: 50%; }
 .cv-tpl-minimal .cv-name { font-size: 30px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.15; color: #111827; }
@@ -512,8 +512,8 @@
 .cv-tpl-minimal .cv-tags span { border-radius: 0; background: transparent; border-bottom: 1px solid var(--t-accent); color: var(--t-accent); padding: 2px 0; }
 .cv-tpl-minimal .cv-block h3, .cv-tpl-minimal .cv-sec-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #9ca3af; border-left: 0; padding-left: 0; }
 .cv-tpl-minimal .cv-actions { padding: 14px 0; }
-.cv-tpl-minimal .cv-actions i { border-radius: 50%; border: 1px solid #e5e7eb; background: transparent; color: #374151; }
-.cv-tpl-minimal .cv-dock { background: #fff; border-top: 1px solid #e5e7eb; color: #374151; }
+.cv-tpl-minimal .cv-actions i { border-radius: 50%; border: 1px solid #f3f5f9; background: transparent; color: #374151; }
+.cv-tpl-minimal .cv-dock { background: #fff; border-top: 1px solid #f3f5f9; color: #374151; }
 .cv-tpl-minimal .cv-dock .btn-primary { background: var(--t-accent); }
 .cv-tpl-minimal .cv-dock .btn-ghost { background: #f3f4f6; color: #374151; }
 
@@ -628,8 +628,8 @@
   -webkit-mask: radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) 0 0/26px 26px repeat-x, linear-gradient(#000,#000);
   mask: radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) 0 0/26px 26px repeat-x, linear-gradient(#000,#000);
 }
-.cv-tpl-ticket .cv-org { border-top: 1px dashed #c9c9c9; border-bottom: 1px dashed #c9c9c9; padding: 10px 0; }
-.cv-tpl-ticket .cv-contact-row { border-top: 1px dashed #dedbd3; border-bottom: 0; }
+.cv-tpl-ticket .cv-org { border-top: 1px dashed #ececec; border-bottom: 1px dashed #ececec; padding: 10px 0; }
+.cv-tpl-ticket .cv-contact-row { border-top: 1px dashed #f0eee8; border-bottom: 0; }
 .cv-tpl-ticket .cv-contact-value, .cv-tpl-ticket .cv-name { font-family: ui-monospace,Menlo,"Noto Sans SC",monospace; }
 .cv-tpl-ticket .cv-footer { border-top: 2px solid #232323; }
 /* ===== L3 横版名片：右侧深色色块（省去按钮文字换行，按钮单列紧凑） ===== */
@@ -795,7 +795,7 @@
 .cv-tpl-navygold .cv-actions button {
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px;
   height: 50px; border-radius: 13px; background: #f7f5f0; color: var(--ng-navy);
-  font-size: 14.5px; font-weight: 700; letter-spacing: .02em; box-shadow: inset 0 0 0 1px #e6e0d4;
+  font-size: 14.5px; font-weight: 700; letter-spacing: .02em; box-shadow: inset 0 0 0 1px #f2efe7;
 }
 .cv-tpl-navygold .cv-actions button:first-child {
   background: #1d3a55; background: linear-gradient(135deg, #1d3a55, #0f2739); color: #fff;

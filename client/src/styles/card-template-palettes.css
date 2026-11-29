@@ -8,7 +8,7 @@
    四套差异全部走 --cv-* 变量（线条粗细、圆角、字体、阴影、配色），避免多份样式复制。 */
 .cv-clean {
   --cv-page-bg: var(--ng-page-bg); --cv-ink: #12202e; --cv-ink-2: #4a5b6e;
-  --cv-line: #efece5; --cv-panel-bg: #fff; --cv-card-bg: #fff; --cv-card-border: 0;
+  --cv-line: #f7f4ee; --cv-panel-bg: #fff; --cv-card-bg: #fff; --cv-card-border: 0;
   --cv-card-radius: 22px; --cv-card-x: 24px; --cv-card-pad: 30px 24px 22px;
   --cv-card-shadow: 0 26px 60px -22px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06);
   --cv-card-blur: none; --cv-topbar-h: 6px; --cv-topbar-x: 0;
@@ -17,15 +17,15 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(216,187,133,.5),0 8px 18px -8px rgba(18,32,46,.6);
   --cv-name-size: 27px; --cv-name-weight: 900; --cv-name-spacing: .04em; --cv-name-color: #12202e; --cv-name-font: inherit;
   --cv-role-color: #4a5b6e; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #1d3a55; --cv-org-border: 1px dashed #e2ddd2;
+  --cv-org-color: #1d3a55; --cv-org-border: 1px dashed #f0eee6;
   --cv-tag-bg: #f4f1ea; --cv-tag-color: #6b5a3c; --cv-tag-shadow: inset 0 0 0 1px rgba(185,147,85,.28); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px; --cv-btn-font: inherit; --cv-btn-spacing: .02em;
   /* ⚠️ 微信老 WebView 解析不了「渐变里嵌 var()」，会整条失效变白底 → 白字消失（2026-11-25 实锤）。
      渐变内的色值一律写字面量；使用处再加同色纯色 fallback（见 .cv-clean .cv-site/.cv-dock .btn-primary）。 */
   --cv-btn-main-solid: #1d3a55; --cv-btn-main-bg: linear-gradient(135deg,#1d3a55,#0f2739); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(18,32,46,.85);
-  --cv-btn-ghost-bg: #f7f5f0; --cv-btn-ghost-color: #1d3a55; --cv-btn-ghost-shadow: inset 0 0 0 1px #e6e0d4;
+  --cv-btn-ghost-bg: #f7f5f0; --cv-btn-ghost-color: #1d3a55; --cv-btn-ghost-shadow: inset 0 0 0 1px #f2efe7;
   --cv-btn-save-solid: #a8834a; --cv-btn-save-bg: linear-gradient(135deg,#c9a163,#a8834a); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(169,131,74,.9);
-  --cv-steps-bg: #faf8f3; --cv-steps-color: #5c6a79; --cv-steps-shadow: inset 0 0 0 1px #eee8dc; --cv-steps-radius: 12px; --cv-steps-title: #a8834a; --cv-steps-b: #1d3a55;
+  --cv-steps-bg: #faf8f3; --cv-steps-color: #5c6a79; --cv-steps-shadow: inset 0 0 0 1px #f6f3ea; --cv-steps-radius: 12px; --cv-steps-title: #a8834a; --cv-steps-b: #1d3a55;
   --cv-mini-bg: #f4f1ea; --cv-mini-color: #1d3a55; --cv-mini-shadow: inset 0 0 0 1px rgba(185,147,85,.28); --cv-mini-on-solid: #a8834a; --cv-mini-on-bg: linear-gradient(135deg,#c9a163,#a8834a); --cv-mini-on-color: #fff;
   --cv-block-title: #b99355; --cv-link-color: #1d3a55;
   --cv-foot-color: #a9b1ba; --cv-foot-b: #b99355; --cv-hint-color: #9fb0c0;
@@ -45,20 +45,20 @@
 }
 /* B 极简纸白：6px 小圆角 + 1px 发丝线 + 细体大字 + 描边按钮 */
 .cv-tpl-paper {
-  --cv-page-bg: #eeede9; --cv-ink: #111; --cv-ink-2: #8a8a8a; --cv-line: #f0eee9;
-  --cv-card-bg: #fff; --cv-card-border: 1px solid #e7e5df; --cv-card-radius: 6px; --cv-card-x: 26px; --cv-card-pad: 36px 26px 24px;
-  --cv-card-shadow: 0 1px 0 #dcdad4, 0 30px 60px -40px rgba(0,0,0,.28);
+  --cv-page-bg: #eeede9; --cv-ink: #111; --cv-ink-2: #8a8a8a; --cv-line: #f8f6f1;
+  --cv-card-bg: #fff; --cv-card-border: 1px solid #f1efe9; --cv-card-radius: 6px; --cv-card-x: 26px; --cv-card-pad: 36px 26px 24px;
+  --cv-card-shadow: 0 1px 0 #eceae4, 0 30px 60px -40px rgba(0,0,0,.28);
   --cv-topbar-h: 1px; --cv-topbar-x: 26px; --cv-topbar-bg: #111;
   --cv-logo-bg: #111; --cv-logo-radius: 50%; --cv-logo-shadow: none;
   --cv-name-size: 30px; --cv-name-weight: 300; --cv-name-spacing: .14em; --cv-name-color: #111;
   --cv-role-color: #8a8a8a; --cv-role-size: 11px; --cv-role-spacing: .18em;
-  --cv-org-color: #111; --cv-org-border: 1px solid #eceae5;
-  --cv-tag-bg: #fff; --cv-tag-color: #555; --cv-tag-shadow: inset 0 0 0 1px #ddd; --cv-tag-radius: 3px;
+  --cv-org-color: #111; --cv-org-border: 1px solid #f4f2ed;
+  --cv-tag-bg: #fff; --cv-tag-color: #555; --cv-tag-shadow: inset 0 0 0 1px #ebebeb; --cv-tag-radius: 3px;
   --cv-btn-radius: 3px; --cv-btn-main-bg: #111; --cv-btn-main-color: #fff; --cv-btn-main-shadow: none;
-  --cv-btn-ghost-bg: #fff; --cv-btn-ghost-color: #111; --cv-btn-ghost-shadow: inset 0 0 0 1px #ccc;
+  --cv-btn-ghost-bg: #fff; --cv-btn-ghost-color: #111; --cv-btn-ghost-shadow: inset 0 0 0 1px #ececec;
   --cv-btn-save-bg: #fff; --cv-btn-save-color: #111; --cv-btn-save-shadow: inset 0 0 0 1.5px #111;
-  --cv-steps-bg: #fafaf8; --cv-steps-color: #777; --cv-steps-shadow: inset 0 0 0 1px #eceae5; --cv-steps-radius: 3px; --cv-steps-title: #111; --cv-steps-b: #000;
-  --cv-mini-bg: #fff; --cv-mini-color: #111; --cv-mini-shadow: inset 0 0 0 1px #ddd; --cv-mini-on-bg: #111; --cv-mini-on-color: #fff;
+  --cv-steps-bg: #fafaf8; --cv-steps-color: #777; --cv-steps-shadow: inset 0 0 0 1px #f4f2ed; --cv-steps-radius: 3px; --cv-steps-title: #111; --cv-steps-b: #000;
+  --cv-mini-bg: #fff; --cv-mini-color: #111; --cv-mini-shadow: inset 0 0 0 1px #ebebeb; --cv-mini-on-bg: #111; --cv-mini-on-color: #fff;
   --cv-block-title: #111; --cv-link-color: #111; --cv-foot-color: #b5b2ab; --cv-foot-b: #111; --cv-hint-color: #8a8a8a;
   --cv-back-color: #111; --cv-back-bg: rgba(255,255,255,.7); --cv-brand-color: #111;
 }
@@ -87,21 +87,21 @@
 /* D 暖木衬线：4px 直角 + 双层细框 + 衬线字体 + 棕色系 */
 .cv-tpl-wood {
   --cv-page-bg: radial-gradient(circle at 20% 0%,#f6eee1 0%,#e8dbc8 60%,#ddcdb6 100%);
-  --cv-ink: #3b2f24; --cv-ink-2: #735b3f; --cv-line: #f0e7d8;
-  --cv-card-bg: #fffdf8; --cv-card-border: 1px solid #e4d8c6; --cv-card-radius: 4px; --cv-card-x: 26px; --cv-card-pad: 32px 26px 24px;
-  --cv-card-shadow: 0 1px 0 #efe7db, 0 26px 50px -34px rgba(90,64,40,.55), inset 0 0 0 6px #fffdf8, inset 0 0 0 7px #efe4d4;
+  --cv-ink: #3b2f24; --cv-ink-2: #735b3f; --cv-line: #f8f2e6;
+  --cv-card-bg: #fffdf8; --cv-card-border: 1px solid #f3e9d8; --cv-card-radius: 4px; --cv-card-x: 26px; --cv-card-pad: 32px 26px 24px;
+  --cv-card-shadow: 0 1px 0 #f7f1e8, 0 26px 50px -34px rgba(90,64,40,.55), inset 0 0 0 6px #fffdf8, inset 0 0 0 7px #f6ecda;
   --cv-topbar-h: 0; --cv-topbar-bg: transparent;
   --cv-logo-bg: #8b5e3c; --cv-logo-radius: 50%; --cv-logo-shadow: inset 0 0 0 3px rgba(255,255,255,.18);
   --cv-name-size: 29px; --cv-name-weight: 600; --cv-name-spacing: .16em; --cv-name-color: #3b2f24; --cv-name-font: "Songti SC","Noto Serif SC",serif;
   --cv-role-color: #8a7358; --cv-role-size: 11.5px; --cv-role-spacing: .14em;
-  --cv-org-color: #5a462f; --cv-org-border: 1px solid #eadfce;
-  --cv-tag-bg: #faf4e9; --cv-tag-color: #7b6344; --cv-tag-shadow: inset 0 0 0 1px #e3d5bf; --cv-tag-radius: 2px;
+  --cv-org-color: #5a462f; --cv-org-border: 1px solid #f5efe3;
+  --cv-tag-bg: #faf4e9; --cv-tag-color: #7b6344; --cv-tag-shadow: inset 0 0 0 1px #f2ebdc; --cv-tag-radius: 2px;
   --cv-btn-radius: 3px; --cv-btn-font: "Songti SC","Noto Serif SC",serif; --cv-btn-spacing: .06em;
   --cv-btn-main-bg: #5a462f; --cv-btn-main-color: #f9f2e5; --cv-btn-main-shadow: none;
-  --cv-btn-ghost-bg: #faf4e9; --cv-btn-ghost-color: #5a462f; --cv-btn-ghost-shadow: inset 0 0 0 1px #dbcdb6;
+  --cv-btn-ghost-bg: #faf4e9; --cv-btn-ghost-color: #5a462f; --cv-btn-ghost-shadow: inset 0 0 0 1px #eee8da;
   --cv-btn-save-bg: linear-gradient(135deg,#a87550,#8b5e3c); --cv-btn-save-color: #fff9ee; --cv-btn-save-shadow: none;
-  --cv-steps-bg: #faf6ec; --cv-steps-color: #7d6a52; --cv-steps-shadow: inset 0 0 0 1px #ebe0cd; --cv-steps-radius: 2px; --cv-steps-title: #8b5e3c; --cv-steps-b: #4a3927;
-  --cv-mini-bg: #faf4e9; --cv-mini-color: #5a462f; --cv-mini-shadow: inset 0 0 0 1px #dbcdb6; --cv-mini-on-bg: #8b5e3c; --cv-mini-on-color: #fff9ee;
+  --cv-steps-bg: #faf6ec; --cv-steps-color: #7d6a52; --cv-steps-shadow: inset 0 0 0 1px #f4eee1; --cv-steps-radius: 2px; --cv-steps-title: #8b5e3c; --cv-steps-b: #4a3927;
+  --cv-mini-bg: #faf4e9; --cv-mini-color: #5a462f; --cv-mini-shadow: inset 0 0 0 1px #eee8da; --cv-mini-on-bg: #8b5e3c; --cv-mini-on-color: #fff9ee;
   --cv-block-title: #8b5e3c; --cv-link-color: #6b4a2e; --cv-foot-color: #b3a08a; --cv-foot-b: #8b5e3c; --cv-hint-color: #9c8871;
   --cv-back-color: #8b5e3c; --cv-back-bg: rgba(255,253,248,.75); --cv-brand-color: #8b5e3c;
 }
@@ -152,7 +152,7 @@
 /* G 多巴胺：3px 厚黑描边 + 硬投影 + 彩色标签轮换 */
 .cv-tpl-pop {
   --cv-page-bg: linear-gradient(165deg,#fff4e8 0%,#ffe4f0 52%,#e8f0ff 100%);
-  --cv-ink: #241b3a; --cv-ink-2: #6d5f8c; --cv-line: #eee6f6;
+  --cv-ink: #241b3a; --cv-ink-2: #6d5f8c; --cv-line: #f5f0fb;
   --cv-panel-bg: #fff; --cv-card-bg: #fff; --cv-card-border: 3px solid #241b3a; --cv-card-radius: 26px; --cv-card-pad: 30px 24px 22px;
   --cv-card-shadow: 10px 10px 0 #ffd166,0 26px 54px -30px rgba(36,27,58,.42);
   --cv-topbar-h: 0; --cv-topbar-bg: transparent;
@@ -171,15 +171,15 @@
 }
 /* H 杂志编辑：米色 + 番茄红 + 2px 直角 + 衬线大标题 + 红顶条 */
 .cv-tpl-magazine {
-  --cv-page-bg: #f2efe9; --cv-ink: #1a1a1a; --cv-ink-2: #6b675f; --cv-line: #e6e1d5;
-  --cv-card-bg: #faf8f3; --cv-card-border: 1px solid #ddd7c9; --cv-card-radius: 2px; --cv-card-x: 26px; --cv-card-pad: 34px 26px 22px;
+  --cv-page-bg: #f2efe9; --cv-ink: #1a1a1a; --cv-ink-2: #6b675f; --cv-line: #f3f0e8;
+  --cv-card-bg: #faf8f3; --cv-card-border: 1px solid #f0ece1; --cv-card-radius: 2px; --cv-card-x: 26px; --cv-card-pad: 34px 26px 22px;
   --cv-card-shadow: 0 24px 46px -36px rgba(60,50,35,.5);
   --cv-topbar-h: 8px; --cv-topbar-bg: #d1462f;
   --cv-logo-bg: #1a1a1a; --cv-logo-radius: 2px; --cv-logo-shadow: none;
   --cv-name-size: 34px; --cv-name-weight: 700; --cv-name-spacing: .02em; --cv-name-color: #1a1a1a; --cv-name-font: "Noto Serif SC","Songti SC",serif;
   --cv-role-color: #d1462f; --cv-role-size: 10px; --cv-role-spacing: .24em;
   --cv-org-color: #1a1a1a; --cv-org-border: 2px solid #1a1a1a;
-  --cv-tag-bg: transparent; --cv-tag-color: #5c5850; --cv-tag-shadow: inset 0 0 0 1px #cdc7b8; --cv-tag-radius: 0;
+  --cv-tag-bg: transparent; --cv-tag-color: #5c5850; --cv-tag-shadow: inset 0 0 0 1px #ece8dc; --cv-tag-radius: 0;
   --cv-btn-radius: 0; --cv-btn-main-bg: #d1462f; --cv-btn-main-color: #fff; --cv-btn-main-shadow: none;
   --cv-btn-ghost-bg: transparent; --cv-btn-ghost-color: #1a1a1a; --cv-btn-ghost-shadow: inset 0 0 0 1px #1a1a1a;
   --cv-btn-save-bg: #1a1a1a; --cv-btn-save-color: #f7f4ee; --cv-btn-save-shadow: none;
@@ -210,7 +210,7 @@
 }
 /* L2 票据存根：白纸锯齿边 + 等宽数字 + 虚线分隔 */
 .cv-tpl-ticket {
-  --cv-page-bg: #e9e6df; --cv-ink: #232323; --cv-ink-2: #777; --cv-line: #dedbd3;
+  --cv-page-bg: #e9e6df; --cv-ink: #232323; --cv-ink-2: #777; --cv-line: #f0eee8;
   --cv-panel-bg: #fffefb; --cv-card-bg: #fffefb; --cv-card-border: 0; --cv-card-radius: 0; --cv-card-pad: 24px 24px 20px;
   --cv-card-shadow: 0 20px 44px -26px rgba(0,0,0,.4);
   --cv-topbar-h: 0; --cv-topbar-bg: transparent;
@@ -218,38 +218,38 @@
   --cv-name-size: 30px; --cv-name-weight: 900; --cv-name-spacing: .18em; --cv-name-color: #232323;
   --cv-name-font: ui-monospace,Menlo,"Noto Sans SC",monospace;
   --cv-role-color: #666; --cv-role-size: 11px; --cv-role-spacing: .3em;
-  --cv-org-color: #232323; --cv-org-border: 1px dashed #c9c9c9;
+  --cv-org-color: #232323; --cv-org-border: 1px dashed #ececec;
   --cv-tag-bg: #f2f0ea; --cv-tag-color: #555; --cv-tag-shadow: none; --cv-tag-radius: 0;
   --cv-btn-radius: 0; --cv-btn-main-bg: #232323; --cv-btn-main-color: #fff; --cv-btn-main-shadow: none;
   --cv-btn-ghost-bg: #fff; --cv-btn-ghost-color: #232323; --cv-btn-ghost-shadow: inset 0 0 0 1px #232323;
-  --cv-btn-save-bg: #f7f5ee; --cv-btn-save-color: #232323; --cv-btn-save-shadow: inset 0 0 0 1px #c9c9c9; --cv-btn-font: ui-monospace,Menlo,monospace; --cv-btn-spacing: .08em;
-  --cv-steps-bg: #faf9f4; --cv-steps-color: #777; --cv-steps-shadow: none; --cv-steps-radius: 0; --cv-steps-title: #232323; --cv-steps-b: #000; --cv-steps-border-left: 2px dashed #d5d5d5;
-  --cv-mini-bg: #f7f5ee; --cv-mini-color: #232323; --cv-mini-shadow: inset 0 0 0 1px #c9c9c9; --cv-mini-on-bg: #232323; --cv-mini-on-color: #fff;
+  --cv-btn-save-bg: #f7f5ee; --cv-btn-save-color: #232323; --cv-btn-save-shadow: inset 0 0 0 1px #ececec; --cv-btn-font: ui-monospace,Menlo,monospace; --cv-btn-spacing: .08em;
+  --cv-steps-bg: #faf9f4; --cv-steps-color: #777; --cv-steps-shadow: none; --cv-steps-radius: 0; --cv-steps-title: #232323; --cv-steps-b: #000; --cv-steps-border-left: 2px dashed #eeeeee;
+  --cv-mini-bg: #f7f5ee; --cv-mini-color: #232323; --cv-mini-shadow: inset 0 0 0 1px #ececec; --cv-mini-on-bg: #232323; --cv-mini-on-color: #fff;
   --cv-block-title: #232323; --cv-link-color: #232323; --cv-foot-color: #9a9a9a; --cv-foot-b: #232323; --cv-hint-color: #8a8a8a;
   --cv-back-color: #232323; --cv-back-bg: #fff; --cv-brand-color: #232323;
 }
 /* L3 横版名片：右侧深色色块（手机竖屏保留色块特征、维持单列可读） */
 .cv-tpl-horizontal {
-  --cv-page-bg: linear-gradient(170deg,#eef1f4,#dfe4ea); --cv-ink: #17222e; --cv-ink-2: #7d8b99; --cv-line: #eceff2;
+  --cv-page-bg: linear-gradient(170deg,#eef1f4,#dfe4ea); --cv-ink: #17222e; --cv-ink-2: #7d8b99; --cv-line: #f3f6f9;
   --cv-card-bg: #fff; --cv-card-border: 0; --cv-card-radius: 10px; --cv-card-pad: 22px 20px 18px;
   --cv-card-shadow: 0 22px 46px -24px rgba(23,34,46,.45);
   --cv-topbar-h: 0; --cv-topbar-bg: transparent;
   --cv-logo-bg: rgba(23,34,46,.1); --cv-logo-radius: 8px; --cv-logo-shadow: none;
   --cv-name-size: 25px; --cv-name-weight: 900; --cv-name-spacing: .1em; --cv-name-color: #17222e;
   --cv-role-color: #7d8b99; --cv-role-size: 10.5px; --cv-role-spacing: .14em;
-  --cv-org-color: #17222e; --cv-org-border: 1px solid #e6e9ed;
+  --cv-org-color: #17222e; --cv-org-border: 1px solid #f2f5f7;
   --cv-tag-bg: #f2f4f6; --cv-tag-color: #5d6a78; --cv-tag-shadow: none; --cv-tag-radius: 2px;
   --cv-btn-radius: 6px; --cv-btn-main-bg: #17222e; --cv-btn-main-color: #fff; --cv-btn-main-shadow: none;
-  --cv-btn-ghost-bg: #f2f4f6; --cv-btn-ghost-color: #17222e; --cv-btn-ghost-shadow: inset 0 0 0 1px #dfe3e8;
-  --cv-btn-save-bg: #f2f4f6; --cv-btn-save-color: #17222e; --cv-btn-save-shadow: inset 0 0 0 1px #dfe3e8;
+  --cv-btn-ghost-bg: #f2f4f6; --cv-btn-ghost-color: #17222e; --cv-btn-ghost-shadow: inset 0 0 0 1px #f0f3f6;
+  --cv-btn-save-bg: #f2f4f6; --cv-btn-save-color: #17222e; --cv-btn-save-shadow: inset 0 0 0 1px #f0f3f6;
   --cv-steps-bg: #f7f9fb; --cv-steps-color: #7d8b99; --cv-steps-shadow: none; --cv-steps-radius: 6px; --cv-steps-title: #17222e; --cv-steps-b: #17222e;
-  --cv-mini-bg: #f2f4f6; --cv-mini-color: #17222e; --cv-mini-shadow: inset 0 0 0 1px #dfe3e8; --cv-mini-on-bg: #17222e; --cv-mini-on-color: #fff;
+  --cv-mini-bg: #f2f4f6; --cv-mini-color: #17222e; --cv-mini-shadow: inset 0 0 0 1px #f0f3f6; --cv-mini-on-bg: #17222e; --cv-mini-on-color: #fff;
   --cv-block-title: #17222e; --cv-link-color: #17222e; --cv-foot-color: #9aa6b2; --cv-foot-b: #17222e; --cv-hint-color: #7d8b99;
   --cv-back-color: #17222e; --cv-back-bg: #fff; --cv-brand-color: #17222e;
 }
 /* L4 侧栏竖排：左侧竖色带 + 右对齐内容 */
 .cv-tpl-sidebar {
-  --cv-page-bg: #f7f3ec; --cv-ink: #2a2118; --cv-ink-2: #7d6a52; --cv-line: #eee4d6;
+  --cv-page-bg: #f7f3ec; --cv-ink: #2a2118; --cv-ink-2: #7d6a52; --cv-line: #f7f0e3;
   --cv-card-bg: #fffdf9; --cv-card-border: 0; --cv-card-radius: 2px; --cv-card-pad: 26px 22px 20px;
   --cv-card-shadow: 0 22px 44px -32px rgba(80,55,30,.5);
   --cv-topbar-h: 0; --cv-topbar-bg: transparent;
@@ -257,32 +257,32 @@
   --cv-name-size: 28px; --cv-name-weight: 600; --cv-name-spacing: .18em; --cv-name-color: #2a2118; --cv-name-font: "Noto Serif SC","Songti SC",serif;
   --cv-role-color: #7d6a52; --cv-role-size: 11px; --cv-role-spacing: .2em;
   --cv-org-color: #2a2118; --cv-org-border: 0;
-  --cv-tag-bg: transparent; --cv-tag-color: #7d6a52; --cv-tag-shadow: inset 0 0 0 1px #e0d4c2; --cv-tag-radius: 0;
+  --cv-tag-bg: transparent; --cv-tag-color: #7d6a52; --cv-tag-shadow: inset 0 0 0 1px #f1ebdf; --cv-tag-radius: 0;
   --cv-btn-radius: 2px; --cv-btn-main-bg: #6b4a2e; --cv-btn-main-color: #f9f2e5; --cv-btn-main-shadow: none; --cv-btn-font: "Noto Serif SC","Songti SC",serif;
-  --cv-btn-ghost-bg: transparent; --cv-btn-ghost-color: #6b4a2e; --cv-btn-ghost-shadow: inset 0 0 0 1px #d9c9b2;
-  --cv-btn-save-bg: #f7f1e6; --cv-btn-save-color: #5a462f; --cv-btn-save-shadow: inset 0 0 0 1px #e3d5bf;
-  --cv-steps-bg: #fbf7ee; --cv-steps-color: #8a7358; --cv-steps-shadow: inset 0 0 0 1px #eee2cf; --cv-steps-radius: 2px; --cv-steps-title: #6b4a2e; --cv-steps-b: #3b2f24;
-  --cv-mini-bg: transparent; --cv-mini-color: #6b4a2e; --cv-mini-shadow: inset 0 0 0 1px #e0d4c2; --cv-mini-on-bg: #6b4a2e; --cv-mini-on-color: #f9f2e5;
+  --cv-btn-ghost-bg: transparent; --cv-btn-ghost-color: #6b4a2e; --cv-btn-ghost-shadow: inset 0 0 0 1px #efe7d7;
+  --cv-btn-save-bg: #f7f1e6; --cv-btn-save-color: #5a462f; --cv-btn-save-shadow: inset 0 0 0 1px #f2ebdc;
+  --cv-steps-bg: #fbf7ee; --cv-steps-color: #8a7358; --cv-steps-shadow: inset 0 0 0 1px #f6f1e4; --cv-steps-radius: 2px; --cv-steps-title: #6b4a2e; --cv-steps-b: #3b2f24;
+  --cv-mini-bg: transparent; --cv-mini-color: #6b4a2e; --cv-mini-shadow: inset 0 0 0 1px #f1ebdf; --cv-mini-on-bg: #6b4a2e; --cv-mini-on-color: #f9f2e5;
   --cv-block-title: #6b4a2e; --cv-link-color: #5a462f; --cv-foot-color: #b3a08a; --cv-foot-b: #6b4a2e; --cv-hint-color: #9c8871;
   --cv-back-color: #6b4a2e; --cv-back-bg: #fff; --cv-brand-color: #2a2118;
 }
 
 /* ⑤ 旧 6 套配色变量：保留各自色系辨识度，结构统一由上面规则负责 */
 /* 经典商务 classic：经典蓝白 */
-.cv-tpl-classic { --cv-page-bg:#f2f7ff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 20px 44px -30px rgba(16,36,70,.45); --cv-ink:#0f172a; --cv-ink-2:#64748b; --cv-line:#e2e8f0; --cv-name-color:#0f172a; --cv-role-color:#64748b; --cv-org-color:#1d3a8a; --cv-tag-bg:#eff6ff; --cv-tag-color:#2563eb; --cv-topbar-bg:linear-gradient(90deg,#1e3a8a,#2563eb); --cv-logo-bg:#1e3a8a; --cv-logo-bg-solid:#1e3a8a; --cv-btn-main-solid:#1e3a8a; --cv-btn-main-bg:linear-gradient(135deg,#1e3a8a,#2563eb); --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f8fafc; --cv-btn-ghost-color:#1e3a8a; --cv-btn-save-bg:#2563eb; --cv-btn-save-color:#fff; --cv-mini-bg:#eff6ff; --cv-mini-color:#1e3a8a; --cv-block-title:#2563eb; --cv-link-color:#1d3a8a; --cv-foot-color:#94a3b8; --cv-foot-b:#2563eb; --cv-wm-color:#0f172a; --cv-back-color:#1e3a8a; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#1e3a8a; }
+.cv-tpl-classic { --cv-page-bg:#f2f7ff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 20px 44px -30px rgba(16,36,70,.45); --cv-ink:#0f172a; --cv-ink-2:#64748b; --cv-line:#f0f5fa; --cv-name-color:#0f172a; --cv-role-color:#64748b; --cv-org-color:#1d3a8a; --cv-tag-bg:#eff6ff; --cv-tag-color:#2563eb; --cv-topbar-bg:linear-gradient(90deg,#1e3a8a,#2563eb); --cv-logo-bg:#1e3a8a; --cv-logo-bg-solid:#1e3a8a; --cv-btn-main-solid:#1e3a8a; --cv-btn-main-bg:linear-gradient(135deg,#1e3a8a,#2563eb); --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f8fafc; --cv-btn-ghost-color:#1e3a8a; --cv-btn-save-bg:#2563eb; --cv-btn-save-color:#fff; --cv-mini-bg:#eff6ff; --cv-mini-color:#1e3a8a; --cv-block-title:#2563eb; --cv-link-color:#1d3a8a; --cv-foot-color:#94a3b8; --cv-foot-b:#2563eb; --cv-wm-color:#0f172a; --cv-back-color:#1e3a8a; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#1e3a8a; }
 /* 极简白 minimal：黑白灰极简 */
-.cv-tpl-minimal { --cv-page-bg:#fff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 1px 0 #eceef1,0 24px 50px -40px rgba(0,0,0,.3); --cv-ink:#111827; --cv-ink-2:#6b7280; --cv-line:#eef0f3; --cv-name-color:#111827; --cv-role-color:#6b7280; --cv-org-color:#111827; --cv-tag-bg:#fff; --cv-tag-color:#374151; --cv-topbar-bg:#111827; --cv-logo-bg:#111827; --cv-logo-bg-solid:#111827; --cv-btn-main-solid:#111827; --cv-btn-main-bg:#111827; --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f3f4f6; --cv-btn-ghost-color:#374151; --cv-btn-save-bg:#111827; --cv-btn-save-color:#fff; --cv-mini-bg:#f3f4f6; --cv-mini-color:#374151; --cv-block-title:#111827; --cv-link-color:#111827; --cv-foot-color:#9ca3af; --cv-foot-b:#111827; --cv-wm-color:#111827; --cv-back-color:#111827; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#111827; }
+.cv-tpl-minimal { --cv-page-bg:#fff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 1px 0 #eceef1,0 24px 50px -40px rgba(0,0,0,.3); --cv-ink:#111827; --cv-ink-2:#6b7280; --cv-line:#f4f6f8; --cv-name-color:#111827; --cv-role-color:#6b7280; --cv-org-color:#111827; --cv-tag-bg:#fff; --cv-tag-color:#374151; --cv-topbar-bg:#111827; --cv-logo-bg:#111827; --cv-logo-bg-solid:#111827; --cv-btn-main-solid:#111827; --cv-btn-main-bg:#111827; --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f3f4f6; --cv-btn-ghost-color:#374151; --cv-btn-save-bg:#111827; --cv-btn-save-color:#fff; --cv-mini-bg:#f3f4f6; --cv-mini-color:#374151; --cv-block-title:#111827; --cv-link-color:#111827; --cv-foot-color:#9ca3af; --cv-foot-b:#111827; --cv-wm-color:#111827; --cv-back-color:#111827; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#111827; }
 /* 尊享黑金 elite：曜石黑金 */
 .cv-tpl-elite { --cv-page-bg:#0b0d12; --cv-panel-bg:#15171c; --cv-card-bg:#15171c; --cv-card-shadow:0 30px 70px -34px #000; --cv-ink:#f5f5f4; --cv-ink-2:#a1a1aa; --cv-line:rgba(255,255,255,.1); --cv-name-color:#f5f5f4; --cv-role-color:#c4c4c8; --cv-org-color:var(--t-accent,#b99355); --cv-tag-bg:transparent; --cv-tag-color:var(--t-accent,#b99355); --cv-tag-shadow:inset 0 0 0 1px rgba(255,255,255,.16); --cv-topbar-bg:var(--t-cover,linear-gradient(135deg,#18181b,#7c6226)); --cv-logo-bg:#1f2128; --cv-logo-bg-solid:#1f2128; --cv-btn-main-solid:#b99355; --cv-btn-main-bg:linear-gradient(135deg,#d8bb85,#b99355); --cv-btn-main-color:#fff; --cv-btn-ghost-bg:rgba(255,255,255,.08); --cv-btn-ghost-color:#f5f5f4; --cv-btn-save-bg:rgba(255,255,255,.1); --cv-btn-save-color:#f5f5f4; --cv-mini-bg:rgba(255,255,255,.08); --cv-mini-color:#f5f5f4; --cv-block-title:var(--t-accent,#b99355); --cv-link-color:#d8bb85; --cv-foot-color:#71717a; --cv-foot-b:#b99355; --cv-wm-color:#f5f5f4; --cv-wm-opacity:.03; --cv-back-color:#d8bb85; --cv-back-bg:rgba(11,13,18,.6); --cv-brand-color:#a1a1aa; }
 /* 活力渐变 vivid：皇家紫白卡 */
-.cv-tpl-vivid { --cv-page-bg:#faf5ff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 22px 48px -30px rgba(76,29,149,.5); --cv-ink:#2e1065; --cv-ink-2:#7c6a9c; --cv-line:#ede9fe; --cv-name-color:#2e1065; --cv-role-color:#7c3aed; --cv-org-color:#6d28d9; --cv-tag-bg:#f5f3ff; --cv-tag-color:#7c3aed; --cv-topbar-bg:linear-gradient(90deg,#5b21b6,#7c3aed,#a78bfa); --cv-logo-bg:#7c3aed; --cv-logo-bg-solid:#7c3aed; --cv-btn-main-solid:#6d28d9; --cv-btn-main-bg:linear-gradient(135deg,#7c3aed,#6d28d9); --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f5f3ff; --cv-btn-ghost-color:#6d28d9; --cv-btn-save-bg:#7c3aed; --cv-btn-save-color:#fff; --cv-mini-bg:#f5f3ff; --cv-mini-color:#6d28d9; --cv-block-title:#7c3aed; --cv-link-color:#6d28d9; --cv-foot-color:#a78bfa; --cv-foot-b:#7c3aed; --cv-wm-color:#2e1065; --cv-back-color:#7c3aed; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#6d28d9; }
+.cv-tpl-vivid { --cv-page-bg:#faf5ff; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:0 22px 48px -30px rgba(76,29,149,.5); --cv-ink:#2e1065; --cv-ink-2:#7c6a9c; --cv-line:#f5f2fe; --cv-name-color:#2e1065; --cv-role-color:#7c3aed; --cv-org-color:#6d28d9; --cv-tag-bg:#f5f3ff; --cv-tag-color:#7c3aed; --cv-topbar-bg:linear-gradient(90deg,#5b21b6,#7c3aed,#a78bfa); --cv-logo-bg:#7c3aed; --cv-logo-bg-solid:#7c3aed; --cv-btn-main-solid:#6d28d9; --cv-btn-main-bg:linear-gradient(135deg,#7c3aed,#6d28d9); --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#f5f3ff; --cv-btn-ghost-color:#6d28d9; --cv-btn-save-bg:#7c3aed; --cv-btn-save-color:#fff; --cv-mini-bg:#f5f3ff; --cv-mini-color:#6d28d9; --cv-block-title:#7c3aed; --cv-link-color:#6d28d9; --cv-foot-color:#a78bfa; --cv-foot-b:#7c3aed; --cv-wm-color:#2e1065; --cv-back-color:#7c3aed; --cv-back-bg:rgba(255,255,255,.8); --cv-brand-color:#6d28d9; }
 /* 杂志方格 seal：深蓝白高对比 */
-.cv-tpl-seal { --cv-page-bg:#eef2f9; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:4px 4px 0 rgba(30,58,138,.12); --cv-ink:#12213c; --cv-ink-2:#475569; --cv-line:#cbd5e1; --cv-name-color:#12213c; --cv-role-color:#1e3a8a; --cv-org-color:#1e3a8a; --cv-tag-bg:#fff; --cv-tag-color:#1e3a8a; --cv-tag-shadow:inset 0 0 0 1px #1e3a8a; --cv-topbar-bg:#1e3a8a; --cv-logo-bg:#12213c; --cv-logo-bg-solid:#12213c; --cv-btn-main-solid:#12213c; --cv-btn-main-bg:#12213c; --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#fff; --cv-btn-ghost-color:#12213c; --cv-btn-save-bg:#1e3a8a; --cv-btn-save-color:#fff; --cv-mini-bg:#fff; --cv-mini-color:#12213c; --cv-block-title:#12213c; --cv-link-color:#1e3a8a; --cv-foot-color:#64748b; --cv-foot-b:#12213c; --cv-wm-color:#12213c; --cv-back-color:#fff; --cv-back-bg:rgba(18,33,60,.6); --cv-brand-color:#fff; }
+.cv-tpl-seal { --cv-page-bg:#eef2f9; --cv-panel-bg:#fff; --cv-card-bg:#fff; --cv-card-shadow:4px 4px 0 rgba(30,58,138,.12); --cv-ink:#12213c; --cv-ink-2:#475569; --cv-line:#eef3f9; --cv-name-color:#12213c; --cv-role-color:#1e3a8a; --cv-org-color:#1e3a8a; --cv-tag-bg:#fff; --cv-tag-color:#1e3a8a; --cv-tag-shadow:inset 0 0 0 1px #1e3a8a; --cv-topbar-bg:#1e3a8a; --cv-logo-bg:#12213c; --cv-logo-bg-solid:#12213c; --cv-btn-main-solid:#12213c; --cv-btn-main-bg:#12213c; --cv-btn-main-color:#fff; --cv-btn-ghost-bg:#fff; --cv-btn-ghost-color:#12213c; --cv-btn-save-bg:#1e3a8a; --cv-btn-save-color:#fff; --cv-mini-bg:#fff; --cv-mini-color:#12213c; --cv-block-title:#12213c; --cv-link-color:#1e3a8a; --cv-foot-color:#64748b; --cv-foot-b:#12213c; --cv-wm-color:#12213c; --cv-back-color:#fff; --cv-back-bg:rgba(18,33,60,.6); --cv-brand-color:#fff; }
 /* 唐红鎏金 tang（默认）：唐红渐变底 + 烫金边象牙白卡 + 鎏金点缀，古美融入现代商务。
    渐变内色值写字面量（老 WebView 不解析渐变里嵌 var()）；使用处带纯色 fallback。 */
 .cv-tpl-tang {
   --cv-page-bg: radial-gradient(1200px 520px at 50% -12%,#7a1e15 0%,#a62b2b 42%,#8c2318 74%,#5f160f 100%);
-  --cv-ink: #2b2118; --cv-ink-2: #8a7355; --cv-line: #efe4cf;
+  --cv-ink: #2b2118; --cv-ink-2: #8a7355; --cv-line: #f8f1e3;
   --cv-panel-bg: #fffdf8; --cv-card-bg: #fffdf8;
   --cv-card-border: 2px solid rgba(201,162,39,.55); /* 烫金边 */
   --cv-card-radius: 22px; --cv-card-x: 22px; --cv-card-pad: 32px 26px 24px;
@@ -293,13 +293,13 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(212,175,55,.6), 0 8px 18px -8px rgba(92,22,15,.6);
   --cv-name-size: 28px; --cv-name-weight: 900; --cv-name-spacing: .05em; --cv-name-color: #7a1e15; --cv-name-font: inherit;
   --cv-role-color: #8a7355; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #8c2318; --cv-org-border: 1px dashed #e6d7b8;
+  --cv-org-color: #8c2318; --cv-org-border: 1px dashed #f4ecdb;
   --cv-tag-bg: #f7ecd9; --cv-tag-color: #8a5a1e; --cv-tag-shadow: inset 0 0 0 1px rgba(201,162,39,.35); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px; --cv-btn-font: inherit; --cv-btn-spacing: .02em;
   --cv-btn-main-solid: #a62b2b; --cv-btn-main-bg: linear-gradient(135deg,#a62b2b,#7a1e15); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(140,35,24,.85);
-  --cv-btn-ghost-bg: #f7ecd9; --cv-btn-ghost-color: #8c2318; --cv-btn-ghost-shadow: inset 0 0 0 1px #e6d7b8;
+  --cv-btn-ghost-bg: #f7ecd9; --cv-btn-ghost-color: #8c2318; --cv-btn-ghost-shadow: inset 0 0 0 1px #f4ecdb;
   --cv-btn-save-solid: #c9a227; --cv-btn-save-bg: linear-gradient(135deg,#d4af37,#c9a227); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(184,134,11,.9);
-  --cv-steps-bg: #faf6ec; --cv-steps-color: #8a7355; --cv-steps-shadow: inset 0 0 0 1px #efe4cf; --cv-steps-radius: 12px; --cv-steps-title: #c9a227; --cv-steps-b: #8c2318;
+  --cv-steps-bg: #faf6ec; --cv-steps-color: #8a7355; --cv-steps-shadow: inset 0 0 0 1px #f8f1e3; --cv-steps-radius: 12px; --cv-steps-title: #c9a227; --cv-steps-b: #8c2318;
   --cv-mini-bg: #f7ecd9; --cv-mini-color: #8c2318; --cv-mini-shadow: inset 0 0 0 1px rgba(201,162,39,.35); --cv-mini-on-solid: #c9a227; --cv-mini-on-bg: linear-gradient(135deg,#d4af37,#c9a227); --cv-mini-on-color: #fff;
   --cv-block-title: #c9a227; --cv-link-color: #8c2318;
   --cv-foot-color: #b09a72; --cv-foot-b: #c9a227; --cv-hint-color: #b09a72;
@@ -309,7 +309,7 @@
 /* 瓦纳蓝 vanna：深邃海蓝渐变底 + 冷白卡 + 湖蓝描边，沉稳知性商务范 */
 .cv-tpl-vanna {
   --cv-page-bg: radial-gradient(1200px 520px at 50% -12%,#0c2a4d 0%,#155a96 45%,#0e3a63 78%,#08203a 100%);
-  --cv-ink: #0c2a4d; --cv-ink-2: #5b7c99; --cv-line: #dce8f2;
+  --cv-ink: #0c2a4d; --cv-ink-2: #5b7c99; --cv-line: #eef4f9;
   --cv-panel-bg: #f4f9fd; --cv-card-bg: #ffffff;
   --cv-card-border: 2px solid rgba(42,143,212,.5); --cv-card-radius: 22px; --cv-card-x: 22px; --cv-card-pad: 32px 26px 24px;
   --cv-card-shadow: 0 26px 60px -22px rgba(8,32,58,.6), 0 0 0 1px rgba(42,143,212,.18);
@@ -319,13 +319,13 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(91,182,232,.55), 0 8px 18px -8px rgba(8,32,58,.6);
   --cv-name-size: 28px; --cv-name-weight: 900; --cv-name-spacing: .05em; --cv-name-color: #0c2a4d;
   --cv-role-color: #5b7c99; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #155a96; --cv-org-border: 1px dashed #cfe2f0;
+  --cv-org-color: #155a96; --cv-org-border: 1px dashed #edf4f9;
   --cv-tag-bg: #eaf2f9; --cv-tag-color: #1b5c8f; --cv-tag-shadow: inset 0 0 0 1px rgba(42,143,212,.32); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px;
   --cv-btn-main-solid: #155a96; --cv-btn-main-bg: linear-gradient(135deg,#2a8fd4,#155a96); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(21,90,150,.85);
-  --cv-btn-ghost-bg: #eaf2f9; --cv-btn-ghost-color: #155a96; --cv-btn-ghost-shadow: inset 0 0 0 1px #cfe2f0;
+  --cv-btn-ghost-bg: #eaf2f9; --cv-btn-ghost-color: #155a96; --cv-btn-ghost-shadow: inset 0 0 0 1px #edf4f9;
   --cv-btn-save-solid: #2a8fd4; --cv-btn-save-bg: linear-gradient(135deg,#5bb6e8,#2a8fd4); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(42,143,212,.9);
-  --cv-steps-bg: #f4f9fd; --cv-steps-color: #5b7c99; --cv-steps-shadow: inset 0 0 0 1px #dce8f2; --cv-steps-radius: 12px; --cv-steps-title: #2a8fd4; --cv-steps-b: #155a96;
+  --cv-steps-bg: #f4f9fd; --cv-steps-color: #5b7c99; --cv-steps-shadow: inset 0 0 0 1px #eef4f9; --cv-steps-radius: 12px; --cv-steps-title: #2a8fd4; --cv-steps-b: #155a96;
   --cv-mini-bg: #eaf2f9; --cv-mini-color: #155a96; --cv-mini-shadow: inset 0 0 0 1px rgba(42,143,212,.32); --cv-mini-on-solid: #2a8fd4; --cv-mini-on-bg: linear-gradient(135deg,#5bb6e8,#2a8fd4); --cv-mini-on-color: #fff;
   --cv-block-title: #2a8fd4; --cv-link-color: #155a96;
   --cv-foot-color: #7f9cb3; --cv-foot-b: #2a8fd4; --cv-hint-color: #7f9cb3;
@@ -335,7 +335,7 @@
 /* 幻影绿 phantom：翡翠墨绿渐变底 + 象牙白卡 + 翠绿描边，沉静内敛高级感 */
 .cv-tpl-phantom {
   --cv-page-bg: radial-gradient(1200px 520px at 50% -12%,#052e1c 0%,#0f6b3f 45%,#0a4d2c 78%,#032013 100%);
-  --cv-ink: #052e1c; --cv-ink-2: #4e7a64; --cv-line: #d8ece1;
+  --cv-ink: #052e1c; --cv-ink-2: #4e7a64; --cv-line: #ecf5f0;
   --cv-panel-bg: #f3faf6; --cv-card-bg: #ffffff;
   --cv-card-border: 2px solid rgba(34,201,122,.5); --cv-card-radius: 22px; --cv-card-x: 22px; --cv-card-pad: 32px 26px 24px;
   --cv-card-shadow: 0 26px 60px -22px rgba(3,32,19,.6), 0 0 0 1px rgba(34,201,122,.18);
@@ -345,13 +345,13 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(91,232,160,.55), 0 8px 18px -8px rgba(3,32,19,.6);
   --cv-name-size: 28px; --cv-name-weight: 900; --cv-name-spacing: .05em; --cv-name-color: #052e1c;
   --cv-role-color: #4e7a64; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #0f6b3f; --cv-org-border: 1px dashed #c8e6d5;
+  --cv-org-color: #0f6b3f; --cv-org-border: 1px dashed #ecf4ee;
   --cv-tag-bg: #e8f5ee; --cv-tag-color: #17704a; --cv-tag-shadow: inset 0 0 0 1px rgba(34,201,122,.32); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px;
   --cv-btn-main-solid: #0f6b3f; --cv-btn-main-bg: linear-gradient(135deg,#22c97a,#0f6b3f); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(15,107,63,.85);
-  --cv-btn-ghost-bg: #e8f5ee; --cv-btn-ghost-color: #0f6b3f; --cv-btn-ghost-shadow: inset 0 0 0 1px #c8e6d5;
+  --cv-btn-ghost-bg: #e8f5ee; --cv-btn-ghost-color: #0f6b3f; --cv-btn-ghost-shadow: inset 0 0 0 1px #ecf4ee;
   --cv-btn-save-solid: #22c97a; --cv-btn-save-bg: linear-gradient(135deg,#5be8a0,#22c97a); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(34,201,122,.9);
-  --cv-steps-bg: #f3faf6; --cv-steps-color: #4e7a64; --cv-steps-shadow: inset 0 0 0 1px #d8ece1; --cv-steps-radius: 12px; --cv-steps-title: #22c97a; --cv-steps-b: #0f6b3f;
+  --cv-steps-bg: #f3faf6; --cv-steps-color: #4e7a64; --cv-steps-shadow: inset 0 0 0 1px #ecf5f0; --cv-steps-radius: 12px; --cv-steps-title: #22c97a; --cv-steps-b: #0f6b3f;
   --cv-mini-bg: #e8f5ee; --cv-mini-color: #0f6b3f; --cv-mini-shadow: inset 0 0 0 1px rgba(34,201,122,.32); --cv-mini-on-solid: #22c97a; --cv-mini-on-bg: linear-gradient(135deg,#5be8a0,#22c97a); --cv-mini-on-color: #fff;
   --cv-block-title: #22c97a; --cv-link-color: #0f6b3f;
   --cv-foot-color: #7a9c8b; --cv-foot-b: #22c97a; --cv-hint-color: #7a9c8b;
@@ -361,7 +361,7 @@
 /* 熔岩灰 lava：火山岩灰渐变底 + 暖白卡 + 熔岩橙描边，冷峻透张力 */
 .cv-tpl-lava {
   --cv-page-bg: radial-gradient(1200px 520px at 50% -12%,#1a1a1e 0%,#2c2c33 45%,#3a3a42 78%,#15151a 100%);
-  --cv-ink: #1a1a1e; --cv-ink-2: #6b6b76; --cv-line: #e4e4e8;
+  --cv-ink: #1a1a1e; --cv-ink-2: #6b6b76; --cv-line: #f1f1f4;
   --cv-panel-bg: #fafafa; --cv-card-bg: #ffffff;
   --cv-card-border: 2px solid rgba(194,65,12,.5); --cv-card-radius: 22px; --cv-card-x: 22px; --cv-card-pad: 32px 26px 24px;
   --cv-card-shadow: 0 26px 60px -22px rgba(10,10,14,.6), 0 0 0 1px rgba(194,65,12,.18);
@@ -371,13 +371,13 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(234,106,44,.5), 0 8px 18px -8px rgba(10,10,14,.6);
   --cv-name-size: 28px; --cv-name-weight: 900; --cv-name-spacing: .05em; --cv-name-color: #1a1a1e;
   --cv-role-color: #6b6b76; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #c2410c; --cv-org-border: 1px dashed #d9d9de;
+  --cv-org-color: #c2410c; --cv-org-border: 1px dashed #ededf0;
   --cv-tag-bg: #f1f1f2; --cv-tag-color: #b3481a; --cv-tag-shadow: inset 0 0 0 1px rgba(194,65,12,.32); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px;
   --cv-btn-main-solid: #c2410c; --cv-btn-main-bg: linear-gradient(135deg,#ea6a2c,#c2410c); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(194,65,12,.85);
-  --cv-btn-ghost-bg: #f1f1f2; --cv-btn-ghost-color: #c2410c; --cv-btn-ghost-shadow: inset 0 0 0 1px #d9d9de;
+  --cv-btn-ghost-bg: #f1f1f2; --cv-btn-ghost-color: #c2410c; --cv-btn-ghost-shadow: inset 0 0 0 1px #ededf0;
   --cv-btn-save-solid: #ea6a2c; --cv-btn-save-bg: linear-gradient(135deg,#f59264,#ea6a2c); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(234,106,44,.9);
-  --cv-steps-bg: #fafafa; --cv-steps-color: #6b6b76; --cv-steps-shadow: inset 0 0 0 1px #e4e4e8; --cv-steps-radius: 12px; --cv-steps-title: #c2410c; --cv-steps-b: #1a1a1e;
+  --cv-steps-bg: #fafafa; --cv-steps-color: #6b6b76; --cv-steps-shadow: inset 0 0 0 1px #f1f1f4; --cv-steps-radius: 12px; --cv-steps-title: #c2410c; --cv-steps-b: #1a1a1e;
   --cv-mini-bg: #f1f1f2; --cv-mini-color: #c2410c; --cv-mini-shadow: inset 0 0 0 1px rgba(194,65,12,.32); --cv-mini-on-solid: #c2410c; --cv-mini-on-bg: linear-gradient(135deg,#ea6a2c,#c2410c); --cv-mini-on-color: #fff;
   --cv-block-title: #c2410c; --cv-link-color: #c2410c;
   --cv-foot-color: #8a8a93; --cv-foot-b: #c2410c; --cv-hint-color: #8a8a93;
@@ -412,7 +412,7 @@
 /* 阿拉斯红 alas：深绯红渐变底 + 象牙白卡 + 亮红描边，热烈自信东方红 */
 .cv-tpl-alas {
   --cv-page-bg: radial-gradient(1200px 520px at 50% -12%,#4a0d14 0%,#a01722 45%,#7a1220 78%,#30080e 100%);
-  --cv-ink: #4a0d14; --cv-ink-2: #96616a; --cv-line: #f0dde0;
+  --cv-ink: #4a0d14; --cv-ink-2: #96616a; --cv-line: #f8e9eb;
   --cv-panel-bg: #fdf5f5; --cv-card-bg: #ffffff;
   --cv-card-border: 2px solid rgba(224,50,60,.5); --cv-card-radius: 22px; --cv-card-x: 22px; --cv-card-pad: 32px 26px 24px;
   --cv-card-shadow: 0 26px 60px -22px rgba(48,8,14,.6), 0 0 0 1px rgba(224,50,60,.18);
@@ -422,13 +422,13 @@
   --cv-logo-shadow: inset 0 0 0 2px rgba(240,96,104,.55), 0 8px 18px -8px rgba(48,8,14,.6);
   --cv-name-size: 28px; --cv-name-weight: 900; --cv-name-spacing: .05em; --cv-name-color: #4a0d14;
   --cv-role-color: #96616a; --cv-role-size: 12.5px; --cv-role-spacing: .06em;
-  --cv-org-color: #a01722; --cv-org-border: 1px dashed #eccdd1;
+  --cv-org-color: #a01722; --cv-org-border: 1px dashed #f7e6e9;
   --cv-tag-bg: #f9eaea; --cv-tag-color: #a02530; --cv-tag-shadow: inset 0 0 0 1px rgba(224,50,60,.32); --cv-tag-radius: 99px;
   --cv-btn-radius: 13px;
   --cv-btn-main-solid: #a01722; --cv-btn-main-bg: linear-gradient(135deg,#e0323c,#a01722); --cv-btn-main-color: #fff; --cv-btn-main-shadow: 0 10px 22px -12px rgba(160,23,34,.85);
-  --cv-btn-ghost-bg: #f9eaea; --cv-btn-ghost-color: #a01722; --cv-btn-ghost-shadow: inset 0 0 0 1px #eccdd1;
+  --cv-btn-ghost-bg: #f9eaea; --cv-btn-ghost-color: #a01722; --cv-btn-ghost-shadow: inset 0 0 0 1px #f7e6e9;
   --cv-btn-save-solid: #e0323c; --cv-btn-save-bg: linear-gradient(135deg,#f06068,#e0323c); --cv-btn-save-color: #fff; --cv-btn-save-shadow: 0 12px 24px -14px rgba(224,50,60,.9);
-  --cv-steps-bg: #fdf5f5; --cv-steps-color: #96616a; --cv-steps-shadow: inset 0 0 0 1px #f0dde0; --cv-steps-radius: 12px; --cv-steps-title: #e0323c; --cv-steps-b: #a01722;
+  --cv-steps-bg: #fdf5f5; --cv-steps-color: #96616a; --cv-steps-shadow: inset 0 0 0 1px #f8e9eb; --cv-steps-radius: 12px; --cv-steps-title: #e0323c; --cv-steps-b: #a01722;
   --cv-mini-bg: #f9eaea; --cv-mini-color: #a01722; --cv-mini-shadow: inset 0 0 0 1px rgba(224,50,60,.32); --cv-mini-on-solid: #e0323c; --cv-mini-on-bg: linear-gradient(135deg,#f06068,#e0323c); --cv-mini-on-color: #fff;
   --cv-block-title: #e0323c; --cv-link-color: #a01722;
   --cv-foot-color: #b08890; --cv-foot-b: #e0323c; --cv-hint-color: #b08890;
@@ -464,7 +464,7 @@
 .cv-clean.cv-tpl-poster     { --cv-header-solid:#101d29; --cv-header-bg:linear-gradient(135deg,#101d29 0%,#060c13 100%); --cv-header-accent:#d8bb85; }
 .cv-clean.cv-tpl-ticket     { --cv-header-solid:#232323; --cv-header-bg:linear-gradient(135deg,#232323 0%,#0f0f0f 100%); --cv-header-accent:#e5e7eb; }
 .cv-clean.cv-tpl-horizontal { --cv-header-solid:#17222e; --cv-header-bg:linear-gradient(135deg,#17222e 0%,#0f1822 100%); --cv-header-accent:#d8bb85; }
-.cv-clean.cv-tpl-sidebar    { --cv-header-solid:#2a2118; --cv-header-bg:linear-gradient(135deg,#2a2118 0%,#16100b 100%); --cv-header-accent:#d9c9b2; }
+.cv-clean.cv-tpl-sidebar    { --cv-header-solid:#2a2118; --cv-header-bg:linear-gradient(135deg,#2a2118 0%,#16100b 100%); --cv-header-accent:#efe7d7; }
 
 /* 暗色信息区小字对比度（2026-11-26 用户反馈）：次要文字/页脚/提示统一提亮，
    保持各模板色相不变；浅底模板不在此列，避免深字变淡。 */

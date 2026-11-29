@@ -712,7 +712,7 @@ async function finish() {
 
 
 /* 预览卡跟随模板骨架（与公开名片页同口径） */
-.pv-minimal .preview-head { height: 46px; background: #fff !important; border-bottom: 1px solid #e5e7eb; }
+.pv-minimal .preview-head { height: 46px; background: #fff !important; border-bottom: 1px solid #f3f5f9; }
 .pv-minimal .preview-avatar { border-radius: 50%; background: #111827; width: 34px; height: 34px; left: 50%; transform: translateX(-50%); bottom: -14px; }
 .pv-minimal .preview-body { padding-top: 22px; }
 .pv-minimal .preview-body b { font-size: 20px; letter-spacing: -1px; }
@@ -744,12 +744,12 @@ async function finish() {
 .pv-navygold .preview-body { color: var(--ng-ink); }
 .pv-navygold .preview-tags i { border-radius: 99px; background: var(--ng-paper); color: #6b5a3c; box-shadow: inset 0 0 0 1px rgba(185,147,85,.35); }
 /* B 极简纸白：6px 小圆角 + 发丝线 + 细体大字 */
-.preview-card.pv-paper { border-radius: 6px; border: 1px solid #e7e5df; box-shadow: 0 1px 0 #dcdad4, 0 20px 40px -30px rgba(0,0,0,.3); }
+.preview-card.pv-paper { border-radius: 6px; border: 1px solid #f1efe9; box-shadow: 0 1px 0 #eceae4, 0 20px 40px -30px rgba(0,0,0,.3); }
 .pv-paper .preview-head { background: #fff !important; height: 46px; border-bottom: 1px solid #111; }
 .pv-paper .preview-avatar { border-radius: 50%; background: #111; color: #fff; }
 .pv-paper .preview-body { color: #111; }
 .pv-paper .preview-body b { font-size: 26px; font-weight: 300; letter-spacing: .14em; }
-.pv-paper .preview-tags i { border-radius: 3px; background: #fff; color: #555; box-shadow: inset 0 0 0 1px #ddd; }
+.pv-paper .preview-tags i { border-radius: 3px; background: #fff; color: #555; box-shadow: inset 0 0 0 1px #ebebeb; }
 /* C 墨夜玻璃：半透玻璃 + 薄荷绿点缀 */
 .preview-card.pv-glass { border-radius: 20px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03)); backdrop-filter: blur(14px); box-shadow: 0 20px 50px -30px #000, inset 0 1px 0 rgba(255,255,255,.15); }
 .pv-glass .preview-head { background: radial-gradient(900px 600px at 15% 0%,#173049 0%,#0b1622 55%,#060c13 100%) !important; border-radius: 0; }
@@ -757,12 +757,12 @@ async function finish() {
 .pv-glass .preview-body { color: #e8eef4; }
 .pv-glass .preview-tags i { background: rgba(255,255,255,.07); color: #a8c3d6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 /* D 暖木衬线：直角双层细框 + 衬线字体 */
-.preview-card.pv-wood { border-radius: 4px; border: 1px solid #e4d8c6; background: #fffdf8; box-shadow: inset 0 0 0 5px #fffdf8, inset 0 0 0 6px #efe4d4, 0 20px 40px -30px rgba(90,64,40,.5); }
+.preview-card.pv-wood { border-radius: 4px; border: 1px solid #f3e9d8; background: #fffdf8; box-shadow: inset 0 0 0 5px #fffdf8, inset 0 0 0 6px #f6ecda, 0 20px 40px -30px rgba(90,64,40,.5); }
 .pv-wood .preview-head { background: radial-gradient(circle at 20% 0%,#f6eee1 0%,#e8dbc8 60%,#ddcdb6 100%) !important; border-radius: 0; }
 .pv-wood .preview-avatar { border-radius: 50%; background: #8b5e3c; color: #fff9ee; box-shadow: inset 0 0 0 3px rgba(255,255,255,.18); }
 .pv-wood .preview-body { color: #3b2f24; font-family: "Songti SC","Noto Serif SC",serif; }
 .pv-wood .preview-body b { font-size: 25px; font-weight: 600; letter-spacing: .16em; }
-.pv-wood .preview-tags i { border-radius: 2px; background: #faf4e9; color: #7b6344; box-shadow: inset 0 0 0 1px #e3d5bf; }
+.pv-wood .preview-tags i { border-radius: 2px; background: #faf4e9; color: #7b6344; box-shadow: inset 0 0 0 1px #f2ebdc; }
 /* E 霓虹夜景：粉紫冰蓝玻璃 + 渐变字 */
 .preview-card.pv-neon { border-radius: 26px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(160deg,rgba(255,79,163,.13),rgba(79,216,255,.09),rgba(255,255,255,.03)); backdrop-filter: blur(16px); box-shadow: 0 0 50px -14px rgba(255,79,163,.55),inset 0 1px 0 rgba(255,255,255,.22); }
 .pv-neon .preview-head { background: radial-gradient(760px 540px at 82% 0%,#3d1a72 0%,#190b32 46%,#08040f 100%) !important; border-radius: 0; }
@@ -784,12 +784,12 @@ async function finish() {
 .pv-pop .preview-body b { font-weight: 900; }
 .pv-pop .preview-tags i { border-radius: 99px; border: 2px solid #241b3a; color: #241b3a; }
 /* H 杂志编辑：番茄红顶条 + 衬线大标题 */
-.preview-card.pv-magazine { border-radius: 2px; border: 1px solid #ddd7c9; background: #faf8f3; box-shadow: 0 20px 40px -30px rgba(60,50,35,.5); }
+.preview-card.pv-magazine { border-radius: 2px; border: 1px solid #f0ece1; background: #faf8f3; box-shadow: 0 20px 40px -30px rgba(60,50,35,.5); }
 .pv-magazine .preview-head { background: #f2efe9 !important; border-radius: 0; border-bottom: 8px solid #d1462f; }
 .pv-magazine .preview-avatar { border-radius: 2px; background: #1a1a1a; color: #f2efe9; }
 .pv-magazine .preview-body { color: #1a1a1a; font-family: "Songti SC","Noto Serif SC",serif; }
 .pv-magazine .preview-body b { font-size: 26px; font-weight: 700; }
-.pv-magazine .preview-tags i { border-radius: 0; background: transparent; color: #5c5850; box-shadow: inset 0 0 0 1px #cdc7b8; }
+.pv-magazine .preview-tags i { border-radius: 0; background: transparent; color: #5c5850; box-shadow: inset 0 0 0 1px #ece8dc; }
 /* L1 竖版海报：无卡通栏巨字 */
 .preview-card.pv-poster { background: transparent; border: 0; box-shadow: none; }
 .pv-poster .preview-head { background: radial-gradient(900px 600px at 50% -8%,#22384d,#101d29 50%,#070d14) !important; border-radius: 0; }
@@ -817,6 +817,6 @@ async function finish() {
 .pv-sidebar .preview-body { color: #2a2118; text-align: right; font-family: "Songti SC",serif; }
 .pv-sidebar .preview-body b { font-size: 22px; font-weight: 600; letter-spacing: .18em; }
 .pv-sidebar .preview-tags { justify-content: flex-end; }
-.pv-sidebar .preview-tags i { border-radius: 0; background: transparent; color: #7d6a52; box-shadow: inset 0 0 0 1px #e0d4c2; }
+.pv-sidebar .preview-tags i { border-radius: 0; background: transparent; color: #7d6a52; box-shadow: inset 0 0 0 1px #f1ebdf; }
 @media (max-width: 520px) { .tpl-list { grid-template-columns: 1fr; } }
 </style>

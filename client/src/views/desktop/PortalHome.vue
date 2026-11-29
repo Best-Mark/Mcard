@@ -226,7 +226,7 @@ onMounted(load)
 .pt-pv-line.w80 { width: 80%; } .pt-pv-line.w60 { width: 60%; }
 .pt-pv-tags { display: flex; gap: 6px; margin: 16px 0; }
 .pt-pv-tags i { font-style: normal; font-size: 10px; color: #2563eb; background: #eff6ff; border-radius: 6px; padding: 4px 8px; }
-.pt-pv-qr { width: 96px; height: 96px; border-radius: 10px; background: repeating-linear-gradient(45deg, #1e293b 0 6px, #fff 6px 12px); border: 6px solid #fff; box-shadow: 0 0 0 1px #e2e8f0; margin: 0 auto; }
+.pt-pv-qr { width: 96px; height: 96px; border-radius: 10px; background: repeating-linear-gradient(45deg, #1e293b 0 6px, #fff 6px 12px); border: 6px solid #fff; box-shadow: 0 0 0 1px var(--line, #f3f5f9); margin: 0 auto; }
 
 .pt-section { max-width: 1360px; margin: 0 auto; padding: 64px 40px; }
 .pt-sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
