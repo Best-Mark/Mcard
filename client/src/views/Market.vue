@@ -82,12 +82,12 @@
               <div class="mk-name">{{ c.name || c.name_en || '未填写姓名' }}</div>
               <div class="mk-title">{{ [c.title, c.company].filter(Boolean).join(' · ') || '商务伙伴' }}</div>
             </div>
-            <span v-if="c.distanceKm != null" class="mk-dist">{{ fmtDist(c.distanceKm) }}</span>
+            <!-- 地理信息成组（2026-11-29 用户定稿）：城市与距离并进右上角一个胶囊，没有定位原点时只显示城市 -->
+            <span v-if="c.city || c.distanceKm != null" class="mk-dist">{{ [c.city, c.distanceKm != null ? fmtDist(c.distanceKm) : ''].filter(Boolean).join(' · ') }}</span>
           </div>
           <!-- 信息有则显示、无则不渲染（2026-11-29 用户定稿：没有补位行距紧凑，图册是补位，卡片有最高限制） -->
-          <div v-if="c.industryLabel || c.city" class="mk-meta">
-            <span v-if="c.industryLabel" class="mk-industry">{{ c.industryLabel }}</span>
-            <span v-if="c.city" class="mk-city">⌖ {{ c.city }}</span>
+          <div v-if="c.industryLabel" class="mk-meta">
+            <span class="mk-industry">{{ c.industryLabel }}</span>
           </div>
           <p v-if="c.bio" class="mk-bio">{{ c.bio }}</p>
           <!-- 公司相册缩略行：紧跟简介成组，有图册才显示（服务端随机下发最多 3 张），有补位卡片适当加高 -->
@@ -433,11 +433,9 @@ onMounted(async () => {
 .mk-ident { flex: 1; min-width: 0; }
 .mk-name { font-size: 16px; font-weight: 800; }
 .mk-title { font-size: 12px; color: var(--muted, #6b7688); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk-dist { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--mk-ac, var(--primary, #2563eb)); background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); padding: 4px 9px; border-radius: 999px; }
+.mk-dist { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--mk-ac, var(--primary, #2563eb)); background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
 .mk-meta { display: flex; gap: 8px; margin-top: 10px; flex-wrap: nowrap; overflow: hidden; flex-shrink: 0; }
 .mk-industry { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: #eef2ff; background: color-mix(in srgb, var(--mk-ac, var(--primary, #2563eb)) 12%, transparent); color: var(--mk-ac, var(--primary, #2563eb)); font-weight: 600; }
-.mk-city { font-size: 11px; color: var(--muted, #6b7688); }
-/* bio 固定两行高度，空值也占位；tags 固定一行高度，避免有无标签时卡片高度不一致 */
 .mk-bio { font-size: 13px; color: var(--muted, #6b7688); line-height: 1.55; margin-top: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
 .mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; flex-shrink: 0; }
 .mk-gallery { display: flex; gap: 6px; margin: 10px 0 0; }
