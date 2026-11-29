@@ -87,27 +87,24 @@ export function markShareSet() { customShareSet = true }
  */
 export async function setupWechatShare(api, opts = {}, { fromDefault = false } = {}) {
   if (!fromDefault) customShareSet = true
-  // 全面邀请：先拿当前用户邀请码（全平台登录用户都有码），再算最终分享链接；首次调用也能带码。
-  // 失败/未登录返回空码，分享照常进行。
-  let inviteCode = ''
-  try { inviteCode = await loadMyInviteCode() } catch { inviteCode = '' }
   const pools = sharePools()
   const title = opts.title || pick(pools.titles)
   const desc = opts.desc || pick(pools.descs)
   const candidates = Array.isArray(opts.imgCandidates) ? opts.imgCandidates : [opts.imgUrl]
   const imgUrl = candidates.map(cardImage).find(Boolean) || pick(pools.images)
-  const link = cleanShareLink(withInvite(opts.link, inviteCode))
+  const link0 = cleanShareLink(opts.link || window.location.href)
   setShareMeta({ title, desc, img: imgUrl })
   if (!isWeChat()) return false
-  const key = `${window.location.href.split('#')[0]}|${link}|${title || ''}|${imgUrl}`
-  const card = {
+  const buildCard = link => ({
     title: title || document.title || 'MCard 电子名片',
     desc: desc || '',
     link,
     imgUrl: cardImage(imgUrl) || ''
-  }
+  })
+  let currentLink = link0
   const apply = wx => {
     if (!wx?.config) return
+    const card = buildCard(currentLink)
     wx.updateAppMessageShareData?.(card)
     wx.updateTimelineShareData?.({ title: card.title, link: card.link, imgUrl: card.imgUrl })
     // 老接口也设一遍：新接口在部分机型「回调 ok、转发出去仍是网址」，老接口反而生效
@@ -115,21 +112,27 @@ export async function setupWechatShare(api, opts = {}, { fromDefault = false } =
     wx.onMenuShareTimeline?.({ title: card.title, link: card.link, imgUrl: card.imgUrl })
   }
   try {
-    // 缓存命中：签名已完成，不再重复请求，但仍要重设一次分享数据
-    if (configuredKey === key && configuredWx?.config) {
-      apply(configuredWx)
-      setTimeout(() => apply(configuredWx), 300)
-      return true
+    // 性能（2026-11-29）：不等邀请码——先配权限立即出卡片，邀请码到位后再二段刷新链接。
+    // 旧实现先 await 邀请码接口才首次应用，弱网下名片卡被 900ms 池兜底抢跑成「无图+池文案」
+    if (!(configuredKey === link0 && configuredWx?.config)) {
+      const { wx, ok } = await configWx(api)
+      if (!ok || !wx?.config) return false
+      configuredKey = link0
+      configuredWx = wx
     }
-    const { wx, ok } = await configWx(api)
-    if (!ok || !wx?.config) return false
-    apply(wx)
+    apply(configuredWx)
     // 容错：微信权限离线校验窗口，分档重设直到生效
-    setTimeout(() => apply(wx), 300)
-    setTimeout(() => apply(wx), 900)
-    setTimeout(() => apply(wx), 1800)
-    configuredKey = key
-    configuredWx = wx
+    setTimeout(() => apply(configuredWx), 300)
+    setTimeout(() => apply(configuredWx), 900)
+    setTimeout(() => apply(configuredWx), 1800)
+    // 二段式：邀请码不阻塞首配，只用于把分享链接换成带邀请归因的地址
+    loadMyInviteCode().then(code => {
+      if (!code) return
+      const next = cleanShareLink(withInvite(link0, code))
+      if (next === currentLink) return
+      currentLink = next
+      if (configuredWx?.config) apply(configuredWx)
+    }).catch(() => {})
     return true
   } catch { return false }
 }
@@ -184,6 +187,12 @@ export function scheduleDefaultShare(api) {
   defaultShareTimer = setTimeout(() => {
     defaultShareTimer = null
     if (customShareSet) return
-    setupWechatShare(api, {}, { fromDefault: true }).catch(() => { /* 兜底失败保持微信默认行为 */ })
+    // 名片公开页 /c/:slug 与工作台 /me 有专属卡片配置（setCardShare + 服务端 og 注入），
+    // 池兜底在这两个场景只会有害：页面配置稍慢就被抢跑成「池文案 + 无图」卡（2026-11-29 实锤）。
+    // 兜底失败时微信按 og meta 抓取，标题/分享图（身份卡图）照样有。
+    const p = window.location.pathname
+    if (/^\/c\/[^/]+/.test(p) || /^\/me(\/|$)/.test(p)) return
+    setupWechatShare(api, { imgCandidates: [absoluteMediaUrl(siteConfig.site_logo)] }, { fromDefault: true })
+      .catch(() => { /* 兜底失败保持微信默认行为 */ })
   }, 900)
 }

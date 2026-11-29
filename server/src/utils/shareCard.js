@@ -98,6 +98,17 @@ ${tagsSvg}
 </svg>`
 }
 
+// librsvg 的 SVG <image> 不解码 webp（sharp 光栅化时静默缺失，只剩底色块）：
+// 内联结果若不是 png/jpeg/gif，先用 sharp 转成 PNG 再嵌入（2026-11-29 实锤修复头像空白）
+async function toEmbeddableDataUrl(dataUrl) {
+  if (!dataUrl) return ''
+  if (!/^data:image\/(webp|avif|tiff)/i.test(dataUrl)) return dataUrl
+  try {
+    const png = await sharp(Buffer.from(String(dataUrl).split(',')[1] || '', 'base64')).png().toBuffer()
+    return `data:image/png;base64,${png.toString('base64')}`
+  } catch { return '' }
+}
+
 // 生成 PNG Buffer。headUrl = 名片公开页完整 URL（二维码内容）；palette = 前端下发的主题色。
 async function buildSharePng(card, headUrl, palette = {}) {
   const p = paletteOf(card, palette)
@@ -105,11 +116,14 @@ async function buildSharePng(card, headUrl, palette = {}) {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.t < TTL_MS && hit.png) return hit.png
 
-  // 头像优先公司 LOGO（与 CardSheet 同口径），webp 也能被 sharp 渲染；内联失败留首字占位。
+  // 头像优先公司 LOGO（与 CardSheet 同口径），webp 先转 PNG 再内联；内联失败留首字占位。
   let avatarData = ''
   for (const u of [card.logo, card.avatar]) {
     if (!u) continue
-    try { avatarData = await inlineImage(u, { allowAny: true }); if (avatarData) break } catch { /* 下一个 */ }
+    try {
+      avatarData = await toEmbeddableDataUrl(await inlineImage(u, { allowAny: true }))
+      if (avatarData) break
+    } catch { /* 下一个 */ }
   }
   // 二维码用用户自己的美化样式/配色（与名片右上角小码一致），不是易扫方码——分享图不要求扫，重在辨识度。
   let qrData = ''
