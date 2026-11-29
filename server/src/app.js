@@ -151,7 +151,15 @@ function sendSpa(req, res) {
   // 首屏加载层烘焙：后台配了站点 LOGO/站名就替换 boot-loader 的默认图标与文案（参照 MShop withBootLogo/withBootName）
   try {
     const bootLogo = settings.get('site_logo', '')
-    if (bootLogo) html = html.replace(/(<img[^>]*\bid="boot-logo"[^>]*\bsrc=")[^"]*(")/i, `$1${esc(bootLogo)}$2`)
+    if (bootLogo) {
+      html = html.replace(/(<img[^>]*\bid="boot-logo"[^>]*\bsrc=")[^"]*(")/i, `$1${esc(bootLogo)}$2`)
+      // 网页图标（favicon）跟随站点 LOGO，未配置时保持默认 /icon.svg（M 兜底）。MIME 按扩展名给，浏览器才能正确解析。
+      const type = /\.svg(?:[?#].*)?$/i.test(bootLogo) ? 'image/svg+xml'
+        : /\.jpe?g(?:[?#].*)?$/i.test(bootLogo) ? 'image/jpeg'
+        : /\.webp(?:[?#].*)?$/i.test(bootLogo) ? 'image/webp'
+        : 'image/png'
+      html = html.replace(/<link[^>]*\brel="icon"[^>]*>/i, `<link rel="icon" href="${esc(bootLogo)}" type="${type}" />`)
+    }
     const siteName = String(settings.get('site_name', '') || '').trim()
     if (siteName) html = html.replace(/(<div[^>]*\bid="boot-name"[^>]*>)[\s\S]*?(<\/div>)/i, `$1${esc(siteName)}$2`)
   } catch { /* 烘焙失败回落默认，不拖垮页面 */ }
