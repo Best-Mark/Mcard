@@ -128,10 +128,10 @@ async function createCard() {
   } catch (e) { showToast(e.message, 'error') } finally { busy.value = false }
 }
 
-// 点品牌位循环全站配色：每点一次换一套（名片 11 套色板），toast 报当前主题名
+// 点品牌位循环全站配色：每点一次换一套（名片 11 套色板），并静默保存为用户定义（按账号），下次访问自动沿用
 function onBrandClick() {
   const t = cycleAppTheme()
-  showToast(`已切换「${t.label}」配色`, 'success')
+  showToast(`已切换「${t.label}」配色，已记住`, 'success')
 }
 
 async function doShare() {

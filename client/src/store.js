@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { syncAppThemeFromServer } from './utils/app-theme'
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null') } catch { return null } }
 const cachedUser = read('mcard_user')
@@ -36,6 +37,8 @@ export function setAuth(token, user) {
   auth.isPromoter = !!user && !!user.is_promoter
   localStorage.setItem('mcard_token', auth.token)
   localStorage.setItem('mcard_user', JSON.stringify(auth.user))
+  // 账号级全站配色（用户定义）：登录/刷新拿到权威用户态即按服务端保存值恢复，跨设备一致
+  if (user && user.ui_theme) syncAppThemeFromServer(user.ui_theme)
 }
 
 // 邀请归因统一出口：登录后回传本地落地的邀请码，成功即清除。失败不阻断登录，下次仍可重试。

@@ -364,7 +364,7 @@ router.get('/wechat/callback', wrap(async (req, res) => {
         fillWechatDefaults(user.id, nickname, avatar)
         db.prepare("UPDATE users SET auth_source='wechat', wx_openid=COALESCE(wx_openid,?), updated_at=datetime('now') WHERE id=?").run(openid, user.id)
       }
-      user = db.prepare('SELECT id, phone, nickname, role, status, avatar, wx_avatar, is_promoter FROM users WHERE id = ?').get(user.id)
+      user = db.prepare('SELECT id, phone, nickname, role, status, avatar, wx_avatar, is_promoter, ui_theme FROM users WHERE id = ?').get(user.id)
       const jwt = sign(user)
       const pub = publicUser(user)
       if (qrSid) {
@@ -392,7 +392,7 @@ router.get('/wechat/callback', wrap(async (req, res) => {
     // wx_nickname 记录微信昵称原值（拿不到为 NULL）：此后登录按「未自定义才刷新默认」处理（fillWechatDefaults）
     const r = db.prepare("INSERT INTO users (phone, password_hash, nickname, avatar, wx_avatar, wx_nickname, wx_openid, wx_unionid, auth_source) VALUES (?,?,?,?,?,?,?,?, 'wechat')")
       .run(null, bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10), autoTarget ? '微信用户' : (nickname || '微信用户'), avatar, avatar, nickname || null, openid, unionid)
-    user = db.prepare('SELECT id, phone, nickname, role, status, avatar, wx_avatar, is_promoter FROM users WHERE id = ?').get(r.lastInsertRowid)
+    user = db.prepare('SELECT id, phone, nickname, role, status, avatar, wx_avatar, is_promoter, ui_theme FROM users WHERE id = ?').get(r.lastInsertRowid)
     // 注册即送 PRO 试用（失败不影响登录主流程；还没建卡会先记账，建卡时兑现）
     try { plan.grantRegisterTrial(user.id) } catch (e) { console.error('[Plan] 注册赠送失败', e.message) }
     const jwt = sign(user)
@@ -531,11 +531,23 @@ function publicUser(u) {
   return {
     id: u.id, phone: u.phone, nickname: u.nickname, role: u.role, status: u.status,
     avatar: u.avatar || '', auth_source: u.auth_source || 'password',
-    is_promoter: !!u.is_promoter
+    is_promoter: !!u.is_promoter,
+    ui_theme: u.ui_theme || ''
   }
 }
 
 router.get('/me', authRequired, (req, res) => ok(res, req.user))
+
+// 工作台品牌位循环的全站配色主题（用户定义）：按账号保存，登录后跨设备恢复。
+// localStorage 只是本机即时兜底，服务端值 = 账号级真相源；'' = 未自定义。
+// 白名单与 client/src/utils/themes.js 的 THEMES 键一致（11 套）。
+const UI_THEMES = new Set(['tang', 'ocean', 'ink', 'sunset', 'mint', 'royal', 'vanna', 'phantom', 'lava', 'star', 'alas'])
+router.put('/ui-theme', authRequired, wrap((req, res) => {
+  const theme = String(req.body?.theme || '')
+  if (!UI_THEMES.has(theme)) return fail(res, 400, '无效的主题')
+  db.prepare("UPDATE users SET ui_theme=?, updated_at=datetime('now') WHERE id=?").run(theme, req.user.id)
+  ok(res, { theme })
+}))
 
 // ===== 账户层接口（users 表）——强制约定：与名片层 cards 彻底独立 =====
 // 2026-11-25 用户定稿（强调两遍）：账户资料 nickname/phone/avatar 只写 users 表；

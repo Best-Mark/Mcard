@@ -88,7 +88,9 @@ for (const [col, def] of [
   ['invite_code', "TEXT NOT NULL DEFAULT ''"],
   ['balance_cents', 'INTEGER NOT NULL DEFAULT 0'],
   // 赠送套餐时长待兑现天数（注册即送 PRO / 邀请返时长，未建卡先记账，建卡时由 services/plan.js consumeCredit 兑现）
-  ['plan_credit_days', 'INTEGER NOT NULL DEFAULT 0']
+  ['plan_credit_days', 'INTEGER NOT NULL DEFAULT 0'],
+  // 工作台品牌位循环选的全站配色主题（用户定义，按账号保存，登录后跨设备恢复；'' = 未自定义，用默认唐红）
+  ['ui_theme', "TEXT NOT NULL DEFAULT ''"]
 ]) addColumnIfMissing('users', col, def)
 db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_invite_code ON users(invite_code) WHERE invite_code <> '';`)
 db.exec(`CREATE INDEX IF NOT EXISTS idx_users_invited_by ON users(invited_by);`)

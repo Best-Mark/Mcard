@@ -1,7 +1,7 @@
 // 全站配色主题 —— 复用名片主题色板（utils/themes.js 的 THEMES），一处定义两端共享。
 // 点工作台顶栏品牌位循环切换：把主题 accent 写到 documentElement 的 --primary/--primary-2/--primary-rgb，
-// 全站所有吃 var(--primary) 的 UI（按钮/tab/抽屉/PC 壳）即时跟随；选择持久化 localStorage。
-// 名片本身的配色（cards.theme/accent）不受影响——这是工作台 chrome 的主题，不是名片数据。
+// 全站所有吃 var(--primary) 的 UI（按钮/tab/抽屉/PC 壳）即时跟随；选择按账号保存服务端（用户定义），
+// localStorage 只作本机即时兜底；名片本身的配色（cards.theme/accent）不受影响——这是工作台 chrome 的主题。
 import { THEMES } from './themes'
 
 const APP_THEME_KEY = 'mcard_app_theme'
@@ -43,12 +43,22 @@ export function initAppTheme() {
   if (saved && THEMES[saved]) apply(saved)
 }
 
-// 循环切到下一套（按 THEMES 定义顺序），返回 {key,label} 供 toast 提示
+// 循环切到下一套（按 THEMES 定义顺序），返回 {key,label} 供 toast 提示。
+// 每次切换静默落库为用户定义（按账号保存，跨设备/清缓存后下次访问自动恢复；未登录/失败只影响本机）
 export function cycleAppTheme() {
   const saved = readSaved()
   const curIdx = saved && THEMES[saved] ? ORDER.indexOf(saved) : ORDER.indexOf(DEFAULT_KEY)
   const next = ORDER[(curIdx + 1) % ORDER.length] || DEFAULT_KEY
   try { localStorage.setItem(APP_THEME_KEY, next) } catch (e) { /* 隐私模式等存不了就只当次生效 */ }
   apply(next)
+  import('../api').then(({ api }) => api.put('/api/auth/ui-theme', { theme: next })).catch(() => {})
   return { key: next, label: THEMES[next].label }
+}
+
+// 服务端账号级主题落地：登录/刷新拿到权威用户态（setAuth）后调用；
+// 服务端有保存值且与本地不同才改写本地（服务端 = 账号级真相源，本地 cycling 即时生效不受影响）
+export function syncAppThemeFromServer(key) {
+  if (!key || !THEMES[key] || readSaved() === key) return
+  try { localStorage.setItem(APP_THEME_KEY, key) } catch (e) { /* 忽略 */ }
+  apply(key)
 }
