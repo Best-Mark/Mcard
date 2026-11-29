@@ -422,7 +422,7 @@ onMounted(async () => {
 /* 卡片统一 flex 列 + 底部贴齐：同行 bio/tags 行数不同时高度一致，底栏不错位；
    整卡穿模板深色身份头：底色=各自 --cv-header-bg 同源渐变，白字 + 各自点缀色 --mk-ac，
    行位骨架不变；所有模板身份头都是深底，列表深浅节奏统一 */
-.mk-card { display: flex; flex-direction: column; --mk-ink: #fff; --mk-mut: rgba(255,255,255,.75); --mk-tag-bg: rgba(255,255,255,.14); --mk-tag-c: #fff; --mk-ac: var(--primary, #2563eb); background: var(--mk-bg, var(--bg-card, #fff)); border: 0; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(15,23,42,.12); transition: transform .15s, box-shadow .15s; }
+.mk-card { display: flex; flex-direction: column; --mk-ink: #fff; --mk-mut: rgba(255,255,255,.75); --mk-tag-bg: rgba(255,255,255,.14); --mk-tag-c: #fff; --mk-ac: var(--primary, #2563eb); background: var(--mk-bg, var(--bg-card, #fff)); border: 0; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(15,23,42,.12); transform: translateZ(0); transition: transform .15s, box-shadow .15s; }
 /* 封面卡变体：顶部通栏大图（老内核不用 object-fit 以外的新特性；cover 在各端均可用） */
 .mk-cover { width: 100%; height: 132px; object-fit: cover; border-radius: 10px; background: #f1f5f9; margin-bottom: 12px; flex-shrink: 0; }
 .mk-card:active { transform: scale(.995); }
@@ -449,20 +449,22 @@ onMounted(async () => {
 .mk-arrow { font-size: 18px; }
 .mk-more { text-align: center; padding: 16px; }
 
-/* 底纹质感（2026-11-30 用户定稿）：细腻丝缎光——铺在整张卡面最上层的两层不重复渐变
-   （顶部受光 + 一条斜缎光带），pointer-events:none 不影响点击、不遮字。
-   ⚠️ 真机实锤两轮踩坑：① 多层 CSS 渐变在老 X5 按卡高/内容量随机掉层（卡与卡不一致）；
-   ② 8px SVG 瓦片平铺滚动时 GPU 按块重栅格化，出现「一块块动」的撕裂且细纹显糙。
-   结论：X5 上任何 repeat 平铺纹理都不可用——最终只留两层 no-repeat 纯渐变，
-   光滑绸缎质感、零平铺零颗粒，层少光柔，所有卡必然一致 */
+/* 底纹质感（2026-11-30 用户定稿）：细腻丝缎光——铺在整张卡面最上层，pointer-events:none 不影响点击、不遮字。
+   ⚠️ 真机实锤三轮踩坑（X5 老内核）：① 多层 CSS 渐变按卡高/内容量随机掉层（卡与卡不一致）；
+   ② 8px SVG 瓦片平铺滚动时按块重栅格化（「一块块动」且细纹显糙）；③ 两层 no-repeat CSS 渐变
+   滚动中仍会被合成器逐出重绘（底纹随滑动消失/再现）。
+   结论：X5 上 CSS 渐变做卡面纹理不可靠——最终用「预渲染 PNG 贴图 + GPU 层提升」双保险：
+   ::after 铺一张 96px 缎光 PNG（透明底：顶部受光+斜缎光带，与 .cv-sheen 同观感）拉伸到整卡
+   background-size:100% 100%，位图纹理只上传一次、滚动零重栅格化；.mk-card 再 translateZ(0)
+   整卡提升合成层一次成型。外观 = 光滑绸缎，无平铺无颗粒 */
 .mk-card > * { position: relative; z-index: 1; }
 .mk-card::after {
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   z-index: 2; border-radius: inherit; pointer-events: none;
-  background-image: radial-gradient(140% 120% at 22% 0%, rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 40%, transparent 65%), linear-gradient(115deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,.045) 50%, rgba(255,255,255,0) 76%);
-  background-size: auto, auto;
-  background-position: 0 0, center;
-  background-repeat: no-repeat, no-repeat;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAE2ElEQVR42u2c2VYiMRBAgwujLIIIIiqizv9/Y81xTnomE7NUKpWlmXq4Tx5B7y3SdBpaAcCHh88IPxF8Go/3DgAnzZvmCACvmhcAeNYcAOBJsweAR80OALaaB80GAO41awBYae4AYKlZAMDcYubh1sONwS0TM6XFDHxE+EyEW/6OKH/hiRCKwSI4hh3AxQchjCk+R/6eKN8XgBJiliMYE+Dk4B2JL8i7R/6xkPy1R/4yEoISg4LvOebKmMoTEkyYk2fqj4Z4rmXHlh+KUCrEnIoZIMQpkTePeFv+gWnNX3kicMfIwflcyhBk85bBMSLelr8nvNtxBWgdYpGKMgS9BmKk8ooUj5G/8chfNwqxyOSf57QDcPBiYYsPTX1Mvi8ANQQlRrLkEMohLJdnC3viU5YcW35uCM5XxZID5RCWy8Ex7U+Eqd8gItQMQSH6HMohzAQjOCTclB4T75Pfe4i7BL69spQl64DkKcDeIz1HfA8h7jJxLmsqIjNFtEu4Kd0l3qbnEBh8j+M7pvw+EdsTefSw80gPic+Jcd8gBPb3lrFNQRUQGWPnYZshvccQKSTJHzbjdhlsEcJNSeccIibfub+kPBKxpIp6GPErwvfz5Kk3t7lVARn3BeXXDhGLkyV/CLDJwPdP1QjQIgSb+OEyp0r4A0N/dEx+yQA1QqxKyB8CcLwsewjAGYIqHy1e80MR3xH45PcQICdElakf5A8BsG+txhYgdX9pjbjKliI/KF4zVcTT7BoBapzQheQXm/pB/hAAu9OXEyBHfMo5SEoIn/zQjiiH/KnBtYpcaKgdgPOEMFV8takf5A8B7GudrQJsmeCceox4svyeAmyZoYivNvWaqy+U40q/K8BqJAFqTb1PfJL8cwtAWetDF9+LTb3m8otQAMzywxGglPhaU48R75Q/9gCu9/fdHWR94gHg4guVeQBuEQAjfp2w3MxrLTem+DEG4BZf5SAbkD/5QmWehOUGKCk+d52/LSleo3oN8FBZfLGDbEh+bwFiZ69c4inrPOfU/5FfKwB1x7KV+NzlBi0/FIC6FU0JELpKxbFhxr3OU6f+m3w7AGb6uQJgpPcgfsok3im/RADf+r8pKJ1LfInlJii/VoBU6b2Kp0x90wCxT1pgpY9ZfFC+GWCJPABjjgEpX6bjks4lHr2FwCF/CECVv84UPlbxbPLtAKnysZ8lokjvQXxx+WaAHPlU6dzTXlo8u/whQKr8FbP0MYgvIt8VwCe/hfRU8dOG4kny7QCp3wLhkM497Zzii8sfAlCkLwtLby2+inxfgLtK0inTnrJX07X40EGY89YuswbTThVfXb4dYNmZ9B7Fs8p3nQlz3tYLI50y7Sl7Nd2KtwMsGKacU3rJae9GvuuKGNctHW+YlpizFW8G4LqHJlV6b9NeTb4rQE/Sz1q8GSBXeI50zLSfpXg7wC3DlOdIbzXtzcSbAXKmfKzSm4s3A3AIz5F+WUl4V+J9AXqTPmFE9YhiEM4hfVIQ1TOKccpTpE/+Z+l2gJwpF+kMAa4ZlpZLWVp4Alx1LF2dI4pB+IXI5glQc8qV8DdA7pSLSIYAKdJFHHMAmfROAoj0RgFEfEcBREqjACKjYQBBAkgAQQJIAEECSABBAkgAQQJIAEECSABBAkgAQQJIAKEgvwCwUsrb/+v7PAAAAABJRU5ErkJggg==");
+  background-size: 100% 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
 }
 
 /* 模板身份头真实配色（2026-11-30 用户定稿，推翻此前浅色调派生）：整卡穿模板深色身份头，
