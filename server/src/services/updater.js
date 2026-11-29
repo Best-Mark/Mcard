@@ -233,7 +233,10 @@ async function performUpdate(cfg = getConfig()) {
       .split('\n').map(s => s.trim()).filter(Boolean)
     const log = []
     const needServer = files.some(p => /^server\/package(-lock)?\.json$/.test(p))
+    // client/miniapp 新增依赖时必须先 install 再构建，否则 Rollup 解析不到新包直接构建失败（2026-11-29 html2canvas-pro 踩坑）
+    const needClientDeps = files.some(p => /^client\/package(-lock)?\.json$/.test(p))
     const needClient = files.some(p => p.startsWith('client/'))
+    const needMiniappDeps = files.some(p => /^miniapp\/package(-lock)?\.json$/.test(p))
     const needMiniapp = files.some(p => p.startsWith('miniapp/'))
     const totalJobs = [needServer, needClient, needMiniapp].filter(Boolean).length || 1
     let doneJobs = 0
@@ -245,11 +248,21 @@ async function performUpdate(cfg = getConfig()) {
         log.push('server 依赖已更新')
       }
       if (needClient) {
+        if (needClientDeps) {
+          setProgress({ step: '更新 client 依赖', pct: 40 + Math.round(50 * (++doneJobs / totalJobs)) })
+          await npm(['--prefix', 'client', 'install'])
+          log.push('client 依赖已更新')
+        }
         setProgress({ step: '重新构建 H5 前端', pct: 40 + Math.round(50 * (++doneJobs / totalJobs)) })
         await npm(['--prefix', 'client', 'run', 'build'])
         log.push('H5 前端已重新构建')
       }
       if (needMiniapp) {
+        if (needMiniappDeps) {
+          setProgress({ step: '更新 miniapp 依赖', pct: 40 + Math.round(50 * (++doneJobs / totalJobs)) })
+          await npm(['--prefix', 'miniapp', 'install'])
+          log.push('miniapp 依赖已更新')
+        }
         setProgress({ step: '重新构建小程序三端', pct: 40 + Math.round(50 * (++doneJobs / totalJobs)) })
         await npm(['--prefix', 'miniapp', 'run', 'build:all'])
         log.push('小程序三端已重新构建')
