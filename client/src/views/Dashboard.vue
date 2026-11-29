@@ -125,16 +125,20 @@ async function doShare() {
 /* 工作台头部：中性品牌蓝，不随名片模板变化（它是工作台 chrome，不属于名片本身） */
 /* 沉浸式顶到物理屏幕最上：状态栏区域也绘制品牌蓝，左右统一 16px。
    fixed + 滚动方向收起：往下推收起、往上拉出现；根 div 的 padding-top 补偿 fixed 脱离的文档流。 */
-.dash-top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: calc(50px + var(--safe-top)); display: flex; align-items: center; gap: 8px; padding: var(--safe-top) 16px 0; background: linear-gradient(90deg,#7a1e15,#a62b2b 58%,#c9a227); color: #fff; transition: transform .26s ease; }
+/* 毛玻璃质感（与底部 dock 同语言）：品牌渐变降透明度 + backdrop blur + 上下高光细边。
+   老内核不认 backdrop-filter 时只剩半透明品牌底，.78 不透明度保证白字对比度不丢。 */
+.dash-top { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: calc(50px + var(--safe-top)); display: flex; align-items: center; gap: 8px; padding: var(--safe-top) 16px 0; color: #fff; transition: transform .26s ease; background: linear-gradient(90deg, rgba(122,30,21,.78), rgba(166,43,43,.78) 58%, rgba(201,162,39,.78)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
 .dash-collapsed .dash-top { transform: translateY(-105%); }
 .dash-brand { font-weight: 800; font-size: 18px; }
 .dash-brand em { font-style: normal; opacity: .75; }
 .dash-sub { font-size: 12px; opacity: .8; }
 .dash-top .spacer { flex: 1; }
-.dash-icon { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 17px; display: grid; place-items: center; }
-/* 与其它页面同款三横线图标（global.css 的 .menu-glyph）；深蓝头上只覆写颜色，不重画图标，
-   否则局部 border 画法会盖掉全局 background 画法，变成「=」且抽屉打开不旋转（2026-11-25 实锤）。 */
-.dash-menu-btn { background: rgba(255,255,255,.18); color: #fff; }
+/* 圆形玻璃按钮：半透明白底 + 自身 blur + 高光细描边，与顶栏毛玻璃同质感 */
+.dash-icon { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 17px; display: grid; place-items: center; }
+/* 与其它页面同款三横线图标（global.css 的 .menu-glyph）；深色头上只覆写颜色，不重画图标，
+   否则局部 border 画法会盖掉全局 background 画法，变成「=」且抽屉打开不旋转（2026-11-25 实锤）。
+   菜单钮没有 .dash-icon 类，圆形玻璃形态在此自带。 */
+.dash-menu-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; }
 .dash-menu-btn:active { background: rgba(255,255,255,.28); }
 .dash-loading { padding-top: 20px; }
 </style>
