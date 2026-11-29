@@ -251,7 +251,13 @@ router.put('/config', superRequired, wrap((req, res) => {
       const s = String(v ?? '')
       if (!s || s === settings.MASK) continue
     }
-    if (isImageKey(k) && String(v ?? '') === '' && !removedList.includes(k)) continue
+    if (isImageKey(k) && String(v ?? '') === '' && !removedList.includes(k)) {
+      // 审计：谁试图把已配置的图片写成空值，pm2 日志直接可查（排查「更新后 LOGO 丢失」）
+      if (k === 'site_logo' && settings.get('site_logo', '')) {
+        console.warn(`[Config] 已拦截 site_logo 空值写入（保留原值） ip=${req.ip} ua=${String(req.headers['user-agent'] || '').slice(0, 80)}`)
+      }
+      continue
+    }
     // 健壮：枚举类配置只接受合法值，避免写入 "0"/"yes" 被判真导致功能意外开启
     if (k === 'pay_mode' && !['mock', 'wechat', 'alipay', 'both'].includes(String(v))) return fail(res, 400, '支付模式只能是 mock、wechat、alipay 或 both')
     if (k === 'map_provider' && !['amap', 'osm'].includes(String(v))) return fail(res, 400, '地图服务商只能是 amap 或 osm')
@@ -297,6 +303,10 @@ router.put('/config', superRequired, wrap((req, res) => {
   if (logoEntry) {
     try {
       const logoVal = JSON.parse(logoEntry[1])
+      const prev = settings.get('site_logo', '')
+      if (logoVal && logoVal !== prev) {
+        console.log(`[Config] site_logo 变更: ${prev || '(空)'} → ${logoVal} ip=${req.ip}`)
+      }
       if (logoVal) {
         db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES ('site_logo_last', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(logoEntry[1])
       } else {

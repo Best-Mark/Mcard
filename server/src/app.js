@@ -19,17 +19,21 @@ try { settings.seedDefaults() } catch (e) { console.error('[Seed] 启动种子�
 try { syncVerifyFile() } catch (e) { console.error('[VerifyFile] 启动同步失败', e.message) }
 
 // 自愈：站点 LOGO 备份恢复（2026-11-29 用户反馈「每次版本更新后站点LOGO都丢」兜底）。
-// 未知路径把 site_logo 写空时（PUT /config 防护之外仍有空写入），启动即从 site_logo_last 备份恢复；
+// 未知路径把 site_logo 写空时（PUT /config 防护之外仍有空写入），从 site_logo_last 备份恢复；
 // 备份由 PUT /config 写非空 LOGO 时同步维护（显式移除时连备份一起删，用户主动清空不会复活）。
-// 必须在透明边裁剪自愈之前跑：恢复出的是历史原图，裁剪流程随后可对它再裁。
-try {
-  const logoNow = String(settings.get('site_logo', '') || '')
-  const logoBackup = String(settings.get('site_logo_last', '') || '')
-  if (!logoNow && logoBackup) {
+// 启动即查一次 + 每 60s 巡检：运行中被写空（如更新窗口期的旧代码写入）也能在下个巡检周期自动恢复，
+// 不必等服务重启。必须在透明边裁剪自愈之前跑：恢复出的是历史原图，裁剪流程随后可对它再裁。
+function restoreSiteLogoIfWiped(reason) {
+  try {
+    const logoNow = String(settings.get('site_logo', '') || '')
+    const logoBackup = String(settings.get('site_logo_last', '') || '')
+    if (logoNow || !logoBackup) return
     db.prepare("INSERT INTO site_config (key, value, updated_at) VALUES ('site_logo', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(JSON.stringify(logoBackup))
-    console.log('[SelfHeal] 站点LOGO曾被写空，已从备份恢复 →', logoBackup)
-  }
-} catch (e) { console.error('[SelfHeal] 站点LOGO备份恢复失败', e.message) }
+    console.log(`[SelfHeal] 站点LOGO曾被写空，已从备份恢复（${reason}） →`, logoBackup)
+  } catch (e) { console.error('[SelfHeal] 站点LOGO备份恢复失败', e.message) }
+}
+restoreSiteLogoIfWiped('启动')
+setInterval(() => restoreSiteLogoIfWiped('60s巡检'), 60000).unref?.()
 
 // 自愈：站点 LOGO 四周透明边一次性裁剪（2026-11-29 站点标自带透明边，侧栏/首屏加载层里的标志显得偏小）。
 // 裁剪产物写新文件并双写 OSS（原 LOGO 可能托管在 OSS），再改写 site_logo 指向；seed 标志保证只跑一次。
