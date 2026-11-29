@@ -18,8 +18,8 @@
       <button class="nav-menu-btn dash-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
     </header>
 
-    <div v-if="loading" class="dash-loading"><div class="card card-pad">加载中…</div></div>
-    <div v-else-if="loadError" class="dash-loading">
+    <!-- 首屏加载层已覆盖启动过程，页面级「加载中…」提示去掉（2026-11-29 用户定稿）：加载期间留白，错误/空态保留 -->
+    <div v-if="!loading && loadError" class="dash-loading">
       <div class="card card-pad center" style="padding:44px 20px">
         <div style="font-size:40px;opacity:.3">⚠️</div>
         <h2 style="margin:10px 0">数据加载失败</h2>
@@ -27,7 +27,7 @@
         <button class="btn btn-primary" style="margin-top:16px" :disabled="loading" @click="load">重新加载</button>
       </div>
     </div>
-    <div v-else-if="!card" class="dash-loading">
+    <div v-else-if="!loading && !card" class="dash-loading">
       <div class="card card-pad center" style="padding:44px 20px">
         <div style="font-size:46px;opacity:.25">▤</div>
         <h2 style="margin:10px 0">还没有名片</h2>
@@ -42,7 +42,7 @@
         </div>
       </div>
     </div>
-    <CardView v-else owner :embed-slug="card.slug" />
+    <CardView v-else-if="!loading" owner :embed-slug="card.slug" />
   </div>
 </template>
 

@@ -12,8 +12,7 @@
         <p class="small muted">这里集中管理你收藏的名片、与你互换的名片，以及你仅收下的名片。点击任一名片即可查看完整资料、拨号或存入通讯录。</p>
       </div>
 
-      <div v-if="loading" class="card card-pad center" style="margin-top:14px">加载中…</div>
-      <div v-else-if="error" class="card card-pad center" style="margin-top:14px;padding:36px 16px">
+      <div v-if="!loading && error" class="card card-pad center" style="margin-top:14px;padding:36px 16px">
         <b>加载失败</b>
         <p class="small muted">{{ error }}</p>
         <button class="btn btn-primary" style="margin-top:12px" @click="load">重新加载</button>
@@ -41,7 +40,7 @@
         <router-link to="/" class="btn btn-primary" style="margin-top:14px">去逛逛</router-link>
       </div>
 
-      <template v-else>
+      <template v-else-if="!loading">
         <div class="list-head">
           <span>共 {{ contacts.length }} 张名片</span>
           <div class="filter">

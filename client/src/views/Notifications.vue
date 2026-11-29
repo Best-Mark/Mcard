@@ -8,17 +8,16 @@
     </header>
 
     <div class="container" style="margin-top:16px">
-      <div v-if="loading" class="card card-pad center">加载中…</div>
-      <div v-else-if="error" class="card card-pad center" style="padding:40px 16px">
+      <div v-if="!loading && error" class="card card-pad center" style="padding:40px 16px">
         <b>加载失败</b><p class="small muted">{{ error }}</p>
         <button class="btn btn-primary" style="margin-top:12px" @click="load">重新加载</button>
       </div>
-      <div v-else-if="!list.length" class="card card-pad center" style="padding:48px 16px">
+      <div v-else-if="!loading && !list.length" class="card card-pad center" style="padding:48px 16px">
         <div style="font-size:40px;opacity:.25">🔔</div>
         <h3 style="margin:10px 0">暂无通知</h3>
         <p class="small muted">有人收藏、交换你的名片，或你关注的名片更新资料时，会在这里提醒你。</p>
       </div>
-      <template v-else>
+      <template v-else-if="!loading">
         <div class="notif-list">
           <div v-for="n in list" :key="n.id" class="card notif-item" :class="{ unread: !n.isRead }" @click="open(n)">
             <div class="ni-ico">{{ iconOf(n.type) }}</div>
