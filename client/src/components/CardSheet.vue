@@ -273,12 +273,13 @@ function safeUrl(u) {
 }
 // fullUrl 只服务站内相对路径（相册图 m.url 等），不能用于外部网址——没写协议时会被解析成站内相对路径
 function fullUrl(u) { return u ? new URL(u, window.location.origin).href : '' }
-// 网址展示统一 http(s):// 通用格式（2026-11-29 用户定稿）：无法判断网站真实协议，未写协议的展示字面「http(s)://」前缀，
-// 已写协议的按用户所写展示；复制按填写原样不带协议，不支持跳转。
+// 网址展示统一「http(s)://」通用格式（2026-11-29 用户定稿）：无法判断网站真实协议，
+// 保存时被自动补写的 https:// 也剥离，一律显示字面前缀 http(s):// + 域名部分；
+// 复制按填写原样不带协议，不支持跳转。
 function webUrl(u) {
-  const s = String(u || '').trim()
+  const s = String(u || '').trim().replace(/^https?:\/\//i, '')
   if (!s) return ''
-  return /^https?:\/\//i.test(s) ? s : `http(s)://${s}`
+  return `http(s)://${s}`
 }
 function isImageMaterial(m) {
   if (!m || m.type !== 'file') return false
