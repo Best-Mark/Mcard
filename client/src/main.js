@@ -5,16 +5,19 @@ import api from './api'
 import { ensureSiteConfig, setAuth, auth, bindPendingInvite, markAuthReady } from './store'
 import { initAppTheme } from './utils/app-theme'
 import './styles/global.css'
-import './styles/desktop.css'
-// 模板缩略图配色唯一真相源：CardEdit / CardStyle 共用；全局引入保证配色风格页打开就有色块
-import './styles/template-thumbs.css'
-// 名片 18 套模板配色唯一真相源：真实页/编辑预览/配色预览/集市预览共用 --cv-*
-// 必须在 global.css 之后加载（navygold 的 --cv-page-bg 依赖 global.css 的 --ng-*）
-import './styles/card-template-palettes.css'
-// 名片卡本体样式唯一真相源（18 套模板规则）：CardView 与 CardSheet 共用，全局以便命中子组件 DOM
-import './styles/card-sheet.css'
-
 createApp(App).use(router).mount('#app')
+// 性能（2026-11-29）：模板/桌面样式（card-sheet + palettes + thumbs + desktop 共约 100KB+）
+// 不在首屏关键路径上（集市首屏完全用不到），改异步加载不阻塞 first paint。
+// async import 由 Vite 拆成独立 CSS chunk，挂载后立即拉取，/me 页打开前基本已就绪。
+import('./styles/desktop.css')
+import('./styles/card-template-palettes.css')
+import('./styles/template-thumbs.css')
+import('./styles/card-sheet.css')
+
+// 性能：页面转入后台时暂停所有 CSS 无限动画（扫光/呼吸光晕等），不空耗 CPU/电量
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.classList.toggle('app-hidden', document.visibilityState === 'hidden')
+})
 ensureSiteConfig(api)
 initAppTheme()
 

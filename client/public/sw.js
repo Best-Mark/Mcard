@@ -1,4 +1,4 @@
-const CACHE = 'mcard-v2'
+const CACHE = 'mcard-v3'
 
 self.addEventListener('install', e => {
   self.skipWaiting()
@@ -14,10 +14,19 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(e.request))
     return
   }
-  // 静态资源（文件名带 hash）：网络优先，拿到就更新缓存；离线时用缓存兜底。
-  e.respondWith(fetch(e.request).then(res => {
-    const copy = res.clone()
-    caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {})
-    return res
-  }).catch(() => caches.match(e.request)))
+  // 性能（2026-11-29）：cache-first。带 hash 的构建产物与 /uploads 图片（服务端 immutable 长缓存）
+  // 内容永不变化，网络优先等于每次切页都白等一轮网络 + 白写一遍缓存；改 cache-first 后
+  // 二次访问的静态资源/图片接近瞬时。首次成功响应才入缓存，网络失败回落缓存。
+  e.respondWith(
+    caches.match(e.request).then(hit => {
+      if (hit) return hit
+      return fetch(e.request).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone()
+          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {})
+        }
+        return res
+      })
+    }).catch(() => caches.match(e.request))
+  )
 })

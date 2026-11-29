@@ -117,7 +117,8 @@ async function maybeWechatSilentLogin(to) {
   if (!siteConfig.wechat_login_enabled) return false
   try {
     const target = String(to.fullPath || '/').split('#')[0] || '/'
-    const { data } = await api.get('/api/auth/wechat/silent-url', { params: { redirect: target } })
+    // 性能：短超时（4s）。这层守卫每次导航都会走，弱网下不能陪着 axios 默认 20s 超时把导航冻结
+    const { data } = await api.get('/api/auth/wechat/silent-url', { params: { redirect: target }, timeout: 4000 })
     const url = data?.data?.url
     if (!url) return false
     // 先记账再跳：微信授权页报错返回时靠冷却时间兜底，绝不无限重跳
@@ -125,7 +126,12 @@ async function maybeWechatSilentLogin(to) {
     silentStarted = true
     location.replace(url)
     return true
-  } catch { return false }
+  } catch {
+    // 性能：拉授权地址失败（弱网/网关抖动）同样记短冷却（60s），否则每次切页都重试一次网络请求，
+    // 用户感受就是「点了切页过一会才有反应」
+    localStorage.setItem('wx_silent_attempt_at', String(Date.now() - SILENT_COOLDOWN + 60 * 1000))
+    return false
+  }
 }
 
 // 微信内 → 外部浏览器免二次登录：外部浏览器打开带 wx_ticket 的 URL 时，

@@ -68,7 +68,11 @@ async function loadUnread() {
     unread.value = data?.data?.unread || 0
   } catch { /* 角标失败静默，不打扰 */ }
 }
-onMounted(() => { loadUnread(); unreadTimer = setInterval(loadUnread, 60000) })
+onMounted(() => {
+  loadUnread()
+  // 性能：页面在后台/隐藏时跳过轮询（tabbar 常驻挂载，60s 轮询不该在后台空转）
+  unreadTimer = setInterval(() => { if (document.visibilityState === 'visible') loadUnread() }, 60000)
+})
 
 function isActive(t) {
   const base = String(t.path || '').split('?')[0]

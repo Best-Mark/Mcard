@@ -295,14 +295,14 @@
                支付宝码内容 = 支付宝付款链接，各自 App 扫码零中间页直接唤起支付；码下胶囊切换。
                干净码 = 服务端把上传图里解码出的付款链接重渲染的标准码（pay-link.png），
                无链接（存量未回填/异形码）直接用上传原图，onerror 兜底同理 -->
-          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" alt="收款码" @error="payImgError" />
+          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" alt="收款码" decoding="async" @error="payImgError" />
           <div v-if="payChannels.length > 1" class="qr-mode-tabs" style="margin:0 0 10px">
             <button v-for="ch in payChannels" :key="ch" :class="['qr-mode-tab', { on: currentPayChan === ch }]" @click="payChannel = ch">{{ ch === 'wechat' ? '微信收款码' : '支付宝收款码' }}</button>
           </div>
           <p class="small muted center">{{ currentPayChan === 'wechat' ? '微信扫一扫，直接打开付款' : '支付宝扫一扫，直接打开付款' }}</p>
         </template>
         <template v-else>
-          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" :alt="qrMode === 'vcard' ? '联系人码' : '名片码'" />
+          <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" :alt="qrMode === 'vcard' ? '联系人码' : '名片码'" decoding="async" />
           <!-- 2026-11-27 识别率定稿：弹层大码/保存一律用纯黑白标准识别码（plain=1），微信长按 100% 出
                「识别图中二维码」；名片本体码为标准方点 + 用户自选配色，不受影响 -->
           <p class="small muted center">扫一扫</p>
@@ -1123,10 +1123,12 @@ const CONTACT_STEPS = {
 const contactSteps = computed(() => CONTACT_STEPS[deviceEnvKey] || CONTACT_STEPS.other)
 
 // 微信内显示「去浏览器打开」引导前，尽力把一次性登录凭证写进当前 URL（外部浏览器打开即免二次登录）。
+// 性能（2026-11-29）：凭证是尽力而为的后台补签，绝不在点击链路里 await 网络——
+// 弱网下点「存入通讯录」要干等请求返回弹层才出现，用户感受就是「点了没反应」。
 // 凭证只是尽力而为，提示不提登录状态（2026-11-27 用户定稿：一律按当前功能口径出提示）。
-async function showGuide(kind) {
-  if (isWeChat()) await prepareExternalOpen(api)
+function showGuide(kind) {
   guide.value = kind
+  if (isWeChat()) prepareExternalOpen(api)
 }
 // 引导看完即抹掉地址栏上的一次性登录凭证：避免用户紧接着用微信「···」转发时把 ticket 带出去
 function closeGuide() {
@@ -1140,6 +1142,14 @@ function closeGuide() {
 
 async function load() {
   loading.value = true; error.value = ''
+  // 性能（2026-11-29）：三路请求并发——「我的名片」（登录访客判 isOwner）与「资料夹」
+  // 不依赖主卡内容，旧实现串在主请求之后要白等两个 RTT，切页/扫码落地都慢半拍。
+  const mineP = (!embed && !owner && auth.token)
+    ? api.get('/api/cards/mine').catch(() => null)
+    : Promise.resolve(null)
+  const materialsP = (!embed)
+    ? api.get(`${qrApi.value}/materials`).then(r => r.data.data?.list || []).catch(() => [])
+    : Promise.resolve([])
   try {
     const { data } = await api.get(qrApi.value)
     card.value = data.data
@@ -1153,13 +1163,13 @@ async function load() {
     // 一眼认出是谁的名片；公开接口无需登录、webp 头像也能内联渲染，访客转发一样生效。
     if (full) setCardShare(api, card.value, publicLink.value, `${qrApi.value}/share.png`)
     if (!embed && !owner && auth.token) {
-      try {
-        const mine = await api.get('/api/cards/mine')
+      const mine = await mineP
+      if (mine) {
         hasOwnCard.value = !!mine.data.data
         isOwner.value = mine.data.data?.slug === slug.value
-      } catch { /* 忽略：请求失败保持 hasOwnCard=false，引导仍显示，不误伤 */ }
-      if (!isOwner.value) {
-        try { favorite.value = !!(await api.get(`${qrApi.value}/favorite`)).data.data?.favorite } catch { /* 忽略 */ }
+        if (!isOwner.value) {
+          try { favorite.value = !!(await api.get(`${qrApi.value}/favorite`)).data.data?.favorite } catch { /* 忽略 */ }
+        }
       }
     }
     // 工作台「我的名片二维码」跳过来：弹名片地址码，微信扫开名片页后再存入通讯录
@@ -1194,11 +1204,7 @@ async function load() {
       }
     }
   } catch (e) { error.value = e.message } finally { loading.value = false }
-  // 资料夹是名片正文的一部分：owner 预览也要拉，否则「公司相册」在 /me 永远空白。
-  // 嵌入预览（只裁头部的旧用法）才整段跳过。失败静默不阻塞主流程。
-  if (!embed) {
-    try { materialsList.value = (await api.get(`${qrApi.value}/materials`)).data.data?.list || [] } catch { /* 忽略 */ }
-  }
+  materialsList.value = await materialsP
   // 浏览上报仅公开页：owner/embed 不污染访问统计
   if (!embed && !owner) traceVisit()
 }
@@ -1268,7 +1274,7 @@ async function saveQr() {
   guideImage.value = url // 长按引导里展示的就是这张码
   const label = mode === 'vcard' ? '联系人码' : mode === 'pay' ? (currentPayChan.value === 'wechat' ? '微信收款码' : '支付宝收款码') : '名片码'
   const r = await saveImageUrl(url, `${slug.value}-${label}.png`)
-  if (r.kind === 'longpress') { await showGuide('qr'); return }
+  if (r.kind === 'longpress') { showGuide('qr'); return }
   showToast(r.kind === 'downloaded' ? '二维码已开始下载' : '已打开二维码，请长按保存', 'success')
 }
 // 复制名片里的关键信息（不下载任何文件）：安卓 intent 拉不起通讯录时的兜底，用户复制到通讯录新建即可。
@@ -1287,7 +1293,7 @@ async function copyContactInfo() {
 let contactLeftPage = false
 async function saveContact() {
   if (!card.value) return
-  if (isWeChat()) { await showGuide('contact'); return }
+  if (isWeChat()) { showGuide('contact'); return }
   if (/Android|Adr/i.test(navigator.userAgent)) {
     // 安卓：intent 拉起预填的添加联系人界面。若 1.2s 内页面没进入后台（说明 intent 没拉起），
     // 弹「复制基本信息」卡片兜底——全程不下载 VCF，个别机型照样能存。
@@ -1295,11 +1301,14 @@ async function saveContact() {
     const markLeft = () => {
       if (document.visibilityState === 'hidden') contactLeftPage = true
     }
+    const onLeft = () => { contactLeftPage = true }
     document.addEventListener('visibilitychange', markLeft)
-    window.addEventListener('pagehide', () => { contactLeftPage = true })
+    window.addEventListener('pagehide', onLeft)
     window.location.href = contactHref.value
     setTimeout(() => {
+      // 监听用完即拆（pagehide 用具名回调）：匿名回调每次点击新增一个且永不释放，闭包持有 card 累积内存
       document.removeEventListener('visibilitychange', markLeft)
+      window.removeEventListener('pagehide', onLeft)
       if (!contactLeftPage && document.visibilityState === 'visible') contactFallbackOpen.value = true
     }, 1200)
     return

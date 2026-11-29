@@ -149,7 +149,7 @@
 .cv-cover { height: 168px; position: relative; border-radius: 0 0 28px 28px; background: var(--t-cover); overflow: hidden; }
 /* 封面动态光晕：主题色柔光呼吸（无位移），低亮度不压文字 */
 .cv-cover::before {
-  content: ''; position: absolute; inset: -30%; pointer-events: none; z-index: 0;
+  content: ''; position: absolute; top: -30%; right: -30%; bottom: -30%; left: -30%; pointer-events: none; z-index: 0;
   background: radial-gradient(70% 90% at 22% 10%, rgba(var(--glow-rgb, 37,99,235), .22), transparent 62%);
   animation: cvGlowBreath 30s ease-in-out infinite alternate;
 }
@@ -342,8 +342,9 @@
   align-items: center; justify-content: center; gap: 3px;
   font-size: 12px; font-weight: 600; letter-spacing: .02em;
   border-radius: 16px; border: 1px solid rgba(38,34,28,.12); padding: 6px 2px;
-  background: rgba(255,255,255,.22); color: #26221c;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  /* 性能：dock 常驻元素，毛玻璃只留外层容器一层——每个按钮各叠一层 backdrop-filter 时
+     同屏 5+ 层高斯模糊，滚动/切页掉帧明显（2026-11-29 性能定稿）。半透明底加浓补对比 */
+  background: rgba(255,255,255,.42); color: #26221c;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
   transition: transform .16s ease, filter .16s ease;
 }

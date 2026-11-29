@@ -108,14 +108,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
 import { showToast, toggleDrawer } from '../store'
 import { getCurrentPosition, getPositionQualityLabel } from '../utils/geo'
 import { wgs84ToGcj02 } from '../utils/geo-coord'
 import { CITIES as FALLBACK_CITIES } from '../utils/city-data'
-import MapPicker from '../components/MapPicker.vue'
+// 地图选点含 Leaflet（150KB+），集市首屏用不到：异步组件，点开地图选点时才拉取
+const MapPicker = defineAsyncComponent(() => import('../components/MapPicker.vue'))
 import ScrollChips from '../components/ScrollChips.vue'
 import CityPicker from '../components/CityPicker.vue'
 import BottomSheet from '../components/BottomSheet.vue'
@@ -304,7 +305,10 @@ onMounted(async () => {
   const lngQ = Number(route.query.lng)
   if (Number.isFinite(latQ) && Number.isFinite(lngQ)) { coords.value = { lat: latQ, lng: lngQ }; originCoords.value = { lat: latQ, lng: lngQ }; originSource.value = 'map' }
 
-  await loadMeta()
+  // 性能（2026-11-29）：列表请求最先发出——定位授权/降级链最长可拖 20s+（微信 SDK 8s → GPS 8s → IP 6s），
+  // 旧实现「先等元信息和定位再拉列表」是「点开集市半天不出内容」的主因。定位后台预热，
+  // 就绪后按新原点静默重拉一次（距离排序/距离标签）。
+  loadMeta().catch(() => {})
   if (cityQ) {
     city.value = cityQ
     if (!originSource.value) originSource.value = 'city'
@@ -315,6 +319,9 @@ onMounted(async () => {
   }
   const sortQ = String(route.query.sort || '')
   if (sortQ === 'views' || sortQ === 'distance') sort.value = sortQ
+  load()
+  // URL 带坐标（门户跳转的地图原点）同样回填地名
+  if (Number.isFinite(latQ) && Number.isFinite(lngQ)) resolveOriginPlace(latQ, lngQ)
 
   // 无 query 城市/坐标时才预热定位；带明确筛选时尊重用户选择，不覆盖原点
   if (!cityQ && !coords.value) {
@@ -326,11 +333,9 @@ onMounted(async () => {
       if (pos.city && pos.source !== 'default') currentCity.value = pos.city
       originSource.value = 'current' // 不选地图点则视为当前定位点
       resolveOriginPlace(pos.lat, pos.lng)
+      load() // 定位就绪：按距离重排
     } catch {}
   }
-  // URL 带坐标（门户跳转的地图原点）同样回填地名
-  if (Number.isFinite(latQ) && Number.isFinite(lngQ)) resolveOriginPlace(latQ, lngQ)
-  load()
 })
 </script>
 

@@ -90,11 +90,15 @@ img { display: block; max-width: 100%; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-  background: #eef2f7; color: var(--text); transition: .18s; border: 1px solid transparent;
+  background: #eef2f7; color: var(--text); transition: background-color .18s, border-color .18s, transform .18s, opacity .18s; border: 1px solid transparent;
   white-space: nowrap;
 }
+/* 触控响应：去掉老内核可能残留的点击延迟判定；:active 给即时缩放反馈 */
+button, a { touch-action: manipulation; }
+/* 页面在后台时暂停所有无限动画（扫光/呼吸光晕），省 CPU/电量；由 main.js 的 visibilitychange 挂类 */
+.app-hidden *, .app-hidden *::before, .app-hidden *::after { animation-play-state: paused !important; }
 .btn:hover { transform: translateY(-1px); }
-.btn:active { transform: translateY(0); }
+.btn:active { transform: scale(.97); }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
 /* ⚠️ 渐变前必须写纯色 fallback：微信老 WebView 解析不了「渐变里嵌 var()」，
    整条 background 失效会露白底，配合白字就是「按钮文字消失」（2026-11-25 实锤）。 */
@@ -116,7 +120,7 @@ img { display: block; max-width: 100%; }
 .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
 .input, .textarea, .select {
   width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
-  background: #fff; outline: none; transition: .18s;
+  background: #fff; outline: none; transition: border-color .18s, box-shadow .18s;
 }
 .input:focus, .textarea:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb, 166,43,43), .1); }
 .textarea { min-height: 84px; resize: vertical; }
