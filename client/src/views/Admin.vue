@@ -335,7 +335,7 @@
                         <span class="cfg-image-plus">＋</span>
                         <span class="cfg-image-text">上传图片</span>
                       </div>
-                      <button v-if="cfg[f.key]" type="button" class="link-btn small" @click="cfg[f.key] = ''">移除</button>
+                      <button v-if="cfg[f.key]" type="button" class="link-btn small" @click="cfg[f.key] = ''; cfgRemoved[f.key] = true">移除</button>
                     </div>
                     <span v-if="f.hint" class="small muted">{{ f.hint }}</span>
                   </div>
@@ -675,6 +675,8 @@ const currentTitle = computed(() => menus.find(m => m.k === tab.value)?.t || '')
 const phone = ref(''); const password = ref(''); const busy = ref(false); const loading = ref(false)
 const tab = ref('overview'); const stats = ref({}); const packages = ref([]); const cards = ref([])
 const orders = ref([]); const users = ref([]); const cfg = ref({}); const cfgGroups = ref([])
+// 图片字段「显式移除」标记：只有点过「移除」的字段，保存时才允许把空值写库（其余空值服务端视为未修改，防覆盖丢失）
+const cfgRemoved = ref({})
 const promoOverview = ref({}); const withdrawals = ref([]); const wdStatus = ref('')
 const wdChannelText = c => ({ wechat: '微信', alipay: '支付宝', bank: '银行卡' })[c] || c
 const activeGroup = ref('site'); const revealed = ref({}); const manualSecrets = ref({}); const pendingSecrets = ref({})
@@ -962,6 +964,7 @@ async function loadTab(k) {
     if (k === 'config') {
       const d = (await api.get('/api/admin/config')).data.data
       cfg.value = d.values || {}
+      cfgRemoved.value = {} // 权威状态已回填，清掉本地「显式移除」标记
       pendingSecrets.value = {} // 重新拉取到权威状态，清掉「已读取待保存」的本地标记
       cfgGroups.value = Object.entries(d.groups || {}).map(([key, g]) => ({ key, ...g }))
       // 类目（activeCat）由侧栏子菜单/pickGroup 决定，加载不反夺回；
@@ -1212,6 +1215,7 @@ async function onImageCropped(blob, resolve, reject) {
       cfg.value[cropperField.value] = [...arr, url].join('\n')
     } else {
       cfg.value[cropperField.value] = url
+      delete cfgRemoved.value[cropperField.value]
     }
     showToast('图片已上传，点「保存分组」后生效', 'success')
     resolve()
@@ -1227,6 +1231,9 @@ async function saveGroup() {
   try {
     const payload = {}
     for (const f of currentGroup.value.fields || []) payload[f.key] = cfg.value[f.key] ?? ''
+    // 显式移除过的图片字段：带 _removed 白名单，服务端才允许把空值落库
+    const removed = (currentGroup.value.fields || []).filter(f => f.type === 'image' && cfgRemoved.value[f.key]).map(f => f.key)
+    if (removed.length) payload._removed = removed
     await api.put('/api/admin/config', payload)
     showToast(`「${currentGroup.value.label}」已保存，即时生效`, 'success')
     await loadTab('config')

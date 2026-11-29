@@ -239,6 +239,10 @@ router.put('/update/config', superRequired, wrap((req, res) => {
 router.put('/config', superRequired, wrap((req, res) => {
   // 第一遍：收集 + 校验（必须在事务外完成，否则事务内 return fail 不会真正返回响应）
   const entries = []
+  // 图片字段（站点 LOGO 等）：空值 = 未修改，沿用库中旧值——防陈旧后台页面/漏加载的表单
+  // 把已配置的图片覆盖成空（2026-11-29 用户反馈「每次更新站点LOGO都丢」）。显式清空走 _removed 白名单。
+  const removedList = Array.isArray(req.body?._removed) ? req.body._removed.map(String).slice(0, 20) : []
+  const isImageKey = k => Object.values(settings.GROUPS).flatMap(g => g.fields).find(f => f.key === k)?.type === 'image'
   for (const k of settings.ALL_KEYS) {
     if (!(k in (req.body || {}))) continue
     const v = req.body[k]
@@ -247,6 +251,7 @@ router.put('/config', superRequired, wrap((req, res) => {
       const s = String(v ?? '')
       if (!s || s === settings.MASK) continue
     }
+    if (isImageKey(k) && String(v ?? '') === '' && !removedList.includes(k)) continue
     // 健壮：枚举类配置只接受合法值，避免写入 "0"/"yes" 被判真导致功能意外开启
     if (k === 'pay_mode' && !['mock', 'wechat', 'alipay', 'both'].includes(String(v))) return fail(res, 400, '支付模式只能是 mock、wechat、alipay 或 both')
     if (k === 'map_provider' && !['amap', 'osm'].includes(String(v))) return fail(res, 400, '地图服务商只能是 amap 或 osm')
