@@ -106,9 +106,9 @@
         <div v-for="l in siteLinks" :key="l.key" class="cv-site">
           <div :class="{ 'cv-qe-on': qeOn(l.key) }" @click="qeTap($event,l.key)"><b>{{ l.label }}</b><span class="small muted">{{ webUrl(l.url) }}</span></div>
           <button v-if="qeOn(l.key)" class="cv-qe-tag" type="button" @click.stop="editField(l.key)">✎ 改网址</button>
+          <!-- 网址不提供跳转（2026-11-29 用户定稿）：只有复制，复制按填写原样不带协议，展示带协议由 webUrl 负责 -->
           <div class="btn-row">
-            <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="btn btn-sm btn-primary btn-icon" :title="'打开' + l.label" :aria-label="'打开' + l.label"><AppIcon name="link" :size="15" /></a>
-            <button class="btn btn-sm btn-ghost btn-icon" type="button" :title="'复制' + l.label" :aria-label="'复制' + l.label" @click="onCopy(webUrl(l.url), l.label)"><AppIcon name="copy" :size="15" /></button>
+            <button class="btn btn-sm btn-ghost btn-icon" type="button" :title="'复制' + l.label" :aria-label="'复制' + l.label" @click="onCopy(l.url, l.label)"><AppIcon name="copy" :size="15" /></button>
           </div>
         </div>
         <!-- 未填的主页/店铺占位胶囊 -->
