@@ -225,10 +225,9 @@ router.get('/public/market', wrap((req, res) => {
     return b.views - a.views
   })
   const page = list.slice(0, limit).map(({ _rel, ...item }) => item)
-  // 集市卡片附图册（2026-11-29 用户定稿「随机显示几张，资料不完善时那里挺空的」）：
-  // ① 资料夹图片类素材（file + 图片扩展名，与公开页口径一致）随机抽最多 3 张——每次刷新不同，列表有活力；
-  // ② 不足 3 张时从名片主人的素材库（user_assets，主人上传用于名片的图）随机补位——资料不全的名片中部不空；
-  // ③ 批量 IN 查询避免逐卡 N+1；两源都无图则 gallery 为空数组，前端不渲染缩略行
+  // 集市卡片附图册：只取资料夹图片类素材（card_materials file + 图片扩展名，与公开页口径一致）随机抽最多 3 张——
+  // 每次刷新不同，列表有活力；资料夹无图则 gallery 为空数组，前端不渲染缩略行。
+  // 素材库（user_assets）是主人自己的工作图库，不参与集市展示凑数（2026-11-29 用户定稿「即使有使用也不应该用素材图来凑数」）
   const rowBySlug = new Map(rows.map(r => [r.slug, r]))
   const galIds = [...new Set(page.map(p => rowBySlug.get(p.slug)?.id).filter(Boolean))]
   const matByCard = new Map()
@@ -244,37 +243,13 @@ router.get('/public/market', wrap((req, res) => {
       arr.push(mr.url)
     }
   }
-  const assetUserIds = [...new Set(page.map(p => rowBySlug.get(p.slug)?.user_id).filter(Boolean))]
-  const assetsByUser = new Map()
-  if (assetUserIds.length) {
-    const arows = db.prepare(
-      `SELECT user_id, url FROM user_assets WHERE user_id IN (${assetUserIds.map(() => '?').join(',')}) AND type = 'image' ORDER BY created_at DESC, id DESC`
-    ).all(...assetUserIds)
-    for (const ar of arows) {
-      let arr = assetsByUser.get(ar.user_id)
-      if (!arr) { arr = []; assetsByUser.set(ar.user_id, arr) }
-      arr.push(ar.url)
-    }
-  }
   const pickRandom = (arr, n) => {
     const a = [...arr]
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
     return a.slice(0, n)
   }
-  // 去重口径：去掉协议/域名前缀与查询串再比路径，兼容相对地址与绝对地址两种存法
-  const normUrl = u => String(u || '').trim().replace(/^https?:\/\/[^/]+/i, '').split('?')[0]
   for (const p of page) {
-    const row = rowBySlug.get(p.slug)
-    // 图册不重复展示卡片其他图位已用的图（LOGO/头像/封面）：相册空、素材库只剩 LOGO 时，
-    // 补位若再拿它会出现「同一张图既当 LOGO 又躺进图册」的怪相（2026-11-29 用户截图反馈）
-    const shown = new Set([row?.logo, row?.avatar, row?.cover].filter(Boolean).map(normUrl))
-    const picked = pickRandom((matByCard.get(row?.id) || []).filter(u => !shown.has(normUrl(u))), 3)
-    picked.forEach(u => shown.add(normUrl(u)))
-    if (picked.length < 3) {
-      const lib = (assetsByUser.get(row?.user_id) || []).filter(u => !shown.has(normUrl(u)))
-      picked.push(...pickRandom(lib, 3 - picked.length))
-    }
-    p.gallery = picked
+    p.gallery = pickRandom(matByCard.get(rowBySlug.get(p.slug)?.id) || [], 3)
   }
   ok(res, { list: page, total: list.length, origin: originLat != null ? { lat: originLat, lng: originLng } : null, radiusKm, sort, q, tokens })
 }))
