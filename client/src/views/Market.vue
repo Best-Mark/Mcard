@@ -87,6 +87,10 @@
           <div class="mk-tags">
             <span v-for="tag in (c.tags || []).slice(0, 4)" :key="tag">{{ tag }}</span>
           </div>
+          <!-- 公司相册缩略行：有图册才显示（服务端批量下发前 3 张图片素材） -->
+          <div v-if="c.gallery?.length" class="mk-gallery">
+            <img v-for="(g, gi) in c.gallery" :key="gi" :src="g" loading="lazy" alt="" />
+          </div>
           <div class="mk-card-bottom"><span>查看名片 · 一键存入通讯录</span><span class="mk-arrow">›</span></div>
         </router-link>
 
@@ -425,6 +429,8 @@ onMounted(async () => {
 /* bio 固定两行高度，空值也占位；tags 固定一行高度，避免有无标签时卡片高度不一致 */
 .mk-bio { font-size: 13px; color: var(--muted, #6b7688); line-height: 1.55; margin-top: 10px; min-height: 40px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0; }
 .mk-tags { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; margin-top: 8px; margin-bottom: 12px; min-height: 21px; flex-shrink: 0; }
+.mk-gallery { display: flex; gap: 6px; margin: -4px 0 12px; }
+.mk-gallery img { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; background: #f1f5f9; flex-shrink: 0; }
 .mk-tags span { font-size: 11px; padding: 2px 8px; border-radius: 5px; background: var(--bg-page, #f4f6fb); color: var(--muted, #6b7688); white-space: nowrap; flex-shrink: 0; }
 .mk-card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line, #e8edf4); font-size: 12px; color: var(--primary, #2563eb); font-weight: 600; flex-shrink: 0; }
 .mk-arrow { font-size: 18px; }

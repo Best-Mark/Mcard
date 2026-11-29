@@ -225,6 +225,24 @@ router.get('/public/market', wrap((req, res) => {
     return b.views - a.views
   })
   const page = list.slice(0, limit).map(({ _rel, ...item }) => item)
+  // 集市卡片附图册（2026-11-29 用户定稿）：批量取每张名片图片类素材前 3 张
+  // （file 类型 + 图片扩展名，与公开页 isImageMaterial 口径一致），单条 IN 查询避免逐卡 N+1；
+  // 无图册的名片字段为空数组，前端不渲染缩略行
+  const slugId = new Map(rows.map(r => [r.slug, r.id]))
+  const galIds = [...new Set(page.map(p => slugId.get(p.slug)).filter(Boolean))]
+  const galByCard = new Map()
+  if (galIds.length) {
+    const mrows = db.prepare(
+      `SELECT card_id, url FROM card_materials WHERE card_id IN (${galIds.map(() => '?').join(',')}) ORDER BY sort ASC, id ASC`
+    ).all(...galIds)
+    for (const mr of mrows) {
+      if (mr.type !== 'file' || !/\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(mr.url || '')) continue
+      const arr = galByCard.get(mr.card_id) || []
+      if (arr.length < 3) arr.push(mr.url)
+      galByCard.set(mr.card_id, arr)
+    }
+  }
+  for (const p of page) p.gallery = galByCard.get(slugId.get(p.slug)) || []
   ok(res, { list: page, total: list.length, origin: originLat != null ? { lat: originLat, lng: originLng } : null, radiusKm, sort, q, tokens })
 }))
 
