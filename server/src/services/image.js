@@ -29,6 +29,36 @@ function needsRaster(ext) {
 // WebP 部分微信端/抓取方整张不显示，必须保留 PNG/JPG 原格式
 const KEEP_FORMAT_EXT = { '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg' }
 
+// 仅裁「完全透明」的边缘：扫描 alpha 通道取非透明像素的最小包围盒（2026-11-29 用户定稿：上传自动丢透明边）。
+// 只动透明像素——二维码白色静音区、照片边缘等不透明内容绝不会被误删（sharp.trim 会连白边一起裁，不能全量用）。
+// 大图（>12MP）跳过扫描直接用原图，避免内存/耗时失控；任何失败静默降级原图，不影响上传主流程。
+const TRIM_SCAN_PIXEL_LIMIT = 12e6
+async function trimTransparentEdgesBuffer(inputPath) {
+  try {
+    const meta = await sharp(inputPath).metadata()
+    if (!meta.hasAlpha || !meta.width || !meta.height) return null
+    if (meta.width * meta.height > TRIM_SCAN_PIXEL_LIMIT) return null
+    const { data, info } = await sharp(inputPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    let minX = info.width, minY = info.height, maxX = -1, maxY = -1
+    for (let y = 0; y < info.height; y++) {
+      const row = y * info.width * 4
+      for (let x = 0; x < info.width; x++) {
+        if (data[row + x * 4 + 3] > 8) {
+          if (x < minX) minX = x
+          if (x > maxX) maxX = x
+          if (y < minY) minY = y
+          if (y > maxY) maxY = y
+        }
+      }
+    }
+    if (maxX < 0) return null
+    if (minX === 0 && minY === 0 && maxX === info.width - 1 && maxY === info.height - 1) return null // 无边可裁
+    return await sharp(inputPath)
+      .extract({ left: minX, top: minY, width: maxX - minX + 1, height: maxY - minY + 1 })
+      .toBuffer()
+  } catch { return null }
+}
+
 // 压缩本地文件，产出新路径。返回 { file, filename, width, height, format, size, originalSize, converted }
 // file 为最终落盘的绝对路径；调用方负责上传入库/OSS 与响应 URL。
 async function normalizeImage(inputPath, originalName, opts = {}) {
@@ -40,14 +70,18 @@ async function normalizeImage(inputPath, originalName, opts = {}) {
   const maxEdge = clampInt(opts.maxEdge, DEFAULT_MAX_EDGE, 64, MAX_EDGE_LIMIT)
   const quality = clampInt(opts.quality, DEFAULT_QUALITY, 30, 95)
   const e = ext
+  // 上传通用：自动丢弃四周完全透明的边，只留最大有效图像区域（2026-11-29 用户定稿）。
+  // 仅动透明像素，二维码静音区/照片边缘等不透明内容零影响；失败降级原图。
+  const trimmed = await trimTransparentEdgesBuffer(inputPath)
+  const source = trimmed || inputPath
   // keepFormat：只缩边、保留原格式（PNG/JPG 原样输出，绝不转 WebP）——LOGO/分享图专用
   if (opts.keepFormat && KEEP_FORMAT_EXT[e]) {
     const format = KEEP_FORMAT_EXT[e]
     const filename = `${Date.now()}-${randomHex(8)}.${format === 'jpeg' ? 'jpg' : 'png'}`
     const outFile = path.join(config.UPLOAD_DIR, filename)
     try {
-      let pipeline = sharp(inputPath).rotate() // 兼容手机 EXIF 方向
-      // trim=1：裁掉四周与角落同色的纯色/透明边（站点 LOGO 自带透明边会让侧栏/加载层的标志显得偏小）
+      let pipeline = sharp(source).rotate() // 兼容手机 EXIF 方向
+      // trim=1：进一步裁掉四周与角落同色的纯色边（站点 LOGO 专用，透明边在上面已全量裁过）
       if (opts.trim) pipeline = pipeline.trim({ threshold: 10 })
       pipeline = pipeline.resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
       const info = format === 'png' ? await pipeline.png().toFile(outFile) : await pipeline.jpeg({ quality }).toFile(outFile)
@@ -66,7 +100,7 @@ async function normalizeImage(inputPath, originalName, opts = {}) {
   const outFile = path.join(config.UPLOAD_DIR, filename)
   try {
     const meta = await sharp(inputPath, { failOn: 'error', limitInputPixels: 80e6 }).metadata()
-    let pipeline = sharp(inputPath)
+    let pipeline = sharp(source)
       .rotate() // 兼容手机 EXIF 方向
     if (opts.trim) pipeline = pipeline.trim({ threshold: 10 })
     pipeline = pipeline
