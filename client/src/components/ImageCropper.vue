@@ -379,7 +379,7 @@ watch(() => props.modelValue, (open) => {
 .ic-previews { display: flex; gap: 56px; justify-content: center; margin-top: 16px; }
 .ic-preview {
   width: 112px; height: 112px; background-repeat: no-repeat;
-  background-color: #fff; border: 1px solid #ececec; box-sizing: border-box;
+  background-color: #fff; border: 1px solid #f3f5f9; box-sizing: border-box;
 }
 .ic-preview--round { border-radius: 50%; }
 

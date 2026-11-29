@@ -72,6 +72,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.spinner { width: 34px; height: 34px; border: 3px solid #e8edf4; border-top-color: var(--primary); border-radius: 50%; margin: 0 auto; animation: spin .8s linear infinite; }
+.spinner { width: 34px; height: 34px; border: 3px solid #f3f5f9; border-top-color: var(--primary); border-radius: 50%; margin: 0 auto; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 </style>

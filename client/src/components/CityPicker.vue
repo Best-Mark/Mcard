@@ -103,7 +103,7 @@ watch(() => props.show, v => { if (v) { keyword.value = ''; nextTick(() => { act
 </script>
 
 <style scoped>
-.cp-head { position: relative; display: flex; align-items: center; padding: 18px 20px 12px; border-bottom: 1px solid #eef1f6; }
+.cp-head { position: relative; display: flex; align-items: center; padding: 18px 20px 12px; border-bottom: 1px solid #f3f5f9; }
 .cp-title { font-size: 17px; font-weight: 800; }
 .cp-title small { font-size: 11px; font-weight: 400; color: #94a3b8; margin-left: 8px; }
 .cp-close { position: absolute; right: 16px; top: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 20px; color: #64748b; cursor: pointer; }
