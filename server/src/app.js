@@ -8,6 +8,8 @@ const updater = require('./services/updater')
 const { startPayReconcileLoop } = require('./services/payReconcile')
 const { startPlanExpiryLoop } = require('./services/planExpiry')
 const settings = require('./utils/settings')
+const imageService = require('./services/image')
+const oss = require('./services/oss')
 const { originOf } = require('./utils/origin')
 const { syncVerifyFile, validName } = require('./utils/verifyFile')
 // 首次启动：把 .env 里的支付参数等种子导入配置中心（幂等，DB 已有值不覆盖）。
@@ -15,6 +17,25 @@ const { syncVerifyFile, validName } = require('./utils/verifyFile')
 try { settings.seedDefaults() } catch (e) { console.error('[Seed] 启动种子导入失败', e.message) }
 // 自愈：以 DB 为权威底本，把微信域名校验文件同步落盘到站点根（重建/部署后自动补回，不依赖动态路由是否回源）
 try { syncVerifyFile() } catch (e) { console.error('[VerifyFile] 启动同步失败', e.message) }
+
+// 自愈：站点 LOGO 四周透明边一次性裁剪（2026-11-29 站点标自带透明边，侧栏/首屏加载层里的标志显得偏小）。
+// 裁剪产物写新文件并双写 OSS（原 LOGO 可能托管在 OSS），再改写 site_logo 指向；seed 标志保证只跑一次。
+;(async () => {
+  try {
+    if (db.prepare('SELECT 1 FROM site_config WHERE key = ?').get('site_logo_trim_v1')) return
+    db.prepare("INSERT OR IGNORE INTO site_config (key, value) VALUES ('site_logo_trim_v1', '1')").run()
+    const m = /^\/uploads\/([A-Za-z0-9_.-]{4,120})\.(png|jpe?g|webp)$/i.exec(String(settings.get('site_logo', '') || ''))
+    if (!m) return
+    const src = path.join(config.UPLOAD_DIR, `${m[1]}.${m[2]}`)
+    if (!fs.existsSync(src)) return
+    const outName = `${m[1]}-trim.png`
+    await imageService.trimTransparentBorder(src, path.join(config.UPLOAD_DIR, outName))
+    const cloud = await oss.putLocalFile(path.join(config.UPLOAD_DIR, outName), `uploads/${outName}`)
+    const url = cloud || `/uploads/${outName}`
+    db.prepare("UPDATE site_config SET value = ?, updated_at = datetime('now') WHERE key = 'site_logo'").run(url)
+    console.log('[SelfHeal] 站点LOGO透明边已裁剪 →', url)
+  } catch (e) { console.error('[SelfHeal] 站点LOGO透明边裁剪失败（跳过）', e.message) }
+})()
 
 const app = express()
 app.disable('x-powered-by')

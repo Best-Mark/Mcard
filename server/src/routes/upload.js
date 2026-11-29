@@ -45,7 +45,9 @@ router.post('/', authRequired, upload.single('file'), wrap(async (req, res) => {
   // keepFormat=1：只缩边、保留 PNG/JPG 原格式（LOGO/分享图给微信分享卡片读取，转 WebP 可能整张不显示）。
   const n = await imageService.normalizeImage(req.file.path, req.file.originalname, {
     maxEdge: req.body.maxEdge, quality: req.body.quality,
-    keepFormat: req.body.keepFormat === '1' || req.body.keepFormat === 'true'
+    keepFormat: req.body.keepFormat === '1' || req.body.keepFormat === 'true',
+    // trim=1：裁掉四周透明/纯色边（仅站点 LOGO 这类标志图用；二维码绝不能传，静音区会被裁掉）
+    trim: req.body.trim === '1' || req.body.trim === 'true'
   })
   const out = await publicUrlOf({ path: n.file, filename: n.filename, size: n.size, originalname: req.file.originalname })
   ok(res, {

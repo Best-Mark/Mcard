@@ -1193,6 +1193,8 @@ async function onImageCropped(blob, resolve, reject) {
     fd.append('file', new File([blob], 'logo.png', { type: 'image/png' }))
     fd.append('keepFormat', '1')
     fd.append('maxEdge', '512')
+    // 站点 LOGO 裁掉图片自带透明边（不裁会在侧栏/加载层里显得偏小）；二维码等其他字段绝不裁（静音区会被误删）
+    if (cropperField.value === 'site_logo') fd.append('trim', '1')
     // 后台会话只有 mcard_admin_token；显式带后台 token 上传（/api/upload 的 authRequired 与后台登录同一条 JWT 体系）
     const { data } = await api.post('/api/upload', fd, {
       headers: {

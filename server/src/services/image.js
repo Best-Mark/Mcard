@@ -46,9 +46,10 @@ async function normalizeImage(inputPath, originalName, opts = {}) {
     const filename = `${Date.now()}-${randomHex(8)}.${format === 'jpeg' ? 'jpg' : 'png'}`
     const outFile = path.join(config.UPLOAD_DIR, filename)
     try {
-      const pipeline = sharp(inputPath)
-        .rotate() // 兼容手机 EXIF 方向
-        .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
+      let pipeline = sharp(inputPath).rotate() // 兼容手机 EXIF 方向
+      // trim=1：裁掉四周与角落同色的纯色/透明边（站点 LOGO 自带透明边会让侧栏/加载层的标志显得偏小）
+      if (opts.trim) pipeline = pipeline.trim({ threshold: 10 })
+      pipeline = pipeline.resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
       const info = format === 'png' ? await pipeline.png().toFile(outFile) : await pipeline.jpeg({ quality }).toFile(outFile)
       if (outFile !== inputPath && fs.existsSync(inputPath)) { try { fs.unlinkSync(inputPath) } catch {} }
       return {
@@ -65,8 +66,10 @@ async function normalizeImage(inputPath, originalName, opts = {}) {
   const outFile = path.join(config.UPLOAD_DIR, filename)
   try {
     const meta = await sharp(inputPath, { failOn: 'error', limitInputPixels: 80e6 }).metadata()
-    const pipeline = sharp(inputPath)
+    let pipeline = sharp(inputPath)
       .rotate() // 兼容手机 EXIF 方向
+    if (opts.trim) pipeline = pipeline.trim({ threshold: 10 })
+    pipeline = pipeline
       .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
       .webp({ quality, effort: 4 })
     const info = await pipeline.toFile(outFile)
@@ -83,4 +86,11 @@ async function normalizeImage(inputPath, originalName, opts = {}) {
   }
 }
 
-module.exports = { normalizeImage, needsRaster }
+// 独立裁边工具：把 inputPath 四周与角落同色的纯色/透明边裁掉，输出 PNG 到 outFile。
+// 幂等：已无边可裁的图再跑一遍输出与原图一致内容。供启动自愈（现网站点 LOGO）与后续复用。
+async function trimTransparentBorder(inputPath, outFile) {
+  const info = await sharp(inputPath).trim({ threshold: 10 }).png().toFile(outFile)
+  return { width: info.width, height: info.height, size: info.size }
+}
+
+module.exports = { normalizeImage, needsRaster, trimTransparentBorder }
