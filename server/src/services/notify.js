@@ -85,16 +85,15 @@ module.exports = { push, notifyCardUpdated, notifyOwner, notifyViewed, notifyExc
 function notifyExchangeRequest(ownerCard, actorName) {
   return push(ownerCard.user_id, NOTIFY_TYPES.NEW_EXCHANGE,
     `${actorName} 请求与你交换名片`,
-    '打开「名片夹」处理：同意互换 / 仅收下名片 / 拒绝',
+    '同意后双方名片互通；婉拒则仅收下对方名片。可在本条消息或「名片夹」处理',
     '/me/contacts', ownerCard.id)
 }
 
-// 交换结果通知发起方：同意=互通；仅收下=对方留了你的名片但未互换；拒绝=未互通
+// 交换结果通知发起方：同意=互通；婉拒=对方留了你的名片但未互换
 function notifyExchangeDecided(row, status) {
   const to = db.prepare('SELECT user_id, name FROM cards WHERE id = ?').get(row.to_card_id)
   if (!to) return null
   const label = status === 'accepted' ? '对方同意了你的交换请求，名片已互通'
-    : status === 'received' ? '对方收下了你的名片（未互换）'
-    : '对方婉拒了你的交换请求'
+    : '对方婉拒了互换，但收下了你的名片'
   return push(to.user_id, NOTIFY_TYPES.NEW_EXCHANGE, '交换名片有新进展', label, '/me/contacts', row.to_card_id)
 }

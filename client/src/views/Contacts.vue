@@ -19,7 +19,7 @@
         <button class="btn btn-primary" style="margin-top:12px" @click="load">重新加载</button>
       </div>
 
-      <!-- 待确认的交换请求（2026-11-29 交换需确认）：同意=双方互通；仅收下=对方名片单向留存；拒绝=不留痕 -->
+      <!-- 待确认的交换请求（2026-11-29 交换需确认）：同意互换=双方互通；婉拒=仅收下对方名片（单向留存） -->
       <div v-if="!loading && !error && pending.length" class="card card-pad pending-box">
         <b>待确认的交换请求</b>
         <div v-for="p in pending" :key="'p' + p.exId" class="pend-row">
@@ -29,8 +29,7 @@
           </div>
           <div class="pend-acts">
             <button class="btn btn-sm btn-primary" :disabled="deciding === p.exId" @click="decide(p, 'accept')">同意互换</button>
-            <button class="btn btn-sm btn-ghost" :disabled="deciding === p.exId" @click="decide(p, 'receive')">仅收下</button>
-            <button class="btn btn-sm btn-ghost" :disabled="deciding === p.exId" @click="decide(p, 'reject')">拒绝</button>
+            <button class="btn btn-sm btn-ghost" :disabled="deciding === p.exId" @click="decide(p, 'reject')">婉拒</button>
           </div>
         </div>
       </div>
@@ -145,18 +144,18 @@ async function load() {
 }
 onMounted(load)
 
-// 处理交换请求：同意=互通入列；仅收下=单向入列（来源「收到名片」）；拒绝=只移除待确认项
+// 处理交换请求：同意=互通入列；婉拒=互换不成立，但对方名片仍收进名片夹（来源「收到名片」）
 async function decide(p, action) {
   if (deciding.value) return
   deciding.value = p.exId
   try {
     await api.post(`/api/cards/mine/exchange/${p.exId}/decide`, { action })
     pending.value = pending.value.filter(x => x.exId !== p.exId)
-    if (action !== 'reject' && !contacts.value.some(c => c.slug === p.slug)) {
+    if (!contacts.value.some(c => c.slug === p.slug)) {
       const { exId, ...rest } = p
       contacts.value.unshift({ ...rest, source: action === 'accept' ? 'exchange' : 'received' })
     }
-    showToast(action === 'accept' ? '已同意互换，双方名片互通' : action === 'receive' ? '已收下对方名片' : '已拒绝该请求', 'success')
+    showToast(action === 'accept' ? '已同意互换，双方名片互通' : '已婉拒互换，对方名片已收进名片夹', 'success')
   } catch (e) { showToast(e.message || '操作失败', 'error') }
   finally { deciding.value = 0 }
 }

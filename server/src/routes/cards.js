@@ -600,16 +600,15 @@ router.post('/public/:slug/exchange', wrap((req, res) => {
   ok(res, { status: 'pending', with: from.slug })
 }))
 
-// 处理收到的交换请求（仅被请求方=from 名片主人可操作）：accept=双向互通 / receive=仅收下 / reject=拒绝
+// 处理收到的交换请求（仅被请求方=from 名片主人可操作）：
+// accept=双向互通；reject=婉拒互换但收下对方名片（单向留存自己的名片夹，status=received）
 router.post('/mine/exchange/:id/decide', authRequired, wrap((req, res) => {
   const row = db.prepare('SELECT * FROM card_exchanges WHERE id = ?').get(req.params.id)
   if (!row) return fail(res, 404, '交换请求不存在')
   const mine = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
   if (!mine || row.from_card_id !== mine.id) return fail(res, 403, '只能处理发给自己名片的交换请求')
   if (row.status !== 'pending') return fail(res, 400, '该请求已处理过')
-  const action = String(req.body?.action || '')
-  const status = action === 'accept' ? 'accepted' : action === 'receive' ? 'received' : action === 'reject' ? 'rejected' : ''
-  if (!status) return fail(res, 400, '无效的操作')
+  const status = String(req.body?.action) === 'accept' ? 'accepted' : 'received'
   db.prepare('UPDATE card_exchanges SET status = ? WHERE id = ?').run(status, row.id)
   // 结果通知发起方（to 名片的主人），失败不影响主流程
   try { notify.notifyExchangeDecided(row, status) } catch (e) { console.error('[Notify] 交换结果通知失败', e.message) }

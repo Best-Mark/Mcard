@@ -25,6 +25,11 @@
             <div class="ni-body">
               <div class="ni-head"><b>{{ n.title }}</b><span class="small muted">{{ timeOf(n.createdAt) }}</span></div>
               <p class="small">{{ n.body }}</p>
+              <!-- 交换请求就地处理（2026-11-29）：不用跳名片夹，点按钮即生效 -->
+              <div v-if="pendingOf(n)" class="ni-acts" @click.stop>
+                <button class="btn btn-sm btn-primary" :disabled="deciding === pendingOf(n).exId" @click="decide(pendingOf(n), 'accept')">同意互换</button>
+                <button class="btn btn-sm btn-ghost" :disabled="deciding === pendingOf(n).exId" @click="decide(pendingOf(n), 'reject')">婉拒</button>
+              </div>
             </div>
             <button class="ni-del" aria-label="删除" @click.stop="remove(n)">✕</button>
           </div>
@@ -101,6 +106,31 @@ async function remove(n) {
   } catch (e) { showToast(e.message || '删除失败', 'error') }
 }
 function iconOf(type) { return ({ card_update: '🔄', new_favorite: '⭐', new_exchange: '🤝', new_view: '👀', plan_expired: '⏰' })[type] || '🔔' }
+
+// 交换请求就地处理：拉一次待确认列表，按通知的 cardId 匹配出对应请求（同一请求只挂到最新一条通知上）
+const pendingMap = ref({})
+const deciding = ref(0)
+async function loadPending() {
+  try {
+    const d = (await api.get('/api/cards/mine/contacts')).data.data || {}
+    const m = {}
+    for (const p of (d.pending || [])) m[p.id] = p
+    pendingMap.value = m
+  } catch { /* 拉不到就不显示按钮，名片夹里仍可处理 */ }
+}
+function pendingOf(n) { return n.type === 'new_exchange' ? pendingMap.value[n.cardId] : null }
+async function decide(p, action) {
+  if (deciding.value) return
+  deciding.value = p.exId
+  try {
+    await api.post(`/api/cards/mine/exchange/${p.exId}/decide`, { action })
+    const m = { ...pendingMap.value }
+    delete m[p.id]
+    pendingMap.value = m
+    showToast(action === 'accept' ? '已同意互换，双方名片互通' : '已婉拒互换，对方名片已收进名片夹', 'success')
+  } catch (e) { showToast(e.message || '操作失败', 'error') }
+  finally { deciding.value = 0 }
+}
 function timeOf(s) {
   if (!s) return ''
   const t = new Date(String(s).replace(' ', 'T') + (String(s).includes('Z') ? '' : 'Z'))
@@ -112,7 +142,7 @@ function timeOf(s) {
   if (diff < 7 * 86400000) return Math.floor(diff / 86400000) + ' 天前'
   return String(s).slice(0, 10)
 }
-onMounted(load)
+onMounted(() => { load(); loadPending() })
 </script>
 
 <style scoped>
@@ -127,5 +157,7 @@ onMounted(load)
 .ni-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ni-head b { font-size: 14px; }
 .ni-body p { margin: 4px 0 0; line-height: 1.5; }
+.ni-acts { display: flex; gap: 8px; margin-top: 10px; }
+.ni-acts button { padding: 6px 14px; }
 .ni-del { color: var(--muted); font-size: 12px; padding: 2px 6px; }
 </style>
