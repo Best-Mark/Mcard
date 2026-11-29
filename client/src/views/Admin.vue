@@ -5,7 +5,7 @@
     <div class="login-card card">
       <img v-if="siteConfig.site_logo" class="login-logo login-logo-img" :src="siteConfig.site_logo" alt="站点 LOGO" />
       <div v-else class="login-logo">M</div>
-      <div class="brand">M<em>Card</em> <small>管理后台</small></div>
+      <div class="brand">{{ siteConfig.site_name || 'MCard' }} <small>管理后台</small></div>
       <h2>欢迎回来</h2>
       <p class="small muted">使用管理员账号登录运营控制台</p>
       <div class="field"><label>账号（手机号）</label><input v-model.trim="phone" class="input" placeholder="管理员手机号" @keyup.enter="login" /></div>
@@ -23,7 +23,7 @@
       <div class="side-brand">
         <img v-if="siteConfig.site_logo" class="side-logo side-logo-img" :src="siteConfig.site_logo" alt="站点 LOGO" />
         <span v-else class="side-logo">M</span>
-        <div>M<em>Card</em><small>管理控制台 · v{{ updateInfo.current || '—' }}{{ updateInfo.commit ? ' #' + updateInfo.commit : '' }}</small></div>
+        <div>{{ siteConfig.site_name || 'MCard' }}<small>管理控制台 · v{{ updateInfo.current || '—' }}{{ updateInfo.commit ? ' #' + updateInfo.commit : '' }}</small></div>
       </div>
       <div class="side-label">工作台</div>
       <button v-for="m in mainMenus" :key="m.k" :class="{ on: tab === m.k }" @click="switchTab(m.k)">

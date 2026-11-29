@@ -4,7 +4,7 @@
       <div class="ds-nav-in">
         <div class="ds-brand" @click="go('/')">
           <span class="ds-logo">M</span>
-          <span class="ds-brand-txt"><b>MCard</b><small>电子名片</small></span>
+          <span class="ds-brand-txt"><b>{{ siteConfig.site_name || 'MCard' }}</b><small>{{ siteConfig.site_desc || '电子名片' }}</small></span>
         </div>
         <nav class="ds-main-links">
           <button :class="{ on: route.path === '/market' }" @click="go('/market')">名片集市</button>
@@ -42,7 +42,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
-import { auth, logout, showToast } from '../store'
+import { auth, logout, showToast, siteConfig } from '../store'
 import { shareOrCopy } from '../utils/share'
 import { isWeChat } from '../utils/save-image'
 import { setCardShare } from '../utils/wx-share'
