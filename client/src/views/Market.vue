@@ -36,8 +36,8 @@
       </div>
       <!-- 搜索范围：原点与范围压成一行。原点本身可点即地图选点（唯一入口），选点弹层内可一键回到原点；范围以原点为圆心。 -->
       <div class="mk-range-box">
-        <button class="mk-origin-btn" :disabled="loading" title="点击在地图上选原点" @click="openMapPicker">
-          <span class="mk-range-label">原点</span>
+        <button class="mk-origin-btn" :disabled="loading" title="点击在地图上选我的位置" @click="openMapPicker">
+          <span class="mk-range-label">我</span>
           <b class="mk-origin">⌖ {{ originLabel }}</b>
         </button>
         <span class="mk-range-sep"></span>
