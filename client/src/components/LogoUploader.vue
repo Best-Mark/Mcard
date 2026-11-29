@@ -99,7 +99,7 @@ function apply() {
 .hint { background: #eff6ff; color: #1e40af; padding: 9px 12px; border-radius: 8px; line-height: 1.6; }
 .picks { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
 .pick { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 9px; background: #eef2f7; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; overflow: hidden; }
-.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pick input { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; cursor: pointer; }
 .tip { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .mode-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 .slider-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }

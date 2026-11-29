@@ -63,10 +63,13 @@ let preparing = null
 let ticketCleanTimer = null
 export async function prepareExternalOpen(api) {
   if (!isWeChat()) return false
+  // 凭证只有登录用户才签得出来：匿名访客跳过请求。曾经的教训——公开名片页匿名触发
+  // 401 被拦截器当「登录失效」踢去登录页（同 /api/promo/my-code 故障，X-Silent-Auth 双保险）
+  if (!localStorage.getItem('mcard_token')) return false
   if (preparing) return preparing
   preparing = (async () => {
     try {
-      const { data } = await api.post('/api/auth/share-ticket')
+      const { data } = await api.post('/api/auth/share-ticket', {}, { headers: { 'X-Silent-Auth': '1' } })
       const ticket = data?.data?.ticket
       if (!ticket) return false
       const u = new URL(window.location.href)

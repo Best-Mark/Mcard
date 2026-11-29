@@ -16,11 +16,11 @@
 
 /* 经典商务：蓝封面 + 左下圆角头像 */
 .thumb-classic { background: linear-gradient(150deg,#1e3a8a,#3b82f6); }
-.thumb-classic::before { inset: 0; background: linear-gradient(180deg,transparent 55%,rgba(255,255,255,.95) 55%); }
+.thumb-classic::before { top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg,transparent 55%,rgba(255,255,255,.95) 55%); }
 .thumb-classic .tpl-ava { border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 /* 极简纸白：纯白 + 居中圆头像 + 细线 */
 .thumb-minimal { background: #f7f8fa; }
-.thumb-minimal::before { inset: 0; border-bottom: 1px solid #d8dde5; }
+.thumb-minimal::before { top: 0; right: 0; bottom: 0; left: 0; border-bottom: 1px solid #d8dde5; }
 .thumb-minimal .tpl-ava { left: 50%; transform: translateX(-50%); border-radius: 50%; background: #111827; }
 /* 尊享黑金：黑底 + 居中金环 */
 .thumb-elite { background: linear-gradient(150deg,#18181b,#3f3f46); }
@@ -32,7 +32,7 @@
 .thumb-vivid .tpl-ava { border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 /* 杂志方格：黑白粗框 */
 .thumb-seal { background: #fff; }
-.thumb-seal::before { inset: 0; border: 3px solid #111827; border-radius: 0; }
+.thumb-seal::before { top: 0; right: 0; bottom: 0; left: 0; border: 3px solid #111827; border-radius: 0; }
 .thumb-seal .tpl-ava { border-radius: 0; width: 28px; height: 28px; border: 3px solid #111827; background: #fff; }
 /* 金黑联络：深蓝底 + 顶部金条 + 白卡 */
 .thumb-contact { background: radial-gradient(120px 60px at 50% 0,#1d3a55,#0b1723); }
@@ -62,12 +62,12 @@
 .thumb-neon::after { background: rgba(255,120,200,.6); box-shadow: 0 7px 0 rgba(120,220,255,.4); }
 /* 酸性荧光：黑底网格 + 荧光方块头像 */
 .thumb-acid { background-color: #0a0a0a; background-image: linear-gradient(rgba(204,255,0,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(204,255,0,.14) 1px,transparent 1px); background-size: 10px 10px; }
-.thumb-acid::before { inset: 0; border: 2px solid #ccff00; border-radius: 0; }
+.thumb-acid::before { top: 0; right: 0; bottom: 0; left: 0; border: 2px solid #ccff00; border-radius: 0; }
 .thumb-acid .tpl-ava { border-radius: 0; background: #ccff00; box-shadow: 4px 4px 0 rgba(204,255,0,.45); }
 .thumb-acid::after { background: #ccff00; box-shadow: 0 7px 0 rgba(204,255,0,.55); }
 /* 多巴胺：亮色块 + 粗描边圆头像 */
 .thumb-pop { background: linear-gradient(135deg,#ffd93d,#ff6b9d,#6bcbff); }
-.thumb-pop::before { inset: 0; border-bottom: 4px solid #241b3a; }
+.thumb-pop::before { top: 0; right: 0; bottom: 0; left: 0; border-bottom: 4px solid #241b3a; }
 .thumb-pop .tpl-ava { border-radius: 50%; background: #ff6b6b; border: 3px solid #241b3a; box-shadow: 3px 3px 0 #241b3a; }
 /* 杂志编辑：米色 + 番茄红顶条 + 黑方块 */
 .thumb-magazine { background: #f7f3ec; }
@@ -84,12 +84,12 @@
 .thumb-ticket .tpl-ava { border-radius: 0; background: #fffefb; box-shadow: inset 0 -2px 0 #e9e6df,0 1px 0 1px #d9d5cc; }
 /* 横版名片：左白右深色 + 横向头像 */
 .thumb-horizontal { background: linear-gradient(90deg,#f4f6f8 0%,#f4f6f8 64%,#17222e 64%); }
-.thumb-horizontal::before { inset: 0; }
+.thumb-horizontal::before { top: 0; right: 0; bottom: 0; left: 0; }
 .thumb-horizontal .tpl-ava { border-radius: 2px; width: 30px; height: 20px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 .thumb-horizontal::after { left: 50px; background: rgba(120,130,145,.4); }
 /* 侧栏竖排：左侧深色竖带 + 右侧内容 */
 .thumb-sidebar { background: linear-gradient(90deg,#2a2118 0%,#2a2118 30%,#f7f3ec 30%); }
-.thumb-sidebar::before { inset: 0; }
+.thumb-sidebar::before { top: 0; right: 0; bottom: 0; left: 0; }
 .thumb-sidebar .tpl-ava { border-radius: 0; width: 20px; height: 28px; left: 3px; background: rgba(216,187,133,.55); }
 .thumb-sidebar::after { left: auto; right: 8px; background: rgba(92,61,36,.4); box-shadow: 0 7px 0 rgba(92,61,36,.22); }
 /* ===== 新增六套：tang 唐红鎏金 / vanna 瓦纳蓝 / phantom 幻影绿 / lava 熔岩灰 / star 星钻黑 / alas 阿拉斯红 =====

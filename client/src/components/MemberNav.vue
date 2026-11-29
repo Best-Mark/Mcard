@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.m-mask { position: fixed; inset: 0; z-index: 120; background: rgba(15,23,42,.5); }
+.m-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 120; background: rgba(15,23,42,.5); }
 .m-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 121; width: min(84vw, 340px);
   background: #fff; color: #162033; display: flex; flex-direction: column;

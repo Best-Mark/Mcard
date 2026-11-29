@@ -269,7 +269,7 @@ function goQr() {
 .pf-ava { position: relative; width: 54px; height: 54px; flex: 0 0 54px; border-radius: 50%; background: rgba(255,255,255,.2); border: 2.5px solid rgba(255,255,255,.55); display: grid; place-items: center; font-size: 21px; font-weight: 800; overflow: hidden; cursor: pointer; padding: 0; color: #fff; }
 .pf-ava:active { transform: scale(.95); }
 .pf-ava img { width: 100%; height: 100%; object-fit: cover; }
-.pf-ava input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pf-ava input { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; cursor: pointer; }
 .pf-ava-cam { position: absolute; right: -1px; bottom: -1px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #2563eb; display: grid; place-items: center; }
 /* 右侧给「二维码 + 设置」两个圆形按钮留位，避免姓名/副标题被压到按钮底下 */
 .pf-ident { flex: 1; min-width: 0; padding-right: 72px; background: transparent; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }

@@ -323,7 +323,7 @@ function cancelBind() { bindTicket.value = ''; wxNickname.value = ''; wxAvatar.v
 .agree a { color: var(--primary); }
 .back-home { display: block; text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; text-decoration: underline; text-underline-offset: 3px; }
 
-.modal-mask { position: fixed; inset: 0; z-index: 200; background: rgba(15,23,42,.55); display: grid; place-items: center; padding: 20px; }
+.modal-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: rgba(15,23,42,.55); display: grid; place-items: center; padding: 20px; }
 .qr-modal { position: relative; width: min(100%, 340px); background: #fff; border-radius: 18px; padding: 26px 22px 22px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
 .qr-close { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9; color: var(--muted); font-size: 13px; }
 .qr-modal h3 { font-size: 17px; font-weight: 700; }
@@ -337,7 +337,7 @@ function cancelBind() { bindTicket.value = ''; wxNickname.value = ''; wxAvatar.v
 .corner.tr { top: 0; right: 0; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 10px; }
 .corner.bl { bottom: 0; left: 0; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 10px; }
 .corner.br { bottom: 0; right: 0; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 10px; }
-.qr-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(255,255,255,.88); border-radius: 8px; cursor: pointer; }
+.qr-overlay { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: rgba(255,255,255,.88); border-radius: 8px; cursor: pointer; }
 .qr-overlay b { font-size: 15px; }
 .qr-overlay span { font-size: 12px; color: var(--primary); }
 .qr-overlay.ok b { font-size: 40px; color: #07c160; }

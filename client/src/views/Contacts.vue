@@ -143,7 +143,7 @@ onMounted(load)
 .cc-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
 .cc-tags i { font-style: normal; font-size: 10px; padding: 2px 7px; border-radius: 999px; background: #eef2ff; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
 .cc-note { color: var(--muted); margin-top: 3px; }
-.modal-mask { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 20px; }
+.modal-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 20px; }
 .modal { width: 100%; max-width: 360px; background: var(--bg-card, #fff); border-radius: 14px; padding: 20px; }
 .modal h3 { margin: 0; font-size: 16px; }
 .field { margin-top: 12px; }

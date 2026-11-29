@@ -98,5 +98,5 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.particle-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.particle-field { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 </style>

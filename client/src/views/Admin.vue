@@ -1426,7 +1426,7 @@ async function saveUpdateConfig() {
 
 /* 登录 */
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; position: relative; overflow: hidden; background: radial-gradient(900px 500px at 20% 10%, #1e3a8a, transparent 60%), linear-gradient(135deg, #0b1224, #131e3a 60%, #0f172a); }
-.login-bg { position: absolute; inset: 0; opacity: .8; }
+.login-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: .8; }
 .login-card { position: relative; width: min(100%, 410px); padding: 32px; box-shadow: 0 24px 70px rgba(0,0,0,.35); border: 0; }
 .login-logo { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #60a5fa, #4338ca); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 800; box-shadow: 0 8px 20px rgba(59,130,246,.35); }
 .login-logo-img { object-fit: contain; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,.25); }
@@ -1624,5 +1624,5 @@ async function saveUpdateConfig() {
 .sms-row { display: flex; gap: 10px; max-width: 520px; }
 .config-card { max-width: 640px; }
 @media (max-width: 900px) { .chart-row { grid-template-columns: 1fr; } .config-tabs { top: 64px; } }
-@media (max-width: 640px) { .cfg-fields { grid-template-columns: 1fr; } .clock, .who-text { display: none; } .menu-toggle { display: grid; } .side { position: fixed; left: 0; transform: translateX(-100%); transition: transform .22s; } .side.open { transform: translateX(0); } .side-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 55; } .main-body { padding: 16px 14px 50px; } .hero-badge { display: none; } }
+@media (max-width: 640px) { .cfg-fields { grid-template-columns: 1fr; } .clock, .who-text { display: none; } .menu-toggle { display: grid; } .side { position: fixed; left: 0; transform: translateX(-100%); transition: transform .22s; } .side.open { transform: translateX(0); } .side-overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(15,23,42,.5); z-index: 55; } .main-body { padding: 16px 14px 50px; } .hero-badge { display: none; } }
 </style>

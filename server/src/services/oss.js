@@ -91,7 +91,8 @@ function createAliyun(cfg) {
     const region = cfg.region || 'oss-cn-hangzhou'
     const client = new OSS({
       region, bucket: cfg.bucket, accessKeyId: cfg.accessKey,
-      accessKeySecret: cfg.secretKey, endpoint: `https://${region}.aliyuncs.com`, secure: true
+      accessKeySecret: cfg.secretKey, endpoint: `https://${region}.aliyuncs.com`, secure: true,
+      timeout: 30000 // 外部调用必须有超时（健壮性约束）：SDK 默认值不作为依据，显式声明
     })
     console.log(`[OSS] 已启用阿里云 OSS (${region}/${cfg.bucket}) 前缀=${cfg.pathPrefix}`)
     return {
@@ -122,7 +123,7 @@ function createTencent(cfg) {
   try {
     const COS = require('cos-nodejs-sdk-v5')
     const region = cfg.region || 'ap-guangzhou'
-    const cos = new COS({ SecretId: cfg.accessKey, SecretKey: cfg.secretKey })
+    const cos = new COS({ SecretId: cfg.accessKey, SecretKey: cfg.secretKey, Timeout: 30000 })
     const call = (method, params) => new Promise((resolve, reject) => {
       cos[method](params, (err, data) => err ? reject(err) : resolve(data))
     })

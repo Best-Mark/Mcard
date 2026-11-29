@@ -10,8 +10,9 @@ const { startPlanExpiryLoop } = require('./services/planExpiry')
 const settings = require('./utils/settings')
 const { originOf } = require('./utils/origin')
 const { syncVerifyFile, validName } = require('./utils/verifyFile')
-// 首次启动：把 .env 里的支付参数等种子导入配置中心（幂等，DB 已有值不覆盖）
-settings.seedDefaults()
+// 首次启动：把 .env 里的支付参数等种子导入配置中心（幂等，DB 已有值不覆盖）。
+// DB 只读/锁定等异常不能在 require 阶段裸抛崩溃，交由 pm2 重试 + 错误日志定位
+try { settings.seedDefaults() } catch (e) { console.error('[Seed] 启动种子导入失败', e.message) }
 // 自愈：以 DB 为权威底本，把微信域名校验文件同步落盘到站点根（重建/部署后自动补回，不依赖动态路由是否回源）
 try { syncVerifyFile() } catch (e) { console.error('[VerifyFile] 启动同步失败', e.message) }
 
@@ -115,9 +116,25 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ code: err.status || 500, msg: err.message || '服务器内部错误' })
 })
 
-app.listen(config.PORT, config.HOST, () => {
+// 进程级兜底（自愈约束）：未捕获异常/拒绝只记日志不退出——pm2 管生死，单个异常不该把整个
+// 服务打挂导致全站 502；定时任务/请求层各自已有 catch，这里是最后防线。
+process.on('uncaughtException', err => console.error('[Uncaught]', err))
+process.on('unhandledRejection', err => console.error('[UnhandledRejection]', err))
+
+const server = app.listen(config.PORT, config.HOST, () => {
   console.log(`MCard API 已启动: http://localhost:${config.PORT}  (支付模式: ${settings.payConfig().PAY_MODE})`)
   updater.startAutoUpdateLoop()
   startPayReconcileLoop()
   startPlanExpiryLoop()
 })
+// 端口占用等 listen 错误：明确日志，不让进程无声崩溃
+server.on('error', err => console.error('[Listen]', err.message || err))
+
+// 优雅退出：pm2 reload/stop 时先停接新请求再关 DB，避免 WAL 收尾丢失
+function shutdown(sig) {
+  console.log(`[Shutdown] ${sig}，等待在途请求结束…`)
+  server.close(() => { try { db.close() } catch { /* 已关闭 */ } ; process.exit(0) })
+  setTimeout(() => process.exit(0), 8000).unref()
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+process.on('SIGINT', () => shutdown('SIGINT'))
