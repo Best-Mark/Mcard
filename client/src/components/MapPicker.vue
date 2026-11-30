@@ -32,8 +32,8 @@
       <div ref="mapEl" class="mp-map"></div>
       <!-- 选点指针固定在地图正中心（相对地图容器，不受搜索栏高度影响） -->
       <div class="mp-cross" aria-hidden="true">＋</div>
-      <!-- 左下角悬浮「回到原点」定位钮（参照 SMARTBNB 的当前位置钮：纯图标+文字，不占搜索行） -->
-      <button v-if="hasOrigin" class="mp-locate" :disabled="loading" title="回到本次选点的出发点" @click="backToOrigin">
+      <!-- 左下角悬浮「当前位置」定位钮：永远实时重取当前实际位置（不是回到历史原点/出发点） -->
+      <button class="mp-locate" :disabled="loading || locating" title="重新定位到当前实际位置" @click="backToCurrent">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
           <circle cx="12" cy="12" r="10.5" />
           <line x1="12" y1="1.5" x2="12" y2="9" />
@@ -45,7 +45,7 @@
           <line x1="19.5" y1="10.5" x2="19.5" y2="13.5" />
           <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
         </svg>
-        <span>当前位置</span>
+        <span>{{ locating ? '定位中…' : '当前位置' }}</span>
       </button>
     </div>
     <div class="mp-hint small muted">拖动地图让十字准星对准位置，点「用这里」确认</div>
@@ -55,7 +55,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import { getCurrentPosition } from '../utils/geo'
 
@@ -67,8 +67,6 @@ import { getCurrentPosition } from '../utils/geo'
 const props = defineProps({
   lat: { type: Number, default: null }, // 初始地图中心（当前选点，便于微调）
   lng: { type: Number, default: null },
-  originLat: { type: Number, default: null }, // 固定「原点」：左下角「当前位置」钮的目标，不随选点漂移
-  originLng: { type: Number, default: null },
   region: { type: String, default: '' } // 已填省市区文本，用于无坐标时推导中心
 })
 const emit = defineEmits(['confirm', 'close'])
@@ -77,6 +75,7 @@ const mapEl = ref(null)
 const query = ref('')
 const searching = ref(false)
 const loading = ref(true)
+const locating = ref(false)
 const error = ref('')
 const centerHint = ref('')
 const suggestions = ref([])
@@ -89,21 +88,32 @@ let suggestTimer = null
 let suggestSeq = 0     // 联想请求序号，防竞态（旧响应不得覆盖新结果）
 
 const CHINA_CENTER = { lat: 35.8617, lng: 104.1954, zoom: 4 }
-// 原点 = 调用方传入的固定原点坐标（集市=进入时的定位/城市；名片编辑=名片原坐标）。有原点才显示定位钮。
-// 与 lat/lng（弹层初始中心=当前选点）分开，避免选点后「回到原点」回到上一次选的点。
-// 未显式传 originLat/Lng 时回落到 lat/lng（兼容名片编辑等只传坐标的调用方）。
-const origin = computed(() => (Number.isFinite(props.originLat) && Number.isFinite(props.originLng))
-  ? { lat: props.originLat, lng: props.originLng }
-  : (Number.isFinite(props.lat) && Number.isFinite(props.lng) ? { lat: props.lat, lng: props.lng } : null))
-const hasOrigin = computed(() => !!origin.value)
 
-function backToOrigin() {
-  if (!map || !origin.value) return
-  map.flyTo([origin.value.lat, origin.value.lng], 15, { duration: 0.5 })
-  touched = false
-  centerHint.value = '已回到原点，可拖动微调后点「用这里」'
+// 「当前位置」钮：永远实时重取当前实际位置（GPS/降级链），不回到历史原点/出发点。
+// 定位成功即视为可信起点（startReady），可直接「用这里」确认；失败保持原状并提示。
+async function backToCurrent() {
+  if (!map || locating.value) return
+  locating.value = true
   error.value = ''
-  closeSuggest()
+  try {
+    const pos = await Promise.race([
+      getCurrentPosition({ forceRefresh: true, timeout: 8000 }),
+      new Promise(resolve => setTimeout(() => resolve(null), 9000))
+    ])
+    if (pos && Number.isFinite(pos.lat) && Number.isFinite(pos.lng)) {
+      map.flyTo([pos.lat, pos.lng], 15, { duration: 0.5 })
+      touched = false
+      startReady = true
+      centerHint.value = '已回到当前实际位置，可拖动微调后点「用这里」'
+      closeSuggest()
+    } else {
+      error.value = '定位失败，请检查定位权限，或直接拖动地图选点'
+    }
+  } catch {
+    error.value = '定位失败，请检查定位权限，或直接拖动地图选点'
+  } finally {
+    locating.value = false
+  }
 }
 
 async function resolveStartCenter() {

@@ -109,7 +109,7 @@
         <button @click="mapPickerOpen = false">×</button>
       </div>
       <div v-if="mapPickerOpen" class="mp-sheet-body">
-        <MapPicker :lat="coords?.lat" :lng="coords?.lng" :region="mapRegion" :origin-lat="originCoords?.lat" :origin-lng="originCoords?.lng" @confirm="onMapPicked" />
+        <MapPicker :lat="coords?.lat" :lng="coords?.lng" :region="mapRegion" @confirm="onMapPicked" />
       </div>
     </BottomSheet>
     <CityPicker v-model:show="cityPickerOpen" :current="city || currentCity" :located-city="currentCity" :cities="meta.cities" :relocating="locating" @select="onCitySelected" @relocate="relocate" />
@@ -154,8 +154,6 @@ const RADIUS_OPTIONS = [
   { value: 50, label: '50 km' }, { value: 100, label: '100 km' }, { value: 500, label: '500 km' }
 ]
 const radiusKm = ref(0)
-const originSource = ref('') // map=地图选点 / current=当前定位 / city=城市中心
-const originCoords = ref(null) // 固定「原点」= 进入时的定位/切换的城市坐标；地图选点只改 coords 不改它，供选点弹层「回到原点」用
 const originPlace = ref('') // 原点的具体位置（逆地理编码：省市区街道），选点后显示真实地名而非「地图选点」
 const distanceMode = computed(() => !!(coords.value || city.value))
 // 原点文案：具体位置地名 > 城市 > 当前定位 > 全国（未定位）
@@ -201,17 +199,15 @@ function openCityPicker() { cityPickerOpen.value = true }
 function onCitySelected(c) {
   const hit = cityOf(c.name) || c // 统一经 cityOf：名称模糊匹配（带「市」后缀也能命中）+ 兜底表 WGS84→GCJ02
   city.value = hit.name || c.name
-  originSource.value = 'city'
   originPlace.value = ''  // 切城市后显示城市名，清掉上一次选点的具体地名
   // 常用城市有精确坐标→按距离排序；其余城市无坐标→服务端按城市名筛选+热度排序
   coords.value = (Number.isFinite(hit.lat) && Number.isFinite(hit.lng)) ? { lat: hit.lat, lng: hit.lng } : null
-  if (coords.value) originCoords.value = { ...coords.value } // 切城市即换原点
-  else { originCoords.value = null; geocodeCityOrigin(city.value) } // 无坐标城市：先清旧原点（防「回到原点」跳回上个城市），再静默正解补上
+  if (!coords.value) geocodeCityOrigin(city.value) // 无坐标城市：静默正解城市中心补上
   if (coords.value && sort.value === 'views') sort.value = 'distance'
   showToast(`已切换到 ${city.value}`, 'success')
   load()
 }
-// 无坐标城市的原点补齐：正解城市中心填入 coords/originCoords，失败保持现状不拖垮主流程（地图侧另有 region 兜底）
+// 无坐标城市的坐标补齐：正解城市中心填入 coords，失败保持现状不拖垮主流程（地图侧另有 region 兜底）
 async function geocodeCityOrigin(name) {
   if (!name) return
   try {
@@ -220,7 +216,6 @@ async function geocodeCityOrigin(name) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
     if (city.value !== name || coords.value) return // 期间切了城市/换了原点：丢弃过期结果
     coords.value = { lat, lng }
-    originCoords.value = { lat, lng }
   } catch { /* 正解失败：地图侧还有 region 兜底，列表走服务端城市名匹配 */ }
 }
 function setSort(s) {
@@ -230,8 +225,9 @@ function setSort(s) {
 }
 function openMapPicker() { mapPickerOpen.value = true }
 // 逆地理编码回填原点地名：选点后原点行显示「濮阳市华龙区」这类真实位置，而不是「地图选点」。
+// adoptCity=true（地图选点确认）时把选点所在城市回填为当前城市（蓝卡/城市弹层跟随）。
 // 失败静默保留城市/定位兜底，不阻塞列表加载（外部依赖失败不拖垮主流程）。
-async function resolveOriginPlace(lat, lng) {
+async function resolveOriginPlace(lat, lng, adoptCity = false) {
   originPlace.value = ''
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
   try {
@@ -241,6 +237,7 @@ async function resolveOriginPlace(lat, lng) {
     const parts = [a.city, a.district].filter(Boolean)
     // 只显示到区（2026-11-29 用户定稿）：街道级信息不展示，避免「像在暴露用户位置」；缺失时回落默认文案链
     originPlace.value = parts.join(' · ').slice(0, 40)
+    if (adoptCity && a.city) currentCity.value = a.city
   } catch { /* 逆编码不可用：回落城市/定位文案 */ }
 }
 function onMapPicked(p) {
@@ -248,10 +245,9 @@ function onMapPicked(p) {
   if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return
   coords.value = { lat: p.lat, lng: p.lng }
   city.value = ''  // 自定义原点不再按城市名过滤
-  originSource.value = 'map'
-  // 选点只改当前筛选坐标 coords，不动固定原点 originCoords（否则弹层「回到原点」会回到上次选的点）
+  // 选点只改当前筛选坐标 coords；确认后逆编码取选点所在城市回填当前城市
   sort.value = 'distance'
-  resolveOriginPlace(p.lat, p.lng)
+  resolveOriginPlace(p.lat, p.lng, true)
   showToast('已按地图选点位置排序', 'success')
   load()
 }
@@ -284,12 +280,10 @@ async function relocate() {
     // 四级降级：微信 JS-SDK → GPS → IP → 城市兜底，永不为空
     const pos = await getCurrentPosition({ city: city.value || undefined, forceRefresh: true, timeout: 10000 })
     coords.value = { lat: pos.lat, lng: pos.lng }
-    originCoords.value = { lat: pos.lat, lng: pos.lng } // 重新定位即换原点
     positionMeta.value = getPositionQualityLabel()
     if (pos.city && pos.source !== 'default') currentCity.value = pos.city
     // 重新定位后以定位城市为原点（用户主动点的，覆盖手动选择）
     if (pos.city) city.value = pos.city
-    originSource.value = 'current'
     resolveOriginPlace(pos.lat, pos.lng)
     sort.value = 'distance'
     showToast(pos.source === 'default' ? '已用城市中心坐标排序，可点「重新定位」再试' : `已定位到 ${displayCity.value}，按附近距离排序`, pos.source === 'default' ? 'error' : 'success')
@@ -313,13 +307,12 @@ function applyQueryFilters() {
   const cityQ = String(route.query.city || '').trim()
   const latQ = Number(route.query.lat)
   const lngQ = Number(route.query.lng)
-  if (Number.isFinite(latQ) && Number.isFinite(lngQ)) { coords.value = { lat: latQ, lng: lngQ }; originCoords.value = { lat: latQ, lng: lngQ }; originSource.value = 'map' }
+  if (Number.isFinite(latQ) && Number.isFinite(lngQ)) { coords.value = { lat: latQ, lng: lngQ } }
   if (cityQ) {
     city.value = cityQ
-    if (!originSource.value) originSource.value = 'city'
     if (!coords.value) {
       const hit = cityOf(cityQ)
-      if (hit) { coords.value = { lat: hit.lat, lng: hit.lng }; originCoords.value = { lat: hit.lat, lng: hit.lng } }
+      if (hit) { coords.value = { lat: hit.lat, lng: hit.lng } }
     }
   }
   const sortQ = String(route.query.sort || '')
@@ -355,10 +348,8 @@ onMounted(async () => {
     try {
       const pos = await getCurrentPosition({})
       coords.value = { lat: pos.lat, lng: pos.lng }
-      originCoords.value = { lat: pos.lat, lng: pos.lng }
       positionMeta.value = getPositionQualityLabel()
       if (pos.city && pos.source !== 'default') currentCity.value = pos.city
-      originSource.value = 'current' // 不选地图点则视为当前定位点
       resolveOriginPlace(pos.lat, pos.lng)
       load() // 定位就绪：按距离重排
     } catch {}
