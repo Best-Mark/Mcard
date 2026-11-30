@@ -36,15 +36,16 @@ const parseJson = (v, fallback) => { try { const x = JSON.parse(v); return x ?? 
 const isColor = v => /^#[0-9a-fA-F]{6}$/.test(String(v || ''))
 
 // 套餐是否有效：与 publicView 的 active 同口径（status='active' 且 expires_at 为空或未过期）。
-// 唯一真相源：套餐只作为两个功能的硬闸门——配色方案、上架集市；其它能力不受限。
+// 唯一真相源：套餐只作为一个功能的硬闸门——上架集市（2026-11-30 配色方案已放开给所有用户）。
 function cardPlanActive(row) {
   if (!row || row.status !== 'active') return false
   if (!row.expires_at) return true
   return new Date(String(row.expires_at).replace(' ', 'T') + 'Z') >= new Date()
 }
-// 需要有效套餐才能修改的字段：配色方案 + 上架集市。
-const PLAN_GATED_FIELDS = ['template', 'theme', 'accent', 'qr_fg', 'qr_bg', 'qr_logo', 'qr_style', 'market_opt_in']
-const PLAN_GATE_MSG = '配色方案与上架集市需要开通套餐，请先开通或续期'
+// 需要有效套餐才能修改的字段：只剩上架集市（2026-11-30 用户定稿：配色方案（模板/主题/码色）直接给所有用户，
+// 不再作为增值项；增值引导只保留集市上架）。
+const PLAN_GATED_FIELDS = ['market_opt_in']
+const PLAN_GATE_MSG = '上架集市需要开通套餐，请先开通或续期'
 
 // 访客来源：优先显式 query.src（分享/集市链接携带，不改二维码本身），再按 referer 兜底推断。
 // 二维码内容恒为 /c/{slug}（微信可扫），扫码进入的 src 由前端在 hash/首次跳转时补，兜底记 direct。
@@ -984,9 +985,9 @@ async function buildCardUpdate(row, body, { planGate } = {}) {
         values.push(safePayLink(kind, r.text))
       }
     }
-    // 套餐闸门：配色方案 + 上架集市需要套餐有效。传同值（编辑页保存全表单带原值）不拦。
+    // 套餐闸门：上架集市需要套餐有效。传同值（编辑页保存全表单带原值）不拦。
     // 上架 market_opt_in 只在「开启」时拦，关闭（下架）永远放行——过期用户应能主动下架。
-    // 配色字段在值真正变化时拦，避免未开通用户正常改资料被误伤。后台代编辑（planGate=false）不受限。
+    // 配色字段已放开（2026-11-30），不在闸门清单。后台代编辑（planGate=false）不受限。
     const planGateHit = planGate !== false && PLAN_GATED_FIELDS.includes(key) && valueChanged && !cardPlanActive(row)
       && !(key === 'market_opt_in' && !v)
     if (planGateHit) throw { status: 403, msg: PLAN_GATE_MSG }

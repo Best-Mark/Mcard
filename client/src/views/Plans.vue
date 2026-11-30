@@ -19,6 +19,16 @@
         <b>🎉 您已开通终身会员</b>
         <p class="small muted" style="margin-top:6px">所有功能长期可用，无需续费。下方订单记录保留可查。</p>
       </div>
+      <!-- 套餐到期提示（2026-11-30 用户定稿口径）：即将到期/已到期都点明图片空间与资料后果，引导续费 -->
+      <div v-else-if="expiryState === 'soon'" class="card card-pad expiry-tip warn">
+        <b>⏳ 您的套餐将在 {{ expiryDays }} 天后到期</b>
+        <p class="small" style="margin-top:6px">到期后图片空间将会释放，资料有可能丢失。剩余时长与新套餐自动叠加，建议尽快续费。</p>
+        <p class="small muted" style="margin-top:4px">到期日：{{ expiryDateText }}</p>
+      </div>
+      <div v-else-if="expiryState === 'expired'" class="card card-pad expiry-tip danger">
+        <b>⚠️ 您的套餐已到期</b>
+        <p class="small" style="margin-top:6px">图片空间将会释放，资料有可能丢失。续费后立即恢复使用，集市需重新上架。</p>
+      </div>
       <div class="plan-grid">
         <div v-for="p in packages" :key="p.id" class="card plan" :class="{ hot: p.sort === 3 || p.duration_days === 0 }">
           <span v-if="p.sort === 3" class="plan-hot">推荐</span>
@@ -66,6 +76,30 @@ const myCard = ref(null)
 const isLifetime = computed(() => {
   const c = myCard.value
   return !!c?.active && !(c.expiresAt || c.expires_at)
+})
+// 到期状态（2026-11-30 到期提示口径）：带 expires_at 的名片，active 且剩 ≤7 天 → 「即将到期」；
+// 已过期（名片被置 expired，expires_at 保留）→ 「已到期」警示。终身/无到期时间不提示。
+const expiryState = computed(() => {
+  const c = myCard.value
+  const raw = String(c?.expiresAt || c?.expires_at || '')
+  if (!raw) return '' // 终身/无到期时间不提示
+  if (c.active) {
+    const t = new Date(raw.replace(' ', 'T') + 'Z').getTime()
+    if (!Number.isFinite(t)) return ''
+    return Math.ceil((t - Date.now()) / 86400000) <= 7 ? 'soon' : ''
+  }
+  return 'expired'
+})
+const expiryDays = computed(() => {
+  const c = myCard.value
+  if (!c) return 0
+  const t = new Date(String(c.expiresAt || c.expires_at).replace(' ', 'T') + 'Z').getTime()
+  return Math.max(0, Math.ceil((t - Date.now()) / 86400000))
+})
+const expiryDateText = computed(() => {
+  const c = myCard.value
+  const raw = String(c?.expiresAt || c?.expires_at || '')
+  return raw ? raw.slice(0, 10) : ''
 })
 async function loadCard() {
   try { myCard.value = (await api.get('/api/cards/mine')).data.data } catch { /* 未登录/无名片不影响套餐浏览 */ }
@@ -117,6 +151,11 @@ async function buy(p) {
 <style scoped>
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .lifetime-tip { margin-bottom: 14px; border-color: var(--primary); }
+.expiry-tip { margin-bottom: 14px; }
+.expiry-tip.warn { border-color: #f59e0b; background: #fffbeb; }
+.expiry-tip.warn b { color: #92400e; }
+.expiry-tip.danger { border-color: #fca5a5; background: #fef2f2; }
+.expiry-tip.danger b { color: #b91c1c; }
 .plan { padding: 20px; position: relative; display: flex; flex-direction: column; }
 .plan.hot { border-color: var(--primary); box-shadow: 0 10px 30px rgba(37,99,235,.14); }
 .plan-hot { position: absolute; right: 12px; top: 12px; font-size: 10px; background: var(--primary); color: #fff; padding: 3px 8px; border-radius: 999px; }

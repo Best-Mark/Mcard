@@ -181,7 +181,7 @@
     <BottomSheet :show="galleryGuideOpen" @update:show="galleryGuideOpen = $event">
       <div class="ge-guide">
         <b class="ge-guide-t">开通套餐解锁更多</b>
-        <p class="small muted" style="margin:8px 0 0">免费版公司相册最多 {{ FREE_GALLERY_MAX }} 张，开通套餐后最多 {{ GALLERY_MAX }} 张，还可解锁配色风格、集市上架与素材库扩容。</p>
+        <p class="small muted" style="margin:8px 0 0">免费版公司相册最多 {{ FREE_GALLERY_MAX }} 张，开通套餐后最多 {{ GALLERY_MAX }} 张，还可解锁集市上架与素材库扩容。</p>
         <button type="button" class="btn btn-primary ge-guide-btn" @click="galleryGuideOpen = false; router.push('/me/plans')">去开通 ›</button>
       </div>
     </BottomSheet>
