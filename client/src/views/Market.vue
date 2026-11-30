@@ -109,7 +109,7 @@
         <button @click="mapPickerOpen = false">×</button>
       </div>
       <div v-if="mapPickerOpen" class="mp-sheet-body">
-        <MapPicker :lat="coords?.lat" :lng="coords?.lng" :region="mapRegion" @confirm="onMapPicked" />
+        <MapPicker :lat="coords?.lat" :lng="coords?.lng" :city="city || currentCity" :region="mapRegion" @confirm="onMapPicked" />
       </div>
     </BottomSheet>
     <CityPicker v-model:show="cityPickerOpen" :current="city || currentCity" :located-city="currentCity" :cities="meta.cities" :relocating="locating" @select="onCitySelected" @relocate="relocate" />

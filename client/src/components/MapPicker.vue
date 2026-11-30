@@ -33,17 +33,26 @@
           @keyup.enter="onEnter"
           @focus="onFocus"
         />
-        <!-- POI 联想下拉：点到建议直接把地图飞过去，坐标最终仍以「用这里」的地图中心为准 -->
+        <!-- POI 联想（SMARTBNB CityPicker 同款样式）：城市偏置内搜索、按离当前地图中心距离升序；点建议飞过去，坐标以「用这里」为准 -->
         <div v-if="suggestOpen && suggestions.length" class="mp-suggest">
+          <div class="mp-sg-header">{{ suggestCityLabel }} · 搜索结果</div>
           <button
             v-for="(p, i) in suggestions"
             :key="i"
-            class="mp-suggest-item"
+            class="mp-poi-item"
             @mousedown.prevent="pickSuggestion(p)"
             @touchstart.prevent="pickSuggestion(p)"
           >
-            <span class="mp-sg-name">{{ p.name }}</span>
-            <span class="mp-sg-addr">{{ [p.district, p.address].filter(Boolean).join(' ') }}</span>
+            <span class="mp-poi-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+            </span>
+            <span class="mp-poi-info">
+              <span class="mp-poi-name">{{ p.name }}</span>
+              <span class="mp-poi-sub">{{ [p.type, p.district || p.address].filter(Boolean).join(' · ') }}</span>
+            </span>
+            <span v-if="p.distance != null" class="mp-poi-dist">{{ fmtPoiDist(p.distance) }}</span>
           </button>
         </div>
         <div v-else-if="suggestOpen && searching" class="mp-suggest mp-suggest-loading">搜索中…</div>
@@ -56,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import { getCurrentPosition } from '../utils/geo'
 
@@ -68,6 +77,7 @@ import { getCurrentPosition } from '../utils/geo'
 const props = defineProps({
   lat: { type: Number, default: null }, // 初始地图中心（当前选点，便于微调）
   lng: { type: Number, default: null },
+  city: { type: String, default: '' }, // 当前城市（POI 联想的城市偏置；Market 传城市名，编辑类调用方用 region 兜底）
   region: { type: String, default: '' } // 已填省市区文本，用于无坐标时推导中心
 })
 const emit = defineEmits(['confirm', 'close'])
@@ -184,6 +194,13 @@ function useHere() {
 // ---------- POI 联想 ----------
 function closeSuggest() { suggestOpen.value = false; suggestions.value = [] }
 
+// 城市偏置标签与偏置值：纯城市名（集市传 city）优先，省/市/区/街复合文本（region）不传 city 参数避免干扰
+const suggestCityLabel = computed(() => {
+  const raw = props.city || String(props.region || '').split(/[/、·]/)[0] || ''
+  return raw.replace(/市$/, '') || '周边'
+})
+const suggestCityHint = computed(() => (/[/、·]/.test(props.region) ? '' : (props.city || props.region || '')))
+
 function onFocus() {
   if (suggestions.value.length) suggestOpen.value = true
 }
@@ -198,9 +215,17 @@ function onInput() {
     searching.value = true
     suggestOpen.value = true
     try {
-      // POI 联想带地区偏置：region 是纯城市名（集市传入）时限定城市搜索；省/市/区/街 复合文本不传，避免干扰
-      const cityHint = /[/、·]/.test(props.region) ? '' : (props.region || '')
-      const { data } = await api.get('/api/geo/poi/search', { params: { keyword: q, city: cityHint }, timeout: 5000 })
+      // 联想限定城市 + 按离当前地图中心距离升序（服务端 location+sortrule=distance，distance 为高德算的米数）
+      const c = map?.getCenter()
+      const near = (c && Number.isFinite(c.lat)) ? { lat: c.lat, lng: c.lng } : null
+      const { data } = await api.get('/api/geo/poi/search', {
+        params: {
+          keyword: q,
+          city: suggestCityHint.value,
+          ...(near ? { lat: near.lat, lng: near.lng } : {})
+        },
+        timeout: 5000
+      })
       if (seq !== suggestSeq) return // 过期响应丢弃
       suggestions.value = data?.data?.list || []
       if (!suggestions.value.length) error.value = '未找到相关地点，可直接拖动地图选点'
@@ -212,6 +237,11 @@ function onInput() {
       if (seq === suggestSeq) searching.value = false
     }
   }, 350) // 350ms 防抖，参照 smart-bnb
+}
+
+function fmtPoiDist(m) {
+  if (m == null) return ''
+  return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`
 }
 
 function onEnter() {
@@ -251,11 +281,17 @@ onBeforeUnmount(() => {
 .mp-search-row { display: flex; gap: 8px; margin-top: 8px; }
 .mp-input-wrap { position: relative; flex: 1; min-width: 0; }
 .mp-search { width: 100%; }
-.mp-suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 30; max-height: 240px; overflow-y: auto; background: var(--bg-card, #fff); border: 1px solid var(--line, #f3f5f9); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
-.mp-suggest-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line, #eef2f7); }
-.mp-suggest-item:last-child { border-bottom: 0; }
-.mp-sg-name { font-size: 13px; font-weight: 600; color: var(--text, #0f172a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.mp-sg-addr { font-size: 11px; color: var(--muted, #6b7688); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* POI 建议面板（向上弹出）+ 列表项，样式对齐 SMARTBNB CityPicker：分区灰头 + 图标 + 名称/副题 + 右侧距离 */
+.mp-suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 30; max-height: 260px; overflow-y: auto; background: var(--bg-card, #fff); border: 1px solid var(--line, #f3f5f9); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
+.mp-sg-header { font-size: 11px; color: #9ca3af; font-weight: 500; letter-spacing: .5px; padding: 10px 12px 6px; border-bottom: 1px solid #f0f0f0; }
+.mp-poi-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; text-align: left; border-bottom: 1px solid #f5f5f5; }
+.mp-poi-item:last-child { border-bottom: 0; }
+.mp-poi-item:active { background: #f9fafb; }
+.mp-poi-ico { width: 32px; height: 32px; border-radius: 8px; background: #f3f4f6; color: #6b7280; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mp-poi-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-poi-name { font-size: 14px; font-weight: 500; color: #1f2937; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mp-poi-sub { font-size: 12px; color: #9ca3af; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mp-poi-dist { font-size: 12px; color: #6b7280; flex-shrink: 0; }
 .mp-suggest-loading { padding: 10px 12px; font-size: 12px; color: var(--muted, #6b7688); }
 .mp-map-wrap { position: relative; }
 .mp-map { height: 320px; border-radius: 10px; border: 1px solid var(--line, #e8edf4); background: #eef2f7; }

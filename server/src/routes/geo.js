@@ -49,7 +49,8 @@ router.get('/poi/search', wrap(async (req, res) => {
   const keyword = String(req.query.keyword || '').trim()
   if (!keyword) return ok(res, { list: [] })
   try {
-    const list = await geo.searchPoi(keyword, req.query.city)
+    const near = { lat: Number(req.query.lat), lng: Number(req.query.lng) }
+    const list = await geo.searchPoi(keyword, req.query.city, Number.isFinite(near.lat) && Number.isFinite(near.lng) ? near : null)
     ok(res, { list })
   } catch (e) {
     fail(res, 503, e.message || 'POI 搜索失败')
