@@ -104,6 +104,37 @@ router.put('/cards/:id/status', adminRequired, wrap((req, res) => {
   ok(res, { updated: true })
 }))
 
+// 后台代编辑用户名片（2026-11-30）：字段处理与 PUT /mine 共用同一套白名单/校验/收款码识别
+// （cards.buildCardUpdate 唯一真相源），仅套餐闸门放行——管理员代客调整不受用户套餐限制。
+// 变更同样走日汇总记账，收藏/交换者按配置间隔收到「名片有更新」，不会因为管理员编辑就更频繁。
+const cardsRoutes = require('./cards')
+router.put('/cards/:id', adminRequired, wrap(async (req, res) => {
+  const row = db.prepare('SELECT * FROM cards WHERE id = ?').get(req.params.id)
+  if (!row) return fail(res, 404, '名片不存在')
+  let built
+  try { built = await cardsRoutes.buildCardUpdate(row, req.body, { planGate: false }) }
+  catch (e) { if (e && e.status) return fail(res, e.status, e.msg); throw e }
+  const { sets, values, changedLabels } = built
+  if (!sets.length) return fail(res, 400, '没有需要更新的字段')
+  sets.push("updated_at = datetime('now')")
+  db.prepare(`UPDATE cards SET ${sets.join(', ')} WHERE id = ?`).run(...values, row.id)
+  const updated = db.prepare('SELECT * FROM cards WHERE id = ?').get(row.id)
+  if (changedLabels.length) {
+    try { require('../services/notify').recordCardUpdate(updated, changedLabels) } catch (e) { console.error('[Notify] 代编辑记账失败', e.message) }
+  }
+  ok(res, { updated: true, changed: changedLabels })
+}))
+
+// 后台代编辑：资料夹整份替换（清洗/事务与 PUT /mine/materials 共用 replaceCardMaterials）
+router.put('/cards/:id/materials', adminRequired, wrap((req, res) => {
+  const row = db.prepare('SELECT id FROM cards WHERE id = ?').get(req.params.id)
+  if (!row) return fail(res, 404, '名片不存在')
+  let list
+  try { list = cardsRoutes.replaceCardMaterials(row.id, req.body?.items) }
+  catch (e) { if (e && e.status) return fail(res, e.status, e.msg); throw e }
+  ok(res, { list })
+}))
+
 // ---------- 订单 ----------
 router.get('/orders', adminRequired, wrap((req, res) => {
   const status = String(req.query.status || '')

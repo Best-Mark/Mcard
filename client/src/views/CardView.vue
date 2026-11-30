@@ -48,7 +48,7 @@
         v-else
         :card="card" :tags="card.tags || []" :materials="materialsList" :site-name="siteConfig.site_name"
         :qr-url="full ? (qrApi + '/qr.png?size=200&v=' + qrStamp) : ''"
-        :full="full" :interactive="full && !embed" :quick-edit="!!owner && !embed"
+        :full="full" :interactive="full && !embed" :quick-edit="(!!owner || adminEdit) && !embed"
         @qr="qrModal = true" @edit-field="openQuickEdit"
         @copy="copy" @tel="tel" @sms="sms" @mailto="mailto"
         @open-gallery="openGallery" @open-material="openMaterial" @map="openMapSheet"
@@ -74,8 +74,8 @@
       </CardSheet>
       <!-- 次级操作收进悬浮「⋯」：导航/收藏/交换名片，不铺在正文。
            owner 工作台是自己的名片：收藏会被后端拦、交换对自己无意义、导航地址区已有按钮，故不显示。 -->
-      <button v-if="full && !owner" class="cv-fab" :class="{ on: moreOpen }" @click="moreOpen = !moreOpen" aria-label="更多操作">⋯</button>
-      <div v-if="full && !owner && moreOpen" class="cv-fab-mask" @click="moreOpen = false">
+      <button v-if="full && !canEdit" class="cv-fab" :class="{ on: moreOpen }" @click="moreOpen = !moreOpen" aria-label="更多操作">⋯</button>
+      <div v-if="full && !canEdit && moreOpen" class="cv-fab-mask" @click="moreOpen = false">
         <div class="cv-fab-menu" @click.stop>
           <button v-if="hasPayQr" @click="moreOpen = false; goPay()"><i class="mi">¥</i>向 TA 付款</button>
           <button v-if="fullAddress && maps.length" @click="moreOpen = false; openMapSheet()"><i class="mi">➤</i>导航</button>
@@ -86,7 +86,7 @@
       <!-- 宣传页挂钩（2026-11-27 一对多定稿）：关联开关在宣传页侧（card_linked），
            已发布且已关联的宣传页全部出现在名片公开页（多条并列），访客点开即看图文介绍；
            宣传页尾页也有名片码跳回来——双向转化 -->
-      <template v-if="full && !owner && card.promos && card.promos.length">
+      <template v-if="full && !canEdit && card.promos && card.promos.length">
         <button v-for="pr in card.promos" :key="pr.slug" class="cv-promo-entry" @click="router.push('/h5/' + pr.slug)">
           <span class="cv-pe-ico">◈</span>
           <span class="cv-pe-t"><b>{{ pr.title || '企业宣传页' }}</b><small>图文介绍 · 点开看看</small></span>
@@ -101,7 +101,7 @@
              不再跳独立页、不再开底部弹层，与配色/二维码同一操作方式（用户 2026-11-27 定稿「往上抽取」）；
            ↙ 二维码二级退回一级（大码保持），一级 ↙ / 上架行 ↙ 收起回整体名片。
            公开页 dock 不变：打电话 / 复制号码 / 存入通讯录 / 分享 -->
-      <div v-if="full && owner" :class="['cv-dock cv-dock-glass', { 'cv-dock-flip': dockMode !== 'main' }]">
+      <div v-if="full && canEdit" :class="['cv-dock cv-dock-glass', { 'cv-dock-flip': dockMode !== 'main' }]">
         <template v-if="dockMode === 'main'">
           <button class="btn btn-ghost dock-btn" @click="toggleDock('tpl')"><span class="dock-ico">▦</span>配色</button>
           <button class="btn btn-ghost dock-btn" @click="toggleDock('qr')"><span class="dock-ico">▣</span>二维码</button>
@@ -436,7 +436,7 @@ const props = defineProps({
   owner: { type: Boolean, default: false }
 })
 import api from '../api'
-import { showToast, auth, siteConfig } from '../store'
+import { showToast, auth, adminAuth, siteConfig } from '../store'
 import { THEMES, TEMPLATE_PALETTES, themeOf, themeVars } from '../utils/themes'
 import { isWeChat, isIOS, saveImageUrl, prepareExternalOpen, openVcfInline, androidContactIntent, deviceEnv, SAVE_IMAGE_TIPS } from '../utils/save-image'
 import { shareOrCopy, mapLinks } from '../utils/share'
@@ -461,6 +461,13 @@ const embed = props.embed
 const owner = props.owner
 // 是否渲染公开页整页内容：owner 模式与公开页完全一致，只有 embed 才裁成头部
 const full = !embed
+// 后台代编辑（2026-11-30）：管理员（会员侧登录且角色 admin/super_admin）查看他人名片时
+// 享有与持有者一致的编辑 dock（配色/二维码/上架/快捷编辑）；保存走 /api/admin/cards/:id
+// （服务端校验 admin 权限后复用 /mine 同一套字段白名单与校验）——权限在服务端，与 URL 参数无关。
+const adminEdit = computed(() => !owner && full && (!!auth.isAdmin || !!adminAuth.token))
+const canEdit = computed(() => owner || adminEdit.value)
+// 保存端点：管理员代编辑按名片 id 走后台接口，本人编辑走 /mine
+function minePath() { return adminEdit.value && card.value?.id ? `/api/admin/cards/${card.value.id}` : '/api/cards/mine' }
 // slug 必须响应式：名片夹/后台可连续打开 /c/a → /c/b，组件复用时不会重新挂载，
 // 常量写法会让第二张名片仍显示第一张（编辑返回不更新的同类问题）。
 const slug = computed(() => props.embedSlug || route.params.slug)
@@ -512,7 +519,7 @@ async function chooseTpl(t) {
   }
   tplBusy.value = true
   try {
-    await api.put('/api/cards/mine', patch)
+    await api.put(minePath(), patch)
     // 不弹成功 toast：名片本体实时变化 + 缩略高亮即是反馈，弹层反而挡行打断「连着试」（2026-11-26 用户定）
     card.value = { ...card.value, ...patch }
     // ⚠️ 名片本体的模板类名/主题色变量由独立 ref 派生（load() 时赋值，根类名 cv-tpl-{template}、vars 走 currentTheme）：
@@ -559,7 +566,7 @@ async function applyQrColor(c) {
   if (card.value.qr_fg === c.fg && card.value.qr_bg === c.bg) return
   qrBusy.value = true
   try {
-    await api.put('/api/cards/mine', { qr_fg: c.fg, qr_bg: c.bg })
+    await api.put(minePath(), { qr_fg: c.fg, qr_bg: c.bg })
     card.value = { ...card.value, qr_fg: c.fg, qr_bg: c.bg }
     qrStamp.value = Date.now()
   } catch (e) { showToast(e.message, 'error') } finally { qrBusy.value = false }
@@ -572,7 +579,7 @@ async function applyQrStyle(patch) {
   const qr_style = { ...cur, ...patch }
   qrBusy.value = true
   try {
-    await api.put('/api/cards/mine', { qr_style })
+    await api.put(minePath(), { qr_style })
     // 同模板切换：选中高亮 + 二维码实时刷新即反馈（上方名片小码跟着变），不弹成功 toast
     card.value = { ...card.value, qr_style }
     qrStamp.value = Date.now()
@@ -608,7 +615,7 @@ async function saveMarket(patch, tip) {
   }
   marketBusy.value = true
   try {
-    await api.put('/api/cards/mine', patch)
+    await api.put(minePath(), patch)
     card.value = { ...card.value, ...patch }
     if (tip) showToast(tip, 'success')
   } catch (e) { showToast(e.message, 'error') } finally { marketBusy.value = false }
@@ -737,7 +744,7 @@ async function saveQuickEdit() {
   }
   qeSaving.value = true
   try {
-    await api.put('/api/cards/mine', patch)
+    await api.put(minePath(), patch)
     card.value = { ...card.value, ...patch } // 就地合并 → 名片本体即时刷新；二维码 slug 不变
     qeOpen.value = false
     showToast(`已保存${conf.label}`, 'success')
@@ -764,7 +771,7 @@ async function saveLinksEdit() {
     .slice(0, LINKS_MAX)
   qeLinksSaving.value = true
   try {
-    await api.put('/api/cards/mine', { links })
+    await api.put(minePath(), { links })
     card.value = { ...card.value, links } // 就地合并 → 「更多链接」区块立即刷新
     qeLinksOpen.value = false
     showToast('已保存更多链接', 'success')
@@ -816,7 +823,8 @@ async function saveGalleryEdit() {
     const imgs = qeGalList.value.filter(m => isImageMaterial(m))
     const others = qeGalList.value.filter(m => !isImageMaterial(m) && m.url)
     const items = [...imgs, ...others].map((m, i) => ({ ...m, sort: i }))
-    const { data } = await api.put('/api/cards/mine/materials', { items })
+    const matPath = adminEdit.value && card.value?.id ? `/api/admin/cards/${card.value.id}/materials` : '/api/cards/mine/materials'
+    const { data } = await api.put(matPath, { items })
     materialsList.value = data.data?.list || materialsList.value
     qeGalOpen.value = false
     showToast('公司相册已保存', 'success')

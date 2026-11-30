@@ -177,7 +177,8 @@
                 <td><span class="badge" :class="c.status === 'active' ? 'ok' : 'off'">{{ c.status }}</span></td>
                 <td>{{ c.views }}</td><td>{{ c.expires_at || '终身' }}</td>
                 <td><button class="btn btn-sm btn-ghost" :disabled="busy" @click="setCardStatus(c, 'disabled')">停用</button>
-                    <button class="btn btn-sm btn-ok" :disabled="busy" @click="setCardStatus(c, 'active')">启用</button></td>
+                    <button class="btn btn-sm btn-ok" :disabled="busy" @click="setCardStatus(c, 'active')">启用</button>
+                    <a class="btn btn-sm btn-ghost" :href="'/c/' + c.slug" target="_blank" rel="noopener" title="打开名片页即可编辑（管理员身份自动显示编辑栏）">编辑</a></td>
               </tr></tbody></table></div>
             <div v-if="!cards.length" class="empty">没有符合条件的名片</div>
           </div>

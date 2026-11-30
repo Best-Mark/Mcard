@@ -69,6 +69,7 @@ function materialView(r) {
 
 function publicView(row, origin) {
   return {
+    id: row.id,
     slug: row.slug,
     url: `${origin}/c/${row.slug}`,
     name: row.name, name_en: row.name_en, title: row.title, company: row.company,
@@ -898,23 +899,25 @@ function validateFieldFormat(key, value) {
   return rule.re.test(s) ? '' : rule.hint
 }
 
-router.put('/mine', authRequired, wrap(async (req, res) => {
-  const row = db.prepare('SELECT * FROM cards WHERE user_id = ?').get(req.user.id)
-  if (!row) return fail(res, 404, '请先创建名片')
+// 资料字段处理（PUT /mine 与后台代编辑 PUT /admin/cards/:id 共用，唯一真相源）：
+// 白名单过滤 + 分类型校验/归一 + 收款码识别派生列 + 变更摘要。
+// planGate=false（后台代编辑）跳过套餐闸门——管理员代客调整配色/模板/上架不受用户套餐限制。
+// 校验失败抛 { status, msg }，调用方 catch 转 fail 响应。
+async function buildCardUpdate(row, body, { planGate } = {}) {
   const sets = []
   const values = []
   const changedLabels = []
   for (const key of EDITABLE) {
-    if (!(key in (req.body || {}))) continue
-    let v = req.body[key]
+    if (!(key in (body || {}))) continue
+    let v = body[key]
     if (key === 'tags') {
       const arr = typeof v === 'string' ? parseJson(v, []) : v
-      if (!Array.isArray(arr)) return fail(res, 400, '标签格式不正确')
+      if (!Array.isArray(arr)) throw { status: 400, msg: '标签格式不正确' }
       // 标签：去空、单个 ≤30 字、最多 8 个（与前端「最多 8 个」同口径）
       v = JSON.stringify(arr.map(x => String(x ?? '').trim().slice(0, 30)).filter(Boolean).slice(0, 8))
     } else if (key === 'links') {
       const arr = typeof v === 'string' ? parseJson(v, []) : v
-      if (!Array.isArray(arr)) return fail(res, 400, '更多链接格式不正确')
+      if (!Array.isArray(arr)) throw { status: 400, msg: '更多链接格式不正确' }
       const links = []
       for (const x of arr.slice(0, 20)) {
         if (typeof x === 'string') { const s = x.slice(0, 30); if (s) links.push(s); continue }
@@ -922,24 +925,24 @@ router.put('/mine', authRequired, wrap(async (req, res) => {
         let url = String(x?.url ?? '').trim().slice(0, 500)
         if (!label && !url) continue // 空行不落库（与前端过滤同口径）
         if (url && !/^https?:\/\//i.test(url)) url = `https://${url}` // 与 website 同口径自动补协议
-        if (url && !URL_RE.test(url)) return fail(res, 400, '更多链接的网址需填完整的 http(s) 网址')
+        if (url && !URL_RE.test(url)) throw { status: 400, msg: '更多链接的网址需填完整的 http(s) 网址' }
         links.push({ label, url })
       }
       v = JSON.stringify(links)
     } else if (['accent', 'qr_fg', 'qr_bg'].includes(key)) {
-      if (!isColor(v)) return fail(res, 400, `${key} 必须是 #RRGGBB 颜色`)
+      if (!isColor(v)) throw { status: 400, msg: `${key} 必须是 #RRGGBB 颜色` }
     } else if (key === 'template') {
-      if (!isTemplate(v)) return fail(res, 400, '无效的展示模板')
+      if (!isTemplate(v)) throw { status: 400, msg: '无效的展示模板' }
       v = String(v)
     } else if (key === 'industry') {
-      if (v && !isIndustry(v)) return fail(res, 400, '无效的行业类目')
+      if (v && !isIndustry(v)) throw { status: 400, msg: '无效的行业类目' }
       v = normalizeIndustry(v)
     } else if (key === 'latitude' || key === 'longitude') {
       if (v === '' || v === null || v === undefined) v = null
       else {
         const num = Number(v)
         const range = key === 'latitude' ? 90 : 180
-        if (!Number.isFinite(num) || Math.abs(num) > range) return fail(res, 400, `${key} 坐标超出有效范围`)
+        if (!Number.isFinite(num) || Math.abs(num) > range) throw { status: 400, msg: `${key} 坐标超出有效范围` }
         v = num
       }
     } else if (key === 'market_opt_in') {
@@ -956,7 +959,7 @@ router.put('/mine', authRequired, wrap(async (req, res) => {
     if (key === 'website' || key === 'shop_url') v = normalizeFieldValue(key, v)
     // 格式提示都是自带字段名的完整句子，直接作为错误文案（此前再拼 FIELD_LABELS 会出现「邮箱邮箱格式不正确」）
     const formatError = validateFieldFormat(key, v)
-    if (formatError) return fail(res, 400, formatError)
+    if (formatError) throw { status: 400, msg: formatError }
     const valueChanged = String(row[key] ?? '') !== String(v ?? '')
     // 收款码图内容核验：解码有成本，只在值真正变化时做（旧值不重复解码、不拖累常规保存）。
     // 判断「图里有没有二维码、是不是收款码、放没放对平台」，理由见 services/payQr.js；
@@ -968,31 +971,39 @@ router.put('/mine', authRequired, wrap(async (req, res) => {
         sets.push(`${linkCol} = ?`); values.push('')
       } else {
         const r = await readPayQr(kind, v)
-        if (!r.ok) return fail(res, 400, r.msg)
+        if (!r.ok) throw { status: 400, msg: r.msg }
         sets.push(`${linkCol} = ?`)
         values.push(safePayLink(kind, r.text))
       }
     }
     // 套餐闸门：配色方案 + 上架集市需要套餐有效。传同值（编辑页保存全表单带原值）不拦。
     // 上架 market_opt_in 只在「开启」时拦，关闭（下架）永远放行——过期用户应能主动下架。
-    // 配色字段在值真正变化时拦，避免未开通用户正常改资料被误伤。
-    const planGateHit = PLAN_GATED_FIELDS.includes(key) && valueChanged && !cardPlanActive(row)
+    // 配色字段在值真正变化时拦，避免未开通用户正常改资料被误伤。后台代编辑（planGate=false）不受限。
+    const planGateHit = planGate !== false && PLAN_GATED_FIELDS.includes(key) && valueChanged && !cardPlanActive(row)
       && !(key === 'market_opt_in' && !v)
-    if (planGateHit) return fail(res, 403, PLAN_GATE_MSG)
+    if (planGateHit) throw { status: 403, msg: PLAN_GATE_MSG }
     if (CARD_WATCH_FIELDS.includes(key) && valueChanged) {
       changedLabels.push(FIELD_LABELS[key] || key)
     }
     sets.push(`${key} = ?`)
     values.push(v)
   }
-  // 注：曾有一段「开启上架时把 draft 自愈为 active」的逻辑，已移除——
-  // 那等于免费用户零付费绕过套餐闸门自我激活。是否开通只由订单激活链路写 status/expires_at。
+  return { sets, values, changedLabels }
+}
+
+router.put('/mine', authRequired, wrap(async (req, res) => {
+  const row = db.prepare('SELECT * FROM cards WHERE user_id = ?').get(req.user.id)
+  if (!row) return fail(res, 404, '请先创建名片')
+  let built
+  try { built = await buildCardUpdate(row, req.body, { planGate: true }) }
+  catch (e) { if (e && e.status) return fail(res, e.status, e.msg); throw e }
+  const { sets, values, changedLabels } = built
   if (!sets.length) return fail(res, 400, '没有需要更新的字段')
   // 铁律：slug / expires_at / views 绝不在更新白名单内 —— 改资料不动二维码
   sets.push("updated_at = datetime('now')")
   db.prepare(`UPDATE cards SET ${sets.join(', ')} WHERE id = ?`).run(...values, row.id)
   const updated = db.prepare('SELECT * FROM cards WHERE id = ?').get(row.id)
-  // 资料变更记账（不再实时推送）：按天合并，0 点后由 updateDigest 定时任务统一发「名片有更新」（失败不影响主流程）
+  // 资料变更记账（不再实时推送）：按天合并，跨天或满配置小时数后由 updateDigest 统一发「名片有更新」（失败不影响主流程）
   if (changedLabels.length) {
     try { notify.recordCardUpdate(updated, changedLabels) } catch (e) { console.error('[Notify] 变更记账失败', e.message) }
   }
@@ -1069,12 +1080,10 @@ router.get('/mine/materials', authRequired, wrap((req, res) => {
   ok(res, { list: rows.map(materialView) })
 }))
 
-// 批量保存资料夹（整份替换，前端一次提交数组；幂等，先删后插在同事务内）
-router.put('/mine/materials', authRequired, wrap((req, res) => {
-  const card = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
-  if (!card) return fail(res, 404, '请先创建名片')
-  const items = req.body?.items
-  if (!Array.isArray(items)) return fail(res, 400, '资料列表格式不正确')
+// 资料夹整份替换（PUT /mine/materials 与后台代编辑共用，唯一真相源）：
+// 清洗（类型白名单/截断/协议补全）→ 事务先删后插 → 回读。items 非法抛 { status, msg }。
+function replaceCardMaterials(cardId, items) {
+  if (!Array.isArray(items)) throw { status: 400, msg: '资料列表格式不正确' }
   const clean = items.slice(0, 20).map((it, i) => {
     const type = isMaterialType(it.type) ? it.type : 'link'
     let url = String(it.url || '').trim().slice(0, 1000)
@@ -1088,12 +1097,21 @@ router.put('/mine/materials', authRequired, wrap((req, res) => {
     }
   }).filter(it => it.url)
   db.transaction(() => {
-    db.prepare('DELETE FROM card_materials WHERE card_id = ?').run(card.id)
+    db.prepare('DELETE FROM card_materials WHERE card_id = ?').run(cardId)
     const ins = db.prepare('INSERT INTO card_materials (card_id, type, title, url, sort) VALUES (?,?,?,?,?)')
-    for (const it of clean) ins.run(card.id, it.type, it.title, it.url, it.sort)
+    for (const it of clean) ins.run(cardId, it.type, it.title, it.url, it.sort)
   })()
-  const rows = db.prepare('SELECT * FROM card_materials WHERE card_id = ? ORDER BY sort ASC, id ASC').all(card.id)
-  ok(res, { list: rows.map(materialView) })
+  return db.prepare('SELECT * FROM card_materials WHERE card_id = ? ORDER BY sort ASC, id ASC').all(cardId).map(materialView)
+}
+
+// 批量保存资料夹（整份替换，前端一次提交数组；幂等，先删后插在同事务内）
+router.put('/mine/materials', authRequired, wrap((req, res) => {
+  const card = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
+  if (!card) return fail(res, 404, '请先创建名片')
+  let list
+  try { list = replaceCardMaterials(card.id, req.body?.items) }
+  catch (e) { if (e && e.status) return fail(res, e.status, e.msg); throw e }
+  ok(res, { list })
 }))
 
 // 资料点击/打开计数（公开，轻量，失败不影响浏览）
@@ -1133,3 +1151,5 @@ router.get('/mine/contacts', authRequired, wrap((req, res) => {
 
 module.exports = router
 module.exports.publicView = publicView
+module.exports.buildCardUpdate = buildCardUpdate
+module.exports.replaceCardMaterials = replaceCardMaterials

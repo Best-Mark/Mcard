@@ -10,7 +10,11 @@ api.interceptors.request.use(cfg => {
   // 否则会误带 C 端 mcard_token（role=user）→ 403「需要管理权限」。
   const url = cfg.url || ''
   const adminPath = url.startsWith('/api/admin') || url.startsWith('/api/geo/admin/') || /^\/api\/orders\/[^/]+\/mark-paid$/.test(url)
-  const token = adminPath ? localStorage.getItem('mcard_admin_token') : localStorage.getItem('mcard_token')
+  let token = adminPath ? localStorage.getItem('mcard_admin_token') : localStorage.getItem('mcard_token')
+  // 后台接口：管理面板未登录但会员侧是管理员时，会员 token 同样有后台权限
+  // （服务端 adminRequired 就是校验用户角色），回落会员 token——
+  // 否则「后台查看他人名片可编辑」需要后台与会员两侧分别登录才能用
+  if (adminPath && !token) token = localStorage.getItem('mcard_token')
   // 调用方显式指定的 Authorization 优先（如后台裁剪上传带 mcard_admin_token 调 /api/upload），
   // 拦截器只在未指定时兜底，避免 C 端 token 覆盖后台 token
   if (token && !cfg.headers?.Authorization) cfg.headers.Authorization = `Bearer ${token}`
