@@ -126,6 +126,10 @@ if (fs.existsSync(DIST)) app.use(express.static(DIST, { index: false }))
 const esc = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
 
 function sendSpa(req, res) {
+  // 构建产物路径（带 hash）缺失 = 发新构建后老页面引用的旧 chunk 已删除。
+  // 绝不回 index.html：MIME text/html 会让浏览器把「模块加载失败」恶化成点击无响应；
+  // 直接 404，交给前端的自愈逻辑（router.onError / vite:preloadError 强刷一次）。
+  if (/^\/assets\//.test(req.path)) return res.status(404).type('text/plain').send('asset not found')
   const file = path.join(DIST, 'index.html')
   if (!fs.existsSync(file)) return res.status(404).type('html').send('<h1>请先执行 npm run build</h1>')
   let html = fs.readFileSync(file, 'utf8')

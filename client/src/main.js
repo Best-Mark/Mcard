@@ -7,6 +7,18 @@ import { initAppTheme } from './utils/app-theme'
 import './styles/global.css'
 createApp(App).use(router).mount('#app')
 
+// Vite 预加载资源（含动态 import 的 chunk/CSS）拉取失败的自愈：发新构建后，停留已久的
+// 老页面按旧 hash 清单拉资源必 404，整页刷新一次拿最新 index.html 即恢复。
+// 10 秒时间窗防死循环：刷新后仍失败（产物真缺失）就不再重复刷，交控制台输出。
+window.addEventListener('vite:preloadError', () => {
+  try {
+    const K = 'mcard_preload_reload'
+    if (Date.now() - Number(sessionStorage.getItem(K) || 0) < 10000) return
+    sessionStorage.setItem(K, String(Date.now()))
+  } catch { /* 隐私模式等场景忽略，仍刷新一次 */ }
+  window.location.reload()
+})
+
 // 收掉首屏加载层（index.html 里 #boot-loader，参照 MShop 的形态）：首次导航就绪后淡出移除，
 // 8 秒兜底强制撤掉——路由卡在重定向里也不能让用户对着加载动画干等。失败同样交出界面。
 function dismissBootLoader() {

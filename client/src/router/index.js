@@ -174,4 +174,18 @@ router.beforeEach(async (to, _from, next) => {
 // 全局分享兜底：本页 900ms 内没有页面自己配置卡片，就用素材池随机配一张默认卡片。
 // 解决大量未接入分享的页面转发出去是「网址 + 空白封面」裸链接的问题（对齐 MShop）。
 router.afterEach(() => scheduleDefaultShare(api))
+
+// 异步路由 chunk 动态 import 失败兜底（参照 MShop 同款）：最常见于「服务端发了新构建，
+// 停留已久的老页面仍持有旧 hash 清单，点导航拉旧 chunk 时 404、SPA 兜底回 index.html
+// （MIME text/html）→ 模块加载失败、点击无响应」。强刷一次拉最新 index.html 即自愈；
+// 刷新后仍失败说明产物真缺失，不再重复刷新，放行给控制台输出。
+let chunkReloaded = false
+router.onError((error) => {
+  const msg = error && error.message ? error.message : ''
+  const isChunkLoad = /(Loading chunk .* failed|Failed to fetch dynamically imported module|Importing a module script failed)/i.test(msg)
+  if (isChunkLoad && !chunkReloaded) {
+    chunkReloaded = true
+    window.location.reload()
+  }
+})
 export default router
