@@ -9,6 +9,7 @@ const { ok, fail, wrap } = require('../utils/response')
 const { sign, signBind, verifyBind, signShareTicket, verifyShareTicket, cleanShareTickets, authRequired } = require('../utils/auth')
 const promo = require('../services/promo')
 const plan = require('../services/plan')
+const sms = require('../utils/sms')
 
 const router = express.Router()
 cleanShareTickets() // 自愈：清理过期残留的一次性登录凭证
@@ -525,6 +526,46 @@ router.post('/login', wrap((req, res) => {
   if (!user || !user.phone || !bcrypt.compareSync(String(password || ''), user.password_hash)) return fail(res, 400, '手机号或密码不正确')
   if (user.status !== 'active') return fail(res, 403, '账号已被停用')
   ok(res, { token: sign(user), user: publicUser(user) })
+}))
+
+// ---------- 密码管理：短信发送 / 忘记密码重置 / 已登录修改 ----------
+// 短信验证码只服务于「忘记密码」场景（注册/登录仍为手机号+密码方式，口径不变）。
+
+// 发送验证码（scene 预留扩展；当前仅 reset 忘记密码用）
+router.post('/sms/send', wrap(async (req, res) => {
+  const { phone, scene } = req.body || {}
+  if (!/^1\d{10}$/.test(String(phone || ''))) return fail(res, 400, '请输入 11 位手机号')
+  if (scene !== 'reset') return fail(res, 400, '不支持的验证码用途')
+  const user = db.prepare('SELECT id, status FROM users WHERE phone = ?').get(phone)
+  if (!user) return fail(res, 400, '该手机号未注册，无法找回密码')
+  if (user.status !== 'active') return fail(res, 403, '账号已被停用')
+  await sms.sendCode(phone) // 未启用/频控/上游失败的错误文案已在 sms.js 翻译好，直接透传
+  ok(res, { sent: true })
+}))
+
+// 忘记密码：手机号 + 短信验证码 + 新密码（不返回 token，重置完走正常登录）
+router.post('/reset-password', wrap((req, res) => {
+  const { phone, code, password } = req.body || {}
+  if (!/^1\d{10}$/.test(String(phone || ''))) return fail(res, 400, '请输入 11 位手机号')
+  if (!password || String(password).length < 6) return fail(res, 400, '密码至少 6 位')
+  const user = db.prepare('SELECT * FROM users WHERE phone = ?').get(phone)
+  if (!user) return fail(res, 400, '该手机号未注册，无法找回密码')
+  if (!sms.verifyCode(phone, String(code || '').trim())) return fail(res, 400, '短信验证码错误或已过期')
+  if (user.status !== 'active') return fail(res, 403, '账号已被停用')
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(String(password), 10), user.id)
+  ok(res, { reset: true })
+}))
+
+// 已登录修改密码：旧密码校验（从没设过密码的账号允许直接设置，旧密码留空）
+router.put('/password', authRequired, wrap((req, res) => {
+  const { old_password, new_password } = req.body || {}
+  if (!new_password || String(new_password).length < 6) return fail(res, 400, '密码至少 6 位')
+  const user = db.prepare('SELECT id, password_hash FROM users WHERE id = ?').get(req.user.id)
+  const hasOld = !!user.password_hash
+  if (hasOld && !bcrypt.compareSync(String(old_password || ''), user.password_hash)) return fail(res, 400, '旧密码不正确')
+  if (!hasOld && String(old_password || '') !== '') return fail(res, 400, '该账号尚未设置过密码，旧密码请留空')
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(String(new_password), 10), user.id)
+  ok(res, { changed: true })
 }))
 
 function publicUser(u) {

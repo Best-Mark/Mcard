@@ -22,6 +22,24 @@
           <p class="small muted">手机号是登录凭证，暂不支持在此修改。</p>
         </div>
       </div>
+
+      <!-- 登录密码（独立于顶部保存：只改昵称不用碰密码） -->
+      <div class="card card-pad" style="margin-top:14px">
+        <p class="small muted acct-hint">修改后请用新密码重新登录手机号方式；微信一键登录不受影响。</p>
+        <div class="field">
+          <label>旧密码（从未设置过可留空）</label>
+          <input v-model.trim="oldPwd" class="input" type="password" placeholder="输入当前密码" />
+        </div>
+        <div class="field">
+          <label>新密码（至少 6 位）</label>
+          <input v-model.trim="newPwd" class="input" type="password" placeholder="设置新密码" />
+        </div>
+        <div class="field">
+          <label>确认新密码</label>
+          <input v-model.trim="newPwd2" class="input" type="password" placeholder="再次输入新密码" />
+        </div>
+        <button class="btn btn-primary btn-block" :disabled="pwdBusy" @click="changePwd">{{ pwdBusy ? '提交中…' : '修改密码' }}</button>
+      </div>
     </div>
   </div>
 </template>
@@ -36,6 +54,21 @@ const router = useRouter()
 const nickname = ref('')
 const phone = computed(() => auth.user?.phone || '')
 const saving = ref(false)
+
+// 修改密码：与顶部「保存」互相独立，成对防重入
+const oldPwd = ref(''); const newPwd = ref(''); const newPwd2 = ref(''); const pwdBusy = ref(false)
+async function changePwd() {
+  if (pwdBusy.value) return
+  if (newPwd.value.length < 6) return showToast('新密码至少 6 位', 'error')
+  if (newPwd.value !== newPwd2.value) return showToast('两次输入的新密码不一致', 'error')
+  pwdBusy.value = true
+  try {
+    await api.put('/api/auth/password', { old_password: oldPwd.value, new_password: newPwd.value })
+    showToast('密码修改成功', 'success')
+    oldPwd.value = ''; newPwd.value = ''; newPwd2.value = ''
+  } catch (e) { showToast(e.message || '修改失败', 'error') }
+  finally { pwdBusy.value = false }
+}
 
 onMounted(async () => {
   nickname.value = auth.user?.nickname || ''

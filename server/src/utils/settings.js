@@ -155,9 +155,11 @@ const GROUPS = {
     label: '短信平台',
     fields: [
       { key: 'sms_enabled', label: '启用短信（true / false）', type: 'text' },
-      { key: 'sms_provider', label: '服务商（aliyun）', type: 'text' },
-      { key: 'sms_access_key_id', label: 'AccessKey ID', type: 'text' },
-      { key: 'sms_access_key_secret', label: 'AccessKey Secret', type: 'secret' },
+      { key: 'sms_provider', label: '服务商（aliyun / tencent）', type: 'text' },
+      { key: 'sms_access_key_id', label: 'AccessKey ID（腾讯云=SecretId）', type: 'text' },
+      { key: 'sms_access_key_secret', label: 'AccessKey Secret（腾讯云=SecretKey）', type: 'secret' },
+      { key: 'sms_sdk_app_id', label: '腾讯云 SmsSdkAppId（阿里云不用填）', type: 'text' },
+      { key: 'sms_region', label: '腾讯云地域（如 ap-guangzhou，阿里云不用填）', type: 'text' },
       { key: 'sms_sign_name', label: '短信签名', type: 'text' },
       { key: 'sms_template_code', label: '验证码模板 Code', type: 'text' }
     ]
@@ -361,6 +363,8 @@ function smsConfig() {
     provider: fromDb('sms_provider') || 'aliyun',
     accessKeyId: fromDb('sms_access_key_id') || '',
     accessKeySecret: fromDb('sms_access_key_secret') || '',
+    sdkAppId: fromDb('sms_sdk_app_id') || '',
+    region: fromDb('sms_region') || '',
     signName: fromDb('sms_sign_name') || '',
     templateCode: fromDb('sms_template_code') || ''
   }
@@ -574,6 +578,8 @@ function seedDefaults() {
     sms_provider: 'aliyun',
     sms_access_key_id: '',
     sms_access_key_secret: '',
+    sms_sdk_app_id: '',
+    sms_region: '',
     sms_sign_name: '',
     sms_template_code: '',
     miniapp_wx_appid: '',

@@ -38,12 +38,28 @@
           <button :class="{ active: mode === 'login' }" @click="mode = 'login'">登录</button>
           <button :class="{ active: mode === 'register' }" @click="mode = 'register'">注册</button>
         </div>
-        <div class="panel">
+        <!-- 忘记密码：手机号 + 短信验证码 + 新密码；短信未在后台启用时接口会给出明确提示 -->
+        <div v-if="resetOpen" class="panel">
+          <div v-if="errMsg" class="hint warm" style="margin-bottom:14px">{{ errMsg }}</div>
+          <div class="field"><label>手机号</label><input v-model.trim="phone" class="input" inputmode="numeric" maxlength="11" placeholder="注册时的手机号" /></div>
+          <div class="field">
+            <label>短信验证码</label>
+            <div class="code-row">
+              <input v-model.trim="smsCode" class="input" inputmode="numeric" maxlength="6" placeholder="6 位验证码" />
+              <button class="btn btn-ghost code-btn" :disabled="sending || countdown > 0 || busy" @click="sendResetCode">{{ countdown > 0 ? countdown + 's' : (sending ? '发送中…' : '发送验证码') }}</button>
+            </div>
+          </div>
+          <div class="field"><label>新密码（至少 6 位）</label><input v-model.trim="newPassword" class="input" type="password" placeholder="设置新密码" @keyup.enter="submitReset" /></div>
+          <button class="btn btn-primary btn-block primary-submit" :disabled="busy" @click="submitReset">{{ busy ? '提交中…' : '重置密码' }}</button>
+          <button class="switch-link" style="margin-top:12px" @click="backToLogin">返回登录</button>
+        </div>
+        <div v-else class="panel">
           <div v-if="errMsg" class="hint warm" style="margin-bottom:14px">{{ errMsg }}</div>
           <div class="field"><label>手机号</label><input v-model.trim="phone" class="input" inputmode="numeric" maxlength="11" placeholder="11 位手机号" /></div>
           <div class="field"><label>密码</label><input v-model.trim="password" class="input" type="password" placeholder="至少 6 位" @keyup.enter="submit" /></div>
           <div v-if="mode === 'register'" class="field"><label>昵称（选填）</label><input v-model.trim="nickname" class="input" placeholder="账户显示名称（与名片姓名无关）" /></div>
           <button class="btn btn-primary btn-block primary-submit" :disabled="busy" @click="submit">{{ busy ? '请稍候…' : (mode === 'login' ? '登录' : '注册并登录') }}</button>
+          <button v-if="mode === 'login'" class="switch-link" @click="openReset">忘记密码？</button>
           <button v-if="wxEnabled && isWechat" class="switch-link" style="margin-top:12px" @click="showPassword = false">返回微信一键登录</button>
         </div>
 
@@ -105,6 +121,35 @@ const wxBusy = ref(false); const showPassword = ref(false)
 const wxEnabled = computed(() => !!siteConfig.wechat_login_enabled)
 const bindTicket = ref(''); const wxNickname = ref(''); const wxAvatar = ref(''); const errMsg = ref('')
 const isWechat = /MicroMessenger/i.test(navigator.userAgent)
+
+// 忘记密码面板：独立于登录/注册 tab；发送按钮 60s 倒计时成对防重入
+const resetOpen = ref(false); const smsCode = ref(''); const newPassword = ref(''); const sending = ref(false); const countdown = ref(0)
+let cdTimer = null
+function openReset() { resetOpen.value = true; errMsg.value = ''; password.value = '' }
+function backToLogin() { resetOpen.value = false; smsCode.value = ''; newPassword.value = ''; errMsg.value = '' }
+async function sendResetCode() {
+  if (sending.value || countdown.value > 0) return
+  if (!/^1\d{10}$/.test(phone.value)) return showToast('请输入 11 位手机号', 'error')
+  sending.value = true
+  try {
+    await api.post('/api/auth/sms/send', { phone: phone.value, scene: 'reset' })
+    showToast('验证码已发送，请查收短信', 'success')
+    countdown.value = 60
+    cdTimer = setInterval(() => { countdown.value--; if (countdown.value <= 0) { clearInterval(cdTimer); cdTimer = null } }, 1000)
+  } catch (e) { showToast(e.message, 'error') } finally { sending.value = false }
+}
+async function submitReset() {
+  if (busy.value) return
+  if (!/^1\d{10}$/.test(phone.value)) return showToast('请输入 11 位手机号', 'error')
+  if (!/^\d{4,6}$/.test(smsCode.value)) return showToast('请输入短信验证码', 'error')
+  if (newPassword.value.length < 6) return showToast('新密码至少 6 位', 'error')
+  busy.value = true
+  try {
+    await api.post('/api/auth/reset-password', { phone: phone.value, code: smsCode.value, password: newPassword.value })
+    showToast('密码已重置，请用新密码登录', 'success')
+    backToLogin(); mode.value = 'login'; password.value = ''
+  } catch (e) { showToast(e.message, 'error') } finally { busy.value = false }
+}
 
 const qrModal = ref(false); const qrImage = ref(''); const qrBusy = ref(false)
 const qrStatus = ref('pending'); const qrTip = ref('请使用手机微信扫一扫'); const qrCountdown = ref(300)
@@ -172,7 +217,7 @@ async function startWxLogin() {
     location.href = data.data.url
   } catch (e) { showToast(e.message, 'error'); wxBusy.value = false }
 }
-onBeforeUnmount(() => { clearTimeout(wxJumpTimer); stopQrPoll() })
+onBeforeUnmount(() => { clearTimeout(wxJumpTimer); stopQrPoll(); if (cdTimer) clearInterval(cdTimer) })
 
 function stopQrPoll() {
   if (qrPollTimer) { clearInterval(qrPollTimer); qrPollTimer = null }
@@ -303,6 +348,10 @@ function cancelBind() { bindTicket.value = ''; wxNickname.value = ''; wxAvatar.v
 .panel-desc { font-size: 12px; color: var(--muted); margin: 4px 0 16px; }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+/* 验证码输入行：输入框 + 发送按钮同排；按钮不随输入框被拉伸压扁 */
+.code-row { display: flex; gap: 8px; align-items: stretch; }
+.code-row .input { flex: 1; min-width: 0; }
+.code-btn { white-space: nowrap; padding: 0 14px; font-size: 13px; }
 .primary-submit { height: 46px; font-size: 15px; }
 .wx-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; margin-bottom: 16px; font-size: 13px; }
 .wx-avatar { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #07c160; color: #fff; display: grid; place-items: center; font-weight: 700; }
