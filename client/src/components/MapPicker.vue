@@ -167,6 +167,7 @@ async function backToCurrent() {
       startReady = true
       centerHint.value = '已回到当前实际位置，可拖动微调后点「确定」'
       closeSuggest()
+      scheduleCenterLabel() // 逆编码实际位置：头部地名与 POI 偏置城市跟随（人在哪城市，POI 就是哪城市）
     } else {
       error.value = '定位失败，请检查定位权限，或直接拖动地图选点'
     }
@@ -245,6 +246,7 @@ async function resolveCenterLabel() {
     const a = data?.data
     if (!a) return
     const city = String(a.city || '').replace(/市$/, '')
+    if (a.city) activeCity.value = a.city // POI 偏置城市跟随地图所见
     centerLabel.value = [city, a.district].filter(Boolean).join(' · ') || centerLabel.value
   } catch { /* 逆编码不可用：保留当前标题 */ }
 }
@@ -263,12 +265,19 @@ function useHere() {
 // ---------- POI 联想 ----------
 function closeSuggest() { suggestOpen.value = false; suggestions.value = [] }
 
-// 城市偏置标签与偏置值：纯城市名（集市传 city）优先，省/市/区/街复合文本（region）不传 city 参数避免干扰
+// 「当前城市」跟随地图实际所见：初始=父级传入城市；回到实际位置/拖到别的城市后，随中心点逆编码自动切换，
+// POI 联想永远在「地图当前所在城市」里搜（用户口径：人在哪城市，POI 就是哪城市）。
+const activeCity = ref('')
+// 城市偏置标签与偏置值：地图所见城市优先，兜底父级传入；省/市/区/街复合文本（region）不传 city 参数避免干扰
 const suggestCityLabel = computed(() => {
-  const raw = props.city || String(props.region || '').split(/[/、·]/)[0] || ''
-  return raw.replace(/市$/, '') || '周边'
+  const raw = activeCity.value || props.city || String(props.region || '').split(/[/、·]/)[0] || ''
+  return String(raw).replace(/市$/, '') || '周边'
 })
-const suggestCityHint = computed(() => (/[/、·]/.test(props.region) ? '' : (props.city || props.region || '')))
+const suggestCityHint = computed(() => {
+  if (activeCity.value) return activeCity.value
+  if (/[/、·]/.test(props.region)) return '' // 复合文本不做城市偏置
+  return props.city || props.region || ''
+})
 
 function onFocus() {
   if (suggestions.value.length) suggestOpen.value = true
