@@ -42,7 +42,7 @@
         </div>
       </div>
     </div>
-    <CardView v-else-if="!loading" owner :embed-slug="card.slug" />
+    <CardView v-else-if="!loading" :key="planStamp" owner :embed-slug="card.slug" />
   </div>
 </template>
 
@@ -61,6 +61,8 @@ import AppIcon from '../components/AppIcon.vue'
 const router = useRouter()
 
 const card = ref(null)
+// 套餐状态变化计数：变化时作为嵌入 CardView 的 key 触发重建，徽标/引导即时反映新状态
+const planStamp = ref(0)
 const loading = ref(true)
 const busy = ref(false)
 const loadError = ref('')
@@ -93,7 +95,9 @@ onMounted(attachScroll)
 onActivated(() => {
   attachScroll()
   scheduleSiteFavTip(8000)
-  if (lastLoadAt && Date.now() - lastLoadAt > 60 * 1000) load()
+  // 缓存页回前台即静默重拉（不再做 60s 节流）：订阅/续费后「返回个人中心」落回本页，
+  // 套餐状态（未开通/已到期徽标、去订阅引导、集市上架闸门）必须立即生效，不能等用户手动刷新。
+  load()
 })
 onDeactivated(() => { detachScroll(); clearTimeout(siteFavTimer) })
 onBeforeUnmount(() => { detachScroll(); clearTimeout(siteFavTimer) })
@@ -122,6 +126,9 @@ async function load() {
   lastLoadAt = Date.now()
   loading.value = true
   loadError.value = ''
+  // 套餐状态指纹（2026-11-30）：active/expires_at 变化时重建嵌入的 CardView——
+  // 它有自己的数据链（公开接口 + mine 判 owner），只更新外层 card.value 刷不到里面的徽标与引导
+  const prevPlan = card.value ? `${card.value.active}|${card.value.expiresAt || card.value.expires_at}` : ''
   try {
     const { data } = await api.get('/api/cards/mine')
     const c = data?.data
@@ -130,6 +137,7 @@ async function load() {
       return
     }
     card.value = c
+    if (prevPlan && prevPlan !== `${c.active}|${c.expiresAt || c.expires_at}`) planStamp.value++
     // 工作台自己配微信转发卡片：嵌入的 CardView 是异步组件且要再拉一次公开接口，
     // 只靠它配置会在加载慢时被路由 900ms 兜底抢先（转发成「MCard 电子名片」+灰块）。
     setCardShare(api, c, c.url || '')
