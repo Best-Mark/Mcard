@@ -11,7 +11,11 @@
         <span class="mk-locate-ico">⌖</span>
         <div class="mk-locate-text">
           <b>发现更多商业机会 <span v-if="positionMeta.label" class="mk-quality" :class="positionMeta.level">{{ positionMeta.label }}</span></b>
-          <span class="small">{{ locateHint }}</span>
+          <!-- 原点行（原 mk-range-box 的「我+地址」）：点即地图选点，替代原提示文案 -->
+          <button class="mk-origin-btn" :disabled="loading" title="点击在地图上选我的位置" @click="openMapPicker">
+            <span class="mk-range-label">我</span>
+            <b class="mk-origin">⌖ {{ originLabel }}</b>
+          </button>
         </div>
         <div class="mk-locate-right">
           <b class="mk-cur-city">{{ displayCity }}</b>
@@ -33,20 +37,15 @@
           </button>
         </ScrollChips>
       </div>
-      <!-- 搜索范围：原点与范围压成一行。原点本身可点即地图选点（唯一入口），选点弹层内可一键回到原点；范围以原点为圆心。 -->
-      <div class="mk-range-box">
-        <button class="mk-origin-btn" :disabled="loading" title="点击在地图上选我的位置" @click="openMapPicker">
-          <span class="mk-range-label">我</span>
-          <b class="mk-origin">⌖ {{ originLabel }}</b>
-        </button>
-        <span class="mk-range-sep"></span>
-        <span class="mk-range-label">范围</span>
-        <BottomSelect v-model="radiusKm" :options="RADIUS_OPTIONS" title="选择范围" :disabled="!distanceMode" trigger-class="select select-sm" @change="applyFilter" />
-      </div>
+      <!-- 范围并入排序行最右（以原点为圆心；原点=蓝卡内「我+地址」，点它即地图选点） -->
       <div class="mk-sort-row">
         <span>排序：</span>
         <button class="sort-btn" :class="{ on: sort === 'distance' }" :disabled="!distanceMode" @click="setSort('distance')">📍 离我最近</button>
         <button class="sort-btn" :class="{ on: sort === 'views' }" @click="setSort('views')">🔥 热度优先</button>
+        <div class="mk-sort-right">
+          <span class="mk-range-label">范围</span>
+          <BottomSelect v-model="radiusKm" :options="RADIUS_OPTIONS" title="选择范围" :disabled="!distanceMode" trigger-class="select select-sm" @change="applyFilter" />
+        </div>
       </div>
     </div>
 
@@ -173,11 +172,6 @@ const displayCity = computed(() => city.value || currentCity.value || '全国')
 // 传给地图选点弹层的地区：无精确坐标时用所选城市名正解定位，避免弹层回落到「当前定位」。
 // 有坐标（城市中心/地图选点/GPS）时不传——MapPicker 里 region 优先级高于坐标，会把精确定位冲掉。
 const mapRegion = computed(() => (coords.value ? '' : (city.value || '')))
-const locateHint = computed(() => {
-  if (city.value) return `以 ${city.value} 为中心，按距离发现伙伴`
-  if (coords.value) return '正在按到你的实际距离排序'
-  return '点「切换城市」选城市，按距离发现伙伴'
-})
 
 // 原点来自城市中心/IP 定位时只是粗范围，加「约」避免把估算距离当精确定位
 const distApprox = computed(() => positionMeta.value.level !== 'high' || !coords.value)
@@ -400,13 +394,14 @@ onMounted(async () => {
 .chip { flex-shrink: 0; font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line, #e8edf4); background: var(--bg-page, #f4f6fb); color: var(--muted, #6b7688); }
 .chip.on { background: var(--primary, #2563eb); border-color: var(--primary, #2563eb); color: #fff; font-weight: 700; }
 /* 搜索范围：原点(可点=地图选点) + 范围下拉压成一行，尽量不占高度 */
-.mk-range-box { display: flex; align-items: center; gap: 8px; margin-top: 10px; border: 1px solid var(--line, #e8edf4); border-radius: 10px; padding: 6px 10px; background: var(--bg-page, #f7f9fc); font-size: 12px; }
-.mk-origin-btn { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; text-align: left; }
+/* 范围并入排序行最右；原点行「我+地址」放蓝卡第二行（白字适配深底） */
+.mk-origin-btn { display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; background: transparent; border: 0; padding: 0; color: #fff; cursor: pointer; }
 .mk-origin-btn:disabled { opacity: .55; }
-.mk-range-sep { width: 1px; height: 16px; background: var(--line, #e8edf4); flex-shrink: 0; }
 .mk-range-label { color: var(--muted, #6b7688); white-space: nowrap; flex-shrink: 0; }
-.mk-origin { color: var(--primary, #2563eb); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-locate .mk-range-label { color: rgba(255,255,255,.75); font-size: 11px; }
+.mk-origin { color: #fff; font-weight: 700; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-sort-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; flex-wrap: wrap; }
+.mk-sort-right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .sort-btn { font-size: 12px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line, #e8edf4); background: var(--bg-page, #f4f6fb); color: var(--muted, #6b7688); }
 .sort-btn.on { border-color: var(--primary, #2563eb); color: var(--primary, #2563eb); background: #eef2ff; background: color-mix(in srgb, var(--primary, #2563eb) 10%, transparent); font-weight: 700; }
 .sort-btn:disabled { opacity: .45; }
