@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <header class="topbar">
-      <router-link to="/me" class="back" aria-label="返回">‹</router-link>
+      <button class="back" aria-label="返回" @click="goBack">‹</button>
       <span class="title">支付结果</span>
     </header>
     <div class="container" style="max-width:480px;margin-top:26px">
@@ -13,7 +13,7 @@
           <p class="muted small">已到账：{{ order.packageName }} · {{ order.amountCents / 100 }} 元</p>
           <p class="muted small">名片有效期已延长，可立即分享二维码。</p>
           <div class="btn-row" style="justify-content:center;margin-top:18px">
-            <router-link to="/me" class="btn btn-primary">返回个人中心</router-link>
+            <button class="btn btn-primary" @click="goBack">返回个人中心</button>
             <router-link :to="`/c/${slug}`" class="btn btn-ghost">查看名片</router-link>
           </div>
         </template>
@@ -64,7 +64,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QRCode from 'qrcode'
 import api from '../api'
-import { showToast } from '../store'
+import { showToast, refreshAuthMe } from '../store'
 import { payPreference, payMethodOptions } from '../utils/pay-env'
 import { wxPay } from '../utils/wx-sdk'
 
@@ -89,6 +89,11 @@ const isNative = computed(() => payType.value === 'wechat_native' || payText.val
 const isJsapi = computed(() => payType.value === 'wechat_jsapi' || payType.value === 'wechat_miniapp')
 const isRedirect = computed(() => ['wechat_h5', 'alipay_page', 'alipay_wap'].includes(payType.value) || /^https?:\/\//.test(payText.value))
 
+// 返回走历史回退：回到进入支付页前的页面（多为套餐中心/工作台，非缓存页重挂载天然新鲜）；直接深链进本页时回落个人中心
+function goBack() {
+  const back = window.history.state?.back || '/me'
+  router.push(back)
+}
 async function load() {
   if (loadStarted && loading.value) return
   loadStarted = true
@@ -97,6 +102,8 @@ async function load() {
   try {
     const { data } = await api.get(`/api/orders/${route.params.id}`)
     order.value = data.data
+    // 支付成功可能触发「消费满额自动成为推广员」等身份变化，本页立即同步身份（失败静默，下次启动自愈）
+    if (order.value?.status === 'paid') await refreshAuthMe(api)
     const c = await api.get('/api/cards/mine')
     slug.value = c.data.data?.slug || ''
     if (!payType.value && order.value?.paymentMethod) {

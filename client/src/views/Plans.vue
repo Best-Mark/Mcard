@@ -136,6 +136,8 @@ async function buy(p) {
     const body = data.data
     if (body.free || body.pay?.mode === 'free' || body.order?.status === 'paid') {
       showToast(`「${p.name}」已免费订阅`, 'success')
+      // 权益即时生效：同时刷新套餐状态（到期提示条/终身按钮禁用态）与订单列表
+      await loadCard()
       await loadOrders()
       return
     }

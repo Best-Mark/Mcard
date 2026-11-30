@@ -41,6 +41,16 @@ export function setAuth(token, user) {
   if (user && user.ui_theme) syncAppThemeFromServer(user.ui_theme)
 }
 
+// 关键事件后同步权威身份（2026-11-30）：支付激活可能触发「消费满额自动成为推广员」等后台身份变化，
+// 本会话内的 auth.isPromoter 若不同步，推广中心入口/路由守卫一直是旧身份，要整页刷新才对。
+// 支付结果页确认 paid 后调用；失败静默（下次启动 /auth/me 自愈兜底）。
+export async function refreshAuthMe(api) {
+  try {
+    const { data } = await api.get('/api/auth/me')
+    if (data?.data?.id) setAuth(auth.token, data.data)
+  } catch { /* 静默 */ }
+}
+
 // 邀请归因统一出口：登录后回传本地落地的邀请码，成功即清除。失败不阻断登录，下次仍可重试。
 // 传 api 参数避免 store ↔ api 循环依赖（api 顶层 import 了本模块）。
 export async function bindPendingInvite(api) {
