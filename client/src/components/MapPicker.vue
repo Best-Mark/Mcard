@@ -85,7 +85,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import { getCurrentPosition } from '../utils/geo'
 
@@ -128,6 +128,11 @@ const CHINA_CENTER = { lat: 35.8617, lng: 104.1954, zoom: 4 }
 
 // 弹层高度切换：把手拖拽（±24px 阈值）或点按切换
 function toggleSheet() { sheetFull.value = !sheetFull.value }
+// 半屏↔全屏切换后必须重算地图尺寸（Leaflet 不感知容器高度动画），
+// 否则瓦片停在旧尺寸、下方留一片深底，搜索框看起来「沉」在地图外
+watch(sheetFull, () => {
+  setTimeout(() => { map?.invalidateSize() }, 300)
+})
 let grabStartY = 0
 function onGrabDown(e) {
   grabStartY = e.clientY
