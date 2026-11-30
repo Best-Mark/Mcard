@@ -3,8 +3,8 @@
     <header class="topbar">
       <router-link to="/me" class="brand">M<em>Card</em></router-link>
       <div class="spacer"></div>
+      <span class="small muted page-tag">我的名片夹</span>
       <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
-      <span class="small muted">我的名片夹</span>
     </header>
     <div class="container" style="margin-top:18px">
       <div class="card card-pad intro">

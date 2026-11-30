@@ -168,6 +168,8 @@ tr:last-child td { border-bottom: 0; }
 
 /* 会员区底部三栏 + 右抽屉：页面底部留白由 body.member-shell 统一抬高，避免被导航遮住 */
 .member-shell .page, .member-shell .dash-page, .member-shell .market-page { padding-bottom: 140px; }
+/* 顶栏页面标签：统一排在菜单按钮左侧（Contacts/PrintDesign 等页共用） */
+.page-tag { margin-right: 10px; line-height: 34px; }
 .nav-menu-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(var(--primary-rgb, 166,43,43), .1); color: var(--primary); display: grid; place-items: center; position: relative; }
 .nav-menu-btn:active { background: rgba(var(--primary-rgb, 166,43,43), .2); }
 /* 菜单图标：三横 ↔ 三竖（右抽屉打开时），带状态体现。用 background 画三条，跨主题用 currentColor。 */
