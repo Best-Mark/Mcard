@@ -226,9 +226,11 @@ router.get('/public/market', wrap((req, res) => {
   }
   const origin = originOf(req)
   let list = rows.map(r => ({ ...marketView(r, originLat, originLng, origin), _rel: relevance.get(r.id) || 0 }))
-  // 距离范围内筛选：只在设了原点且 radiusKm>0 时生效；无坐标的名片不在范围内
+  // 距离范围内筛选：只在设了原点且 radiusKm>0 时生效。
+  // 只拦「有坐标且超出半径」的名片；没填坐标的名片不参与距离判定（保留、排序垫底）——
+  // 否则切城市+选范围会把没坐标的名片全清空（用户实锤：邯郸+500km 变 0 张）。
   if (radiusKm > 0 && originLat != null) {
-    list = list.filter(x => x.distanceKm != null && x.distanceKm <= radiusKm)
+    list = list.filter(x => x.distanceKm == null || x.distanceKm <= radiusKm)
   }
   // 排序：有搜索词时先按相关度（多词命中/整句命中靠前），同分再按用户选的距离/热度
   list.sort((a, b) => {
