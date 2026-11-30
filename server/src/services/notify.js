@@ -118,7 +118,7 @@ function notifyViewed(card, viewer) {
   return push(card.user_id, NOTIFY_TYPES.NEW_VIEW, title, body, '/me/notifications', card.id)
 }
 
-module.exports = { push, recordCardUpdate, flushCardUpdateDigest, notifyOwner, notifyViewed, notifyExchangeRequest, notifyExchangeDecided }
+module.exports = { push, recordCardUpdate, flushCardUpdateDigest, notifyOwner, notifyViewed, notifyExchangeRequest, notifyExchangeDecided, notifyPromoPublished }
 
 // 交换请求提醒（2026-11-29 交换需确认）：文案直写不进模板表——提示必须按当前功能口径
 // 列出可执行动作（同意互换/仅收下/拒绝），老库模板不会回填新口径，故不走 settings 渲染
@@ -136,4 +136,20 @@ function notifyExchangeDecided(row, status) {
   const label = status === 'accepted' ? '对方同意了你的交换请求，名片已互通'
     : '对方婉拒了互换，但收下了你的名片'
   return push(to.user_id, NOTIFY_TYPES.NEW_EXCHANGE, '交换名片有新进展', label, '/me/contacts', row.to_card_id)
+}
+
+// 首次发布宣传页提醒（2026-11-30）：draft→published 才发（更新发布不提醒，防重复打扰），
+// 收藏/交换过该名片的人收到「快去看看」提示，点击直达宣传页。文案直写不进模板表（同交换口径）。
+function notifyPromoPublished(card, page) {
+  if (!card?.id || !page?.slug) return null
+  const name = card.name || '你关注的名片'
+  const title = String(page.title || '').slice(0, 30)
+  const body = `「${name}」发布了新宣传页${title ? `《${title}》` : ''}，快去看看`
+  let sent = 0
+  for (const w of db.prepare(WATCHERS_SQL).all(card.id, card.id, card.id)) {
+    if (w.user_id === card.user_id) continue
+    push(w.user_id, NOTIFY_TYPES.NEW_PROMO, '有新的宣传页', body, `/h5/${page.slug}`, card.id)
+    sent++
+  }
+  return sent
 }

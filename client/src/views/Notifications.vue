@@ -104,7 +104,7 @@ async function remove(n) {
     if (!n.isRead) unread.value = Math.max(0, unread.value - 1)
   } catch (e) { showToast(e.message || '删除失败', 'error') }
 }
-function iconOf(type) { return ({ card_update: '🔄', new_favorite: '⭐', new_exchange: '🤝', new_view: '👀', plan_expired: '⏰' })[type] || '🔔' }
+function iconOf(type) { return ({ card_update: '🔄', new_favorite: '⭐', new_exchange: '🤝', new_view: '👀', plan_expired: '⏰', promo_published: '📣' })[type] || '🔔' }
 
 // 交换请求就地处理：拉一次待确认列表，按通知的 cardId 匹配出对应请求（同一请求只挂到最新一条通知上）
 const pendingMap = ref({})

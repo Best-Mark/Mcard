@@ -214,8 +214,16 @@ router.post('/:id/publish', authRequired, (req, res) => {
   // 上架 = 草稿发布到线上双版本（2026-11-28 用户定稿）：live_schema ← 当前草稿，公开页从此读线上版；
   // 编辑只落草稿不自动同步，再次「更新上架」才把改动推到线上。首次上架自动关联名片，
   // 再次更新不覆盖用户在宣传页侧做的取消关联。
+  const wasDraft = row.status === 'draft'
   db.prepare("UPDATE h5_pages SET status = 'published', live_schema = schema, card_linked = CASE WHEN status = 'draft' THEN 1 ELSE card_linked END, updated_at = datetime('now') WHERE id = ?").run(row.id)
   const after = db.prepare('SELECT card_linked FROM h5_pages WHERE id = ?').get(row.id)
+  // 首次发布（draft→published）提醒收藏/交换过名片的人「快去看看」（更新发布不提醒；失败不影响主流程）
+  if (wasDraft && after?.card_linked && row.card_id) {
+    try {
+      const card = db.prepare('SELECT id, user_id, slug, name FROM cards WHERE id = ?').get(row.card_id)
+      if (card) require('../services/notify').notifyPromoPublished(card, row)
+    } catch (e) { console.error('[Notify] 宣传页发布提醒失败', e.message) }
+  }
   ok(res, { card_linked: !!after?.card_linked })
 })
 

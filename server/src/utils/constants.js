@@ -27,7 +27,8 @@ const NOTIFY_TYPES = {
   NEW_FAVORITE: 'new_favorite',   // 我的名片被收藏
   NEW_EXCHANGE: 'new_exchange',   // 我的名片被交换
   NEW_VIEW: 'new_view',           // 我的名片被浏览（可按 later 节流，默认不写以免打扰）
-  PLAN_EXPIRED: 'plan_expired'    // 套餐到期：名片重置（停用高级功能、集市下架），planExpiry 任务发出
+  PLAN_EXPIRED: 'plan_expired',   // 套餐到期：名片重置（停用高级功能、集市下架），planExpiry 任务发出
+  NEW_PROMO: 'promo_published'    // 关注的名片发布了新宣传页（首次发布时即时提醒）
 }
 const NOTIFY_TYPE_KEYS = Object.values(NOTIFY_TYPES)
 
