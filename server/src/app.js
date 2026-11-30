@@ -139,14 +139,12 @@ function sendSpa(req, res) {
       const title = `${card.name || '名片'}的名片`
       const desc = String(card.bio || card.company_intro || `${card.name || ''} ${card.title || ''} ${card.company || ''}`).slice(0, 150)
       const origin = originOf(req)
-      // og:image 必须是绝对 URL（相对路径微信抓不到）。
-      // 站点 LOGO 唯一真相源 = site_config.site_logo；分享池唯一真相源 = settings.shareView().share_image。
-      // 最终兜底 = 服务端名片卡片图 /api/cards/public/:slug/share.png（无需登录，webp 头像也能渲染，彻底消灭空图）。
-      const absOf = u => !u ? '' : /^https?:\/\//i.test(u) ? u : u.startsWith('/') ? `${origin}${u}` : ''
-      let shareFirst = ''
-      try { shareFirst = settings.shareView()?.share_image?.[0] || '' } catch { /* 分享池读取失败不拖垮 SEO */ }
-      const image = absOf(card.logo) || absOf(card.avatar) || absOf(settings.get('site_logo', '')) || absOf(shareFirst)
-        || `${origin}/api/cards/public/${m[1]}/share.png`
+      // og:image（微信收藏/未走 JS-SDK 的抓图口径，2026-12-01 用户定稿）：直接用「名片头部那张图」
+      // = 同源头像代理 /avatar.png（LOGO 优先、无 LOGO 落头像，服务端 sharp 统一转 PNG，微信必认）。
+      // 之前 og:image 直出库里的原始 LOGO/头像 URL，上传链路转出的 webp 微信解析不出——收藏没图的根因。
+      // 名片无 LOGO 也无头像时回落 share.png（按身份卡区域重绘，公开无需登录）。
+      const base = `${origin}/api/cards/public/${m[1]}`
+      const image = (card.logo || card.avatar) ? `${base}/avatar.png` : `${base}/share.png`
       const meta = [
         `<title>${esc(title)}</title>`,
         `<meta name="description" content="${esc(desc)}">`,

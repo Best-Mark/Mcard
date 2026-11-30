@@ -147,7 +147,8 @@ export const setWechatShare = setupWechatShare
 /**
  * 名片分享卡片唯一真相源：/c/:slug 公开页与 /me 工作台共用同一口径。
  * 标题「XXX的名片」；描述首选简介（存量 company_intro 回落，空则落分享池）；
- * 缩略图口径（用户定稿 2026-11-26 二次修正）：服务端名片「身份卡区域」图 → 公司 LOGO → 头像 → 项目 LOGO → 分享池。
+ * 缩略图口径（2026-12-01 用户定稿）：真实截图 → 服务端身份卡重绘图 → 「名片头部那张图」
+ * （同源 /avatar.png 代理，LOGO 优先落头像，统一转 PNG）→ 项目 LOGO → 分享池。
  * 服务端 share.png 按名片页顶部身份卡重绘（头像左+姓名/职位/公司/标签+右上本人美化码+主题配色），是用户指定的分享图形态。
  * 绝不用「纯二维码」当缩略图——身份卡里的小码只是名片的一部分，主体是本人形象+资料。
  * 服务端 share.png 是公开接口（无需登录、webp 头像也能内联渲染），任何调用点都能传，
@@ -189,13 +190,13 @@ export function setCardShare(api, card, link, shareImage) {
     // 全空时也不允许把页面 meta description 清空（收藏里没描述的根因）
     desc: String(card?.bio || card?.company_intro || [card?.name, card?.title, card?.company].filter(Boolean).join(' ') || '').slice(0, 120),
     link: target,
-    // 真实截图 → 身份卡重绘图 → 公司 LOGO → 名片头像 → 项目 LOGO → 分享池。
-    // webp 档会被 cardImage 过滤自动落到下一档；全都不合格才由 setupWechatShare 落 share_image。
+    // 真实截图 → 身份卡重绘图 → 名片头部图代理 → 项目 LOGO → 分享池。
+    // 头部图走同源 /avatar.png 代理（logo||avatar，服务端统一转 PNG）：库里的原始头像多为 webp，
+    // 会被 cardImage 滤掉且微信收藏 og 抓图也解析不出（收藏没图根因），代理图两端都稳。
     imgCandidates: [
       realShot,
       absoluteMediaUrl(cardShot),
-      absoluteMediaUrl(card?.logo),
-      absoluteMediaUrl(card?.avatar),
+      card?.slug ? `${window.location.origin}/api/cards/public/${encodeURIComponent(card.slug)}/avatar.png` : '',
       absoluteMediaUrl(siteConfig.site_logo)
     ]
   })
