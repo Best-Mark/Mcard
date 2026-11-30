@@ -914,6 +914,7 @@ async function buildCardUpdate(row, body, { planGate } = {}) {
   const sets = []
   const values = []
   const changedLabels = []
+  const applied = {} // 本次请求实际生效的字段值（上架资料闸门用它和库中现值合并判定）
   for (const key of EDITABLE) {
     if (!(key in (body || {}))) continue
     let v = body[key]
@@ -994,6 +995,19 @@ async function buildCardUpdate(row, body, { planGate } = {}) {
     }
     sets.push(`${key} = ?`)
     values.push(v)
+    applied[key] = v
+  }
+  // 上架资料完备闸门（用户 2026-11-30 定稿）：开启上架时至少要有姓名、手机号、所在地区（省+市），
+  // 否则集市里认不出人也算不出距离。按「本次请求 + 库中现值」合并后的最终资料判定，
+  // 同一请求一起保存的资料字段也计入；只拦「这次开启」，已上架的保存/下架不受影响。后台代编辑不受限。
+  if (planGate !== false && applied.market_opt_in === 1 && !row.market_opt_in) {
+    const pick = (k) => String(applied[k] !== undefined ? applied[k] : (row[k] || '')).trim()
+    const phone = pick('mobile') || pick('phone')
+    const missing = []
+    if (!pick('name')) missing.push('姓名')
+    if (!phone) missing.push('手机号')
+    if (!pick('province') || !pick('city')) missing.push('所在地区（联系方式里选到省/市）')
+    if (missing.length) throw { status: 400, msg: `上架前请先完善：${missing.join('、')}，在名片资料里补齐后再上架` }
   }
   return { sets, values, changedLabels }
 }

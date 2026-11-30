@@ -52,6 +52,12 @@
               <span :class="{ ok: card.latitude != null }">{{ card.latitude != null ? '✓' : '○' }} 有坐标</span>
             </div>
             <div class="region-line small muted">地区：{{ regionText || '未填写（去名片资料里填）' }}</div>
+            <!-- 上架资料完备引导（2026-11-30 用户定稿）：姓名/手机号/所在地区至少齐备才能上架 -->
+            <div v-if="missingFields.length" class="missing-tip small">
+              <b>还差：{{ missingFields.join('、') }}</b>
+              <span>集市里认不出人、也算不出距离，先去名片资料补齐。</span>
+              <router-link to="/me/card" class="missing-link">去补齐 ›</router-link>
+            </div>
             <div class="sheet-actions">
               <router-link to="/market" class="btn btn-sm btn-ghost">去集市看看</router-link>
               <button class="btn btn-ghost" @click="sheetOpen = false">收起</button>
@@ -108,6 +114,16 @@ const regionText = computed(() => {
   const c = card.value
   return c ? [c.province, c.city, c.district].filter(Boolean).join(' · ') : ''
 })
+// 上架资料完备自查（2026-11-30 用户定稿）：姓名、手机号、所在地区（省+市）至少齐备，缺了引导去名片资料补
+const missingFields = computed(() => {
+  const c = card.value
+  if (!c) return []
+  const miss = []
+  if (!String(c.name || '').trim()) miss.push('姓名')
+  if (!String(c.mobile || c.phone || '').trim()) miss.push('手机号')
+  if (!String(c.province || '').trim() || !String(c.city || '').trim()) miss.push('所在地区')
+  return miss
+})
 const previewQr = computed(() => {
   const c = card.value
   if (!c?.slug) return ''
@@ -139,6 +155,11 @@ async function done() {
   // 套餐闸门前端兜底：未开通却要上架时不发请求，避免生硬 403
   if (c.market_opt_in && !planActive.value) {
     showToast('上架集市需要先开通套餐', 'error')
+    return
+  }
+  // 资料完备前端兜底：开启上架必须先有姓名/手机号/所在地区（与服务端闸门同口径）
+  if (c.market_opt_in && missingFields.value.length) {
+    showToast(`还差 ${missingFields.value.join('、')}，先去名片资料补齐再上架`, 'error')
     return
   }
   saving.value = true
@@ -188,6 +209,9 @@ async function done() {
 .market-checks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; }
 .market-checks .ok { color: var(--primary); }
 .region-line { margin-top: 10px; }
+.missing-tip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fef3c7; color: #92400e; line-height: 1.6; }
+.missing-tip b { margin-right: 4px; }
+.missing-link { color: var(--primary); font-weight: 700; margin-left: 4px; white-space: nowrap; }
 .sheet-actions { display: flex; gap: 10px; margin-top: 16px; }
 .sheet-actions .btn { flex: 1; }
 </style>

@@ -101,7 +101,7 @@
             <div class="field">
               <label>所在地区 <span class="muted small">（省 / 市 / 区 / 街道，可选到任意一级；定位用于导航与集市距离）</span></label>
               <div class="locate-row">
-                <button class="region-path region-path-btn small" :disabled="loading" @click="regionOpen = true">{{ regionPath || '点击选择地区' }} ⌄</button>
+                <button class="region-path region-path-btn small" :disabled="loading" @click="openRegion">{{ regionPath || '点击选择地区' }} ⌄</button>
                 <span v-if="positionSource" class="badge small" :class="qualityClass">{{ sourceLabel }}</span>
                 <button class="btn btn-sm btn-ghost" :disabled="geoBusy || loading" @click="autoLocateAddress">{{ geoBusy ? '定位中…' : '◎ 自动定位' }}</button>
                 <button class="btn btn-sm btn-ghost" @click="mapOpen = true">🗺 地图选点</button>
@@ -187,7 +187,7 @@
     </BottomSheet>
     <BottomSheet :show="regionOpen" @update:show="regionOpen = $event">
       <RegionPicker
-        :province="form.province" :city="form.city" :district="form.district" :street="form.street"
+        :province="form.province || defaultRegion.province" :city="form.city || defaultRegion.city" :district="form.district || defaultRegion.district" :street="form.street"
         @confirm="onRegionPicked"
         @close="regionOpen = false"
       />
@@ -332,6 +332,25 @@ async function onGalleryUpload(e) {
 const geoBusy = ref(false)
 const mapOpen = ref(false)
 const regionOpen = ref(false)
+// 首次填地址的默认地区（用户 2026-11-30 定稿）：名片还没选过地区时，打开地区滚轮前静默定位，
+// 把「当前所在地区」的省/市/区作为三联滚轮默认值；位置未授权或定位失败就留空，滚轮回落列表首项。
+const defaultRegion = ref({ province: '', city: '', district: '' })
+let defaultRegionStarted = false
+async function preloadDefaultRegion() {
+  if (form.value.province || defaultRegionStarted) return
+  defaultRegionStarted = true
+  try {
+    const pos = await refreshPosition()
+    const addr = await reverseGeocode(pos.lat, pos.lng)
+    if (addr && addr.province) {
+      defaultRegion.value = { province: addr.province || '', city: addr.city || '', district: addr.district || '' }
+    }
+  } catch { /* 位置未授权/定位失败：不设默认值 */ }
+}
+function openRegion() {
+  regionOpen.value = true
+  preloadDefaultRegion() // 静默不阻塞滚轮展示；解析成功后 props 变化，滚轮自动转到当前地区
+}
 const positionSource = ref('')   // wechat/gps/ip/default/manual，来自四级定位
 const positionQuality = ref('')  // precise/approximate/coarse
 const regionPath = computed(() => [form.value.province, form.value.city, form.value.district, form.value.street].filter(Boolean).join(' / '))

@@ -37,7 +37,7 @@
  * 导致不联动，见 MShop pickup/Apply.vue、Verify.vue 实踩），手指按住时不提交，停稳后重建下级列。
  * 视觉复刻 van-picker：44px 项高、上下渐变遮罩、贯穿横线、无每列独立标题。
  */
-import { ref, nextTick, onBeforeUnmount } from 'vue'
+import { ref, nextTick, onBeforeUnmount, watch } from 'vue'
 import api from '../api'
 
 const props = defineProps({
@@ -239,6 +239,10 @@ function confirm() {
     nextTick(() => { locate(); startPoll() })
   }
 })()
+
+// 异步默认值（首次填地址时父组件后台定位的「当前所在地区」）晚于挂载到达：
+// 用户没动过滚轮就跟过去重定位；动过（dirty）则尊重用户选择不再跳。
+watch(() => [props.province, props.city, props.district], () => { if (ready.value && !dirty) locate() })
 
 onBeforeUnmount(stopPoll)
 </script>
