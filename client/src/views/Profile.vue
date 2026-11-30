@@ -242,12 +242,14 @@ function goQr() {
 /* 头像=换头像、昵称=编辑资料；下方 cell 不再重复这两项（2026-11-25 用户定稿）。
    顶栏居顶由全局 .page > .topbar:first-child 统一处理，这里不再私有覆写 padding。 */
 
-/* ===== 上半部分：丝绸质感头卡（照 MShop 个人中心 .mh 定稿参数，不再自创）=====
+/* ===== 上半部分：丝绸质感头卡（质感参数照 MShop 个人中心 .mh 定稿；底色跟随全站主题色）=====
    参考 MShop miniapp/src/pages/mine/mine.vue .mh：哑光微颗粒(0.8px/.055 + 0.7px/.03)
    + 极细缎纹(1px/4px, .02) + 大尺度光影(.12 高光 / .09 暗角)；
+   底色渐变与投影吃 var(--primary)/--primary-2/--primary-rgb（工作台主题切换即时跟随），
+   原蓝色定稿的两块彩色光晕改为中性白光晕，任何主题下都呈现丝绸光泽；
    光效：::before 柔光只做 opacity 呼吸 26s（无位移），::after 斜光带 26s、亮度 .05、扫完淡出停半程。
    用户此前反馈过「有遮罩在动 / 颜色从左向右扫」，所以亮度与周期严格按定稿压住。 */
-.pf-header { position: relative; margin: 12px 12px 0; padding: 12px 16px 14px; border-radius: 18px; overflow: hidden; color: #fff; background-image: radial-gradient(rgba(255,255,255,.055) .8px, transparent 1.1px), radial-gradient(rgba(255,255,255,.03) .7px, transparent 1px), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px), radial-gradient(160% 120% at 20% 0%, rgba(255,255,255,.12) 0%, transparent 52%), radial-gradient(130% 110% at 85% 95%, rgba(0,0,0,.09) 0%, transparent 55%), radial-gradient(120% 140% at 8% 0%, rgba(126,182,255,.42), rgba(126,182,255,0) 48%), radial-gradient(100% 120% at 94% 8%, rgba(34,211,238,.30), rgba(34,211,238,0) 52%), linear-gradient(122deg, #17357c 0%, #2457c5 38%, #2563eb 62%, #0e9bbd 100%); background-size: .4em .4em, .4em .4em, auto, auto, auto, auto, auto, cover; background-position: 0 0, .2em .2em, 0 0, center, center, center, center, center; background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat; box-shadow: 0 10px 28px rgba(23,53,124,.22); }
+.pf-header { position: relative; margin: 12px 12px 0; padding: 12px 16px 14px; border-radius: 18px; overflow: hidden; color: #fff; background-image: radial-gradient(rgba(255,255,255,.055) .8px, transparent 1.1px), radial-gradient(rgba(255,255,255,.03) .7px, transparent 1px), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px), radial-gradient(160% 120% at 20% 0%, rgba(255,255,255,.12) 0%, transparent 52%), radial-gradient(130% 110% at 85% 95%, rgba(0,0,0,.09) 0%, transparent 55%), radial-gradient(120% 140% at 8% 0%, rgba(255,255,255,.32), rgba(255,255,255,0) 48%), radial-gradient(100% 120% at 94% 8%, rgba(255,255,255,.16), rgba(255,255,255,0) 52%), linear-gradient(122deg, var(--primary-2, #7a1e15) 0%, var(--primary, #a62b2b) 55%, var(--primary, #a62b2b) 100%); background-size: .4em .4em, .4em .4em, auto, auto, auto, auto, auto, cover; background-position: 0 0, .2em .2em, 0 0, center, center, center, center, center; background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat; box-shadow: 0 10px 28px rgba(var(--primary-rgb, 166,43,43), .22); }
 .pf-sheen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
 .pf-sheen::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(140% 110% at 28% 12%, rgba(255,255,255,.10) 0%, rgba(255,255,255,.03) 42%, transparent 68%); animation: pfGlow 26s ease-in-out infinite alternate; }
 .pf-sheen::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.05) 50%, transparent 58%); transform: translateX(-130%); animation: pfSheen 26s ease-in-out infinite; }
@@ -270,7 +272,7 @@ function goQr() {
 .pf-ava:active { transform: scale(.95); }
 .pf-ava img { width: 100%; height: 100%; object-fit: cover; }
 .pf-ava input { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; cursor: pointer; }
-.pf-ava-cam { position: absolute; right: -1px; bottom: -1px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #2563eb; display: grid; place-items: center; }
+.pf-ava-cam { position: absolute; right: -1px; bottom: -1px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--primary, #a62b2b); display: grid; place-items: center; }
 /* 右侧给「二维码 + 设置」两个圆形按钮留位，避免姓名/副标题被压到按钮底下 */
 .pf-ident { flex: 1; min-width: 0; padding-right: 72px; background: transparent; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .pf-ident:active { opacity: .75; }
@@ -295,7 +297,7 @@ function goQr() {
 .gear-sheet .avatar-sheet-cancel { margin-top: 8px; }
 /* 关于弹层：品牌 + 简介 + 版本，不新建页面 */
 .about-sheet { padding: 22px 18px 20px; text-align: center; }
-.about-logo { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #17357c, #2563eb); color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
+.about-logo { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, var(--primary-2, #7a1e15), var(--primary, #a62b2b)); color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -.5px; }
 .about-logo em { font-style: normal; font-weight: 500; }
 .about-name { display: block; font-size: 17px; }
 .about-desc { margin: 8px auto 16px; max-width: 280px; font-size: 12px; line-height: 1.6; color: var(--muted, #64748b); }
@@ -314,7 +316,7 @@ function goQr() {
 .pf-plan-label { font-size: 11px; color: rgba(255,255,255,.68); }
 .pf-plan-date { font-size: 19px; font-weight: 800; color: #f4d78a; letter-spacing: .3px; }
 .pf-plan-sub { font-size: 11px; color: rgba(255,255,255,.72); }
-.pf-plan-btn { font-size: 12px; font-weight: 700; color: #17357c; padding: 7px 14px; border-radius: 999px; background: linear-gradient(90deg, #f9edc0, #e7c877); white-space: nowrap; }
+.pf-plan-btn { font-size: 12px; font-weight: 700; color: var(--primary-2, #7a1e15); padding: 7px 14px; border-radius: 999px; background: linear-gradient(90deg, #f9edc0, #e7c877); white-space: nowrap; }
 
 /* ===== 快捷入口：四项单向横排（2026-11-27 用户定稿） =====
    一行等分、不换行不折行；紧贴头卡下缘（负 margin 压在渐变头卡上，z-index 提到光效之上），
