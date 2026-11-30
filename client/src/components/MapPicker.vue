@@ -40,6 +40,7 @@
         </button>
       </div>
       <div class="mp-body">
+        <!-- 搜索框固定不随列表滚动（用户定稿）：列表在下方独立滚动区 -->
         <div class="mp-search-row">
           <div class="mp-input-wrap">
             <input
@@ -53,6 +54,7 @@
             />
           </div>
         </div>
+        <div class="mp-list">
         <!-- 默认附近 POI（SMARTBNB 同款）：未输入关键词时列出地图中心周边地点（全类目、按距离升序），点选即飞过去 -->
         <div v-if="!query.trim() && nearbyList.length" class="mp-poi-list">
           <div class="mp-sg-header">{{ suggestCityLabel }} · 附近地点</div>
@@ -102,6 +104,7 @@
         <div v-if="centerHint" class="mp-center small">{{ centerHint }}</div>
         <div v-if="error" class="mp-error small">{{ error }}</div>
         <div class="mp-safe"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -451,9 +454,10 @@ onBeforeUnmount(() => {
 .mp-locate { position: absolute; left: 12px; bottom: 16px; z-index: 500; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: transparent; color: #22c55e; cursor: pointer; }
 .mp-locate:disabled { opacity: .5; }
 .mp-locate span { font-size: 10px; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; }
-/* 下半区：搜索 + POI 列表，弹性撑满地图以下空间（可滚动，上拖带动被 contain 拦住） */
-.mp-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 0; }
-.mp-search-row { display: flex; gap: 8px; }
+/* 下半区：搜索框固定 + 列表独立滚动（上拖带动被 contain 拦住） */
+.mp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 0; }
+.mp-search-row { display: flex; gap: 8px; flex-shrink: 0; }
+.mp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .mp-input-wrap { position: relative; flex: 1; min-width: 0; }
 .mp-search { width: 100%; }
 /* POI 列表（SMARTBNB CityPicker 同款）：分区灰头 + 图标 + 名称/副题 + 右侧距离 */
