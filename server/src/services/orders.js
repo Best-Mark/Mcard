@@ -42,6 +42,10 @@ function activateOrder(orderId, payNo = '') {
     promo.grantFirstOrderReward(order)
     promo.grantOrderCommission(order)
 
+    // 消费满额自动授予推广员（2026-11-30 后台开关，阈值 0 = 关闭）：置 paid 后统计已含本单；
+    // 失败只记日志，绝不影响开通主流程（锦上添花口径，同邀请返时长）
+    try { if (promo.grantPromoterBySpend(order.user_id)) console.log(`[Promo] 用户 ${order.user_id} 累计付费达标，已自动授予推广员资格`) } catch (e) { console.error('[Promo] 满额自动授予推广员失败', e.message) }
+
     let card = db.prepare('SELECT * FROM cards WHERE user_id = ?').get(order.user_id)
     if (!card) {
       // 名片姓名留空由用户填，不再拿 users.nickname 当默认值

@@ -237,7 +237,10 @@ const GROUPS = {
       // 邀请返时长（2026-11-28）：被邀请人注册归因成功后，给邀请人延长套餐天数（全平台用户都有，
       // 不止推广员；现金返佣仍只给推广员）。0 = 不发。不受「启用推广分销」开关影响（那是现金佣金开关）。
       { key: 'promo_invite_days', label: '邀请返时长（天，好友注册归因后给邀请人延长套餐，0 = 不发）', type: 'text' },
-      { key: 'promo_invite_base_url', label: '邀请链接前缀（留空=自动用当前站点域名，如 https://card.example.com）', type: 'text' }
+      { key: 'promo_invite_base_url', label: '邀请链接前缀（留空=自动用当前站点域名，如 https://card.example.com）', type: 'text' },
+      // 消费满额自动授予推广员（2026-11-30 后台开关）：累计付费（paid 订单金额合计）达到阈值即自动设为
+      // 推广员并补发邀请码；0 = 关闭。只自动加码不撤销，取消资格仍走「用户管理」手动开关。
+      { key: 'promo_promoter_threshold_cents', label: '消费满额自动成为推广员（累计付费满多少分，0 = 关闭，如 10000 = 满 100 元）', type: 'text' }
     ]
   },
   notify: {
@@ -428,6 +431,8 @@ function promoConfig() {
     rateLv2: rate('promo_rate_lv2', 0),
     rateLv3: rate('promo_rate_lv3', 0),
     withdrawMinCents: num('promo_withdraw_min_cents', 1000),
+    // 消费满额自动授予推广员（分）：0 = 关闭；脏值回落 0（宁可不自动授，也不误授）
+    promoterThresholdCents: num('promo_promoter_threshold_cents', 0),
     // 邀请返时长（天）：钳制 0~3650，脏值回落 7；0 = 不发（独立于现金佣金开关）
     inviteDays: Math.min(3650, num('promo_invite_days', 7)),
     inviteBaseUrl: String(get('promo_invite_base_url', '') || '').trim()
@@ -597,6 +602,7 @@ function seedDefaults() {
     promo_withdraw_min_cents: '1000',
     promo_invite_days: '7',
     promo_invite_base_url: '',
+    promo_promoter_threshold_cents: '0',
     ...NOTIFY_TEMPLATE_DEFAULTS
   }
   const tx = db.transaction(() => {

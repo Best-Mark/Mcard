@@ -202,6 +202,11 @@ const server = app.listen(config.PORT, config.HOST, () => {
   startPayReconcileLoop()
   startPlanExpiryLoop()
   startUpdateDigestLoop()
+  // 消费满额自动授予推广员（2026-11-30 后台开关）：启动幂等回填存量达标用户；阈值 0（关闭）时零开销
+  try {
+    const n = require('./services/promo').backfillPromotersBySpend()
+    if (n > 0) console.log(`[Promo] 消费满额回填：${n} 名达标用户已自动获得推广员资格`)
+  } catch (e) { console.error('[Promo] 满额推广员回填失败（不影响启动）', e.message) }
 })
 // 端口占用等 listen 错误：明确日志，不让进程无声崩溃
 server.on('error', err => console.error('[Listen]', err.message || err))

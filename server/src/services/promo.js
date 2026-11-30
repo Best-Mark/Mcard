@@ -41,6 +41,40 @@ function ensureInviteCode(userId) {
   return db.prepare('SELECT invite_code FROM users WHERE id = ?').get(userId)?.invite_code || ''
 }
 
+// 消费满额自动授予推广员（2026-11-30 后台开关）：阈值 0 = 关闭；已是推广员跳过；
+// 只自动加码不撤销（取消资格仍走后台「用户管理」手动开关）。达标 = 累计 paid 订单金额 ≥ 阈值。
+// 返回 true 表示这次确实授予了（调用方可记日志/通知）。
+function grantPromoterBySpend(userId) {
+  const threshold = settings.promoConfig().promoterThresholdCents
+  if (!(threshold > 0)) return false
+  const u = db.prepare('SELECT id, is_promoter FROM users WHERE id = ?').get(userId)
+  if (!u || u.is_promoter) return false
+  const paid = db.prepare("SELECT COALESCE(SUM(amount_cents),0) AS n FROM orders WHERE user_id = ? AND status = 'paid'").get(userId).n
+  if (paid < threshold) return false
+  const tx = db.transaction(() => {
+    db.prepare("UPDATE users SET is_promoter = 1, updated_at = datetime('now') WHERE id = ?").run(userId)
+    ensureInviteCode(userId)
+  })
+  tx()
+  return true
+}
+
+// 启动自愈回填（与 grantPromoterBySpend 同口径）：开关开启时把存量达标用户一次性补成推广员，
+// 幂等（已是推广员/未达标不动作），每次启动重跑收敛；返回授予人数（日志用）。
+function backfillPromotersBySpend() {
+  const threshold = settings.promoConfig().promoterThresholdCents
+  if (!(threshold > 0)) return 0
+  const rows = db.prepare(`SELECT id FROM users
+    WHERE is_promoter = 0 AND status = 'active'
+      AND (SELECT COALESCE(SUM(amount_cents),0) FROM orders o WHERE o.user_id = users.id AND o.status = 'paid') >= ?`)
+    .all(threshold)
+  let granted = 0
+  for (const u of rows) {
+    try { if (grantPromoterBySpend(u.id)) granted++ } catch (e) { console.error('[Promo] 满额推广员回填单用户失败', u.id, e.message) }
+  }
+  return granted
+}
+
 // 邀请链接：后台配置了前缀就用配置（唯一真相源），否则按当前请求 origin 推导（域名不写死）
 function inviteUrl(inviteCode, req) {
   if (!inviteCode) return ''
@@ -186,4 +220,4 @@ function promoterSummary(userId) {
   }
 }
 
-module.exports = { ensureInviteCode, inviteUrl, bindInvite, grantFirstOrderReward, grantOrderCommission, promoterSummary }
+module.exports = { ensureInviteCode, inviteUrl, bindInvite, grantFirstOrderReward, grantOrderCommission, promoterSummary, grantPromoterBySpend, backfillPromotersBySpend }
