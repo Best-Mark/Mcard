@@ -10,6 +10,7 @@ const { sign, signBind, verifyBind, signShareTicket, verifyShareTicket, cleanSha
 const promo = require('../services/promo')
 const plan = require('../services/plan')
 const sms = require('../utils/sms')
+const { createCaptcha, verifyCaptcha } = require('../utils/captcha')
 
 const router = express.Router()
 cleanShareTickets() // 自愈：清理过期残留的一次性登录凭证
@@ -531,11 +532,31 @@ router.post('/login', wrap((req, res) => {
 // ---------- 密码管理：短信发送 / 忘记密码重置 / 已登录修改 ----------
 // 短信验证码只服务于「忘记密码」场景（注册/登录仍为手机号+密码方式，口径不变）。
 
+// 发短信前的人机验证：本地算式题（弹出式滑块/手填，前端 CaptchaQuiz 组件消费）。
+// 轻量 IP 桶限流：取题接口匿名可调，限 60 秒 30 次，防脚本批量囤题。
+const _capBuckets = new Map()
+setInterval(() => { _capBuckets.clear() }, 10 * 60 * 1000).unref()
+function capIpBucket(req, res, next) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() || 'unknown'
+  const now = Date.now()
+  const b = _capBuckets.get(ip)
+  if (!b || now - b.start > 60000) { _capBuckets.set(ip, { start: now, count: 1 }); return next() }
+  if (b.count >= 30) return fail(res, 429, '请求太频繁，请稍后再试')
+  b.count++
+  next()
+}
+
+router.get('/captcha', capIpBucket, wrap((req, res) => {
+  ok(res, createCaptcha()) // { id, svg, text, options }；answer 绝不下发
+}))
+
 // 发送验证码（scene 预留扩展；当前仅 reset 忘记密码用）
 router.post('/sms/send', wrap(async (req, res) => {
-  const { phone, scene } = req.body || {}
+  const { phone, scene, captcha_id, captcha_code } = req.body || {}
   if (!/^1\d{10}$/.test(String(phone || ''))) return fail(res, 400, '请输入 11 位手机号')
   if (scene !== 'reset') return fail(res, 400, '不支持的验证码用途')
+  // 人机验证必过：一次性校验，错 5 次题作废，通过后题目作废
+  if (!verifyCaptcha(captcha_id, captcha_code)) return fail(res, 400, '安全验证未通过或已过期，请重试')
   const user = db.prepare('SELECT id, status FROM users WHERE phone = ?').get(phone)
   if (!user) return fail(res, 400, '该手机号未注册，无法找回密码')
   if (user.status !== 'active') return fail(res, 403, '账号已被停用')

@@ -76,6 +76,9 @@
 
       <p class="agree">登录即表示你同意按平台规则使用名片服务</p>
       <router-link to="/" class="back-home">返回首页</router-link>
+
+      <!-- 发短信前的人机验证（弹出式本地算式，点「发送验证码」时拉起） -->
+      <CaptchaQuiz ref="captchaQuiz" />
     </div>
 
     <!-- 浏览器微信扫码登录弹层：状态机 + 四角托架 + 过期自动刷新 -->
@@ -114,6 +117,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import { setAuth, showToast, siteConfig, bindPendingInvite } from '../store'
 import AppIcon from '../components/AppIcon.vue'
+import CaptchaQuiz from '../components/CaptchaQuiz.vue'
 
 const route = useRoute(); const router = useRouter()
 const mode = ref('login'); const phone = ref(''); const password = ref(''); const nickname = ref(''); const busy = ref(false)
@@ -124,19 +128,26 @@ const isWechat = /MicroMessenger/i.test(navigator.userAgent)
 
 // 忘记密码面板：独立于登录/注册 tab；发送按钮 60s 倒计时成对防重入
 const resetOpen = ref(false); const smsCode = ref(''); const newPassword = ref(''); const sending = ref(false); const countdown = ref(0)
+const captchaQuiz = ref(null)
 let cdTimer = null
 function openReset() { resetOpen.value = true; errMsg.value = ''; password.value = '' }
 function backToLogin() { resetOpen.value = false; smsCode.value = ''; newPassword.value = ''; errMsg.value = '' }
 async function sendResetCode() {
   if (sending.value || countdown.value > 0) return
   if (!/^1\d{10}$/.test(phone.value)) return showToast('请输入 11 位手机号', 'error')
+  // 人机验证：弹出本地算式弹层，通过后随发码请求一起提交（一次性，服务端必验）
+  const cap = await captchaQuiz.value.ensureVerified()
+  if (!cap) return showToast('请先完成安全验证', 'error')
   sending.value = true
   try {
-    await api.post('/api/auth/sms/send', { phone: phone.value, scene: 'reset' })
+    await api.post('/api/auth/sms/send', { phone: phone.value, scene: 'reset', ...cap })
     showToast('验证码已发送，请查收短信', 'success')
     countdown.value = 60
     cdTimer = setInterval(() => { countdown.value--; if (countdown.value <= 0) { clearInterval(cdTimer); cdTimer = null } }, 1000)
-  } catch (e) { showToast(e.message, 'error') } finally { sending.value = false }
+  } catch (e) { showToast(e.message, 'error') } finally {
+    sending.value = false
+    captchaQuiz.value.refresh() // 验证题一次性：无论成败都换新题，供下次发送使用
+  }
 }
 async function submitReset() {
   if (busy.value) return
