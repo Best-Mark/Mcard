@@ -1,9 +1,37 @@
 <template>
   <div class="market-page">
-    <header class="topbar market-nav">
-      <span class="nav-title">名片集市 · 发现商业机会</span>
-      <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
-    </header>
+    <!-- 吸顶组合块：顶栏 + 筛选区一起钉住。列表上滑（folded）只留搜索框；下滑/回到顶部三行逐次展开 -->
+    <div class="mk-sticky" :class="{ folded: filtersFold }">
+      <header class="topbar market-nav">
+        <span class="nav-title">名片集市 · 发现商业机会</span>
+        <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
+      </header>
+
+      <div class="mk-filters">
+        <div class="mk-search">
+          <input v-model="keyword" class="input" placeholder="搜姓名 / 公司 / 业务关键词，如「设计」「财税」" @keyup.enter="applyFilter" />
+          <button class="btn btn-primary btn-sm" :disabled="loading" @click="applyFilter">搜索</button>
+        </div>
+        <div v-if="meta.industries.length" class="mk-chips mk-fold mk-fold-1">
+          <ScrollChips>
+            <button class="chip" :class="{ on: !industry }" @click="setIndustry('')">全部</button>
+            <button v-for="ind in meta.industries" :key="ind.key" class="chip" :class="{ on: industry === ind.key }" @click="setIndustry(ind.key)">
+              {{ ind.icon }} {{ ind.label }}
+            </button>
+          </ScrollChips>
+        </div>
+        <!-- 范围并入排序行最右（以原点为圆心；原点=蓝卡内「我+地址」，点它即地图选点） -->
+        <div class="mk-sort-row mk-fold mk-fold-2">
+          <span>排序：</span>
+          <button class="sort-btn" :class="{ on: sort === 'distance' }" :disabled="!distanceMode" @click="setSort('distance')">📍 离我最近</button>
+          <button class="sort-btn" :class="{ on: sort === 'views' }" @click="setSort('views')">🔥 热度优先</button>
+          <div class="mk-sort-right">
+            <span class="mk-range-label">范围</span>
+            <BottomSelect v-model="radiusKm" :options="RADIUS_OPTIONS" title="选择范围" :disabled="!distanceMode" trigger-class="select select-sm" @change="applyFilter" />
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="mk-hero">
       <p class="mk-slogan">按距离找到附近、业务对口的商务伙伴</p>
@@ -20,31 +48,6 @@
         <div class="mk-locate-right">
           <b class="mk-cur-city">{{ displayCity }}</b>
           <button class="btn btn-sm" @click="openCityPicker">切换城市</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="mk-filters">
-      <div class="mk-search">
-        <input v-model="keyword" class="input" placeholder="搜姓名 / 公司 / 业务关键词，如「设计」「财税」" @keyup.enter="applyFilter" />
-        <button class="btn btn-primary btn-sm" :disabled="loading" @click="applyFilter">搜索</button>
-      </div>
-      <div v-if="meta.industries.length" class="mk-chips">
-        <ScrollChips>
-          <button class="chip" :class="{ on: !industry }" @click="setIndustry('')">全部</button>
-          <button v-for="ind in meta.industries" :key="ind.key" class="chip" :class="{ on: industry === ind.key }" @click="setIndustry(ind.key)">
-            {{ ind.icon }} {{ ind.label }}
-          </button>
-        </ScrollChips>
-      </div>
-      <!-- 范围并入排序行最右（以原点为圆心；原点=蓝卡内「我+地址」，点它即地图选点） -->
-      <div class="mk-sort-row">
-        <span>排序：</span>
-        <button class="sort-btn" :class="{ on: sort === 'distance' }" :disabled="!distanceMode" @click="setSort('distance')">📍 离我最近</button>
-        <button class="sort-btn" :class="{ on: sort === 'views' }" @click="setSort('views')">🔥 热度优先</button>
-        <div class="mk-sort-right">
-          <span class="mk-range-label">范围</span>
-          <BottomSelect v-model="radiusKm" :options="RADIUS_OPTIONS" title="选择范围" :disabled="!distanceMode" trigger-class="select select-sm" @change="applyFilter" />
         </div>
       </div>
     </div>
@@ -110,7 +113,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onActivated, defineAsyncComponent } from 'vue'
+import { ref, computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '../api'
 import { showToast, toggleDrawer } from '../store'
@@ -266,6 +269,21 @@ async function load() {
 function applyFilter() { load() }
 function setIndustry(key) { industry.value = key; load() }
 
+// 筛选区折叠（用户 2026-11-30 定稿）：吸顶块内列表上滑时收起行业/排序两行只留搜索框，
+// 下滑或回到顶部时三行逐次展开（展开的先后由 CSS transition-delay 交错实现）
+const filtersFold = ref(false)
+let lastScrollY = 0
+function onWinScroll() {
+  const y = window.scrollY
+  const dy = y - lastScrollY
+  if (y <= 120) filtersFold.value = false // 顶部附近始终展开
+  else if (dy > 6) filtersFold.value = true
+  else if (dy < -6) filtersFold.value = false
+  lastScrollY = y
+}
+function bindWinScroll() { window.addEventListener('scroll', onWinScroll, { passive: true }) }
+function unbindWinScroll() { window.removeEventListener('scroll', onWinScroll) }
+
 async function relocate() {
   if (locating.value) return
   locating.value = true
@@ -313,6 +331,7 @@ function applyQueryFilters() {
   return cityQ
 }
 onActivated(() => {
+  bindWinScroll()
   const k = JSON.stringify(route.query || {})
   if (k !== lastQueryKey) {
     // 门户跳转 /market?q=..&city=.. 的筛选在缓存页上也能生效
@@ -323,8 +342,11 @@ onActivated(() => {
     load() // 缓存页超过 1 分钟再静默刷新一次，平时直接秒开
   }
 })
+onDeactivated(() => { unbindWinScroll(); filtersFold.value = false })
+onBeforeUnmount(() => { unbindWinScroll() })
 
 onMounted(async () => {
+  bindWinScroll()
   const cityQ = applyQueryFilters()
   // 性能（2026-11-29）：列表请求最先发出——定位授权/降级链最长可拖 20s+（微信 SDK 8s → GPS 8s → IP 6s），
   // 旧实现「先等元信息和定位再拉列表」是「点开集市半天不出内容」的主因。定位后台预热，
@@ -352,7 +374,17 @@ onMounted(async () => {
 
 <style scoped>
 .market-page { min-height: 100vh; background: var(--bg-page, #f4f6fb); padding-bottom: 40px; }
-.market-nav { position: sticky; top: 0; }
+/* 吸顶组合块：顶栏+筛选区一起钉住（页面上滑时筛选两行折叠只留搜索框） */
+.mk-sticky { position: sticky; top: 0; z-index: 50; }
+.market-nav { position: static; }
+.mk-fold { overflow: hidden; max-height: 64px; transition: max-height .28s ease, opacity .22s ease, margin-top .28s ease; }
+.mk-fold-1 { transition-delay: 0s; }
+.mk-fold-2 { transition-delay: .07s; } /* 展开时行业行→排序行逐次出现 */
+.mk-sticky.folded .mk-fold { max-height: 0; opacity: 0; margin-top: 0; }
+.mk-sticky.folded .mk-fold-1 { transition-delay: .07s; } /* 收起时排序行先收、行业行后收 */
+.mk-sticky.folded .mk-fold-2 { transition-delay: 0s; }
+.mk-filters { background: var(--bg-card, #fff); padding: 14px 16px 12px; border-bottom: 1px solid var(--line, #f3f5f9); }
+.mk-sticky.folded .mk-filters { box-shadow: 0 6px 16px rgba(15,23,42,.08); }
 .nav-title { flex: 1; font-weight: 700; font-size: 15px; }
 .mk-quality { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
 .mk-quality.high { background: #16a34a; color: #fff; }
@@ -368,7 +400,6 @@ onMounted(async () => {
 .mk-locate-right { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .mk-cur-city { font-size: 18px; font-weight: 800; color: #fff; }
 .mk-locate .btn { background: #fff; color: #2563eb; border-color: #fff; font-size: 12px; padding: 4px 12px; }
-.mk-filters { background: var(--bg-card, #fff); padding: 14px 16px 12px; border-bottom: 1px solid var(--line, #e8edf4); }
 .mk-search { display: flex; gap: 8px; }
 .mk-search .input { flex: 1; min-width: 0; }
 .mk-chips { margin-top: 12px; }
