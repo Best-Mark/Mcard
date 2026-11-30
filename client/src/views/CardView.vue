@@ -305,7 +305,7 @@
           <img :src="qrModalSrc" style="width:264px;height:264px;margin:4px auto 10px;display:block" :alt="qrMode === 'vcard' ? '联系人码' : '名片码'" decoding="async" />
           <!-- 2026-11-27 识别率定稿：弹层大码/保存一律用纯黑白标准识别码（plain=1），微信长按 100% 出
                「识别图中二维码」；名片本体码为标准方点 + 用户自选配色，不受影响 -->
-          <p class="small muted center">扫一扫</p>
+          <p class="small muted center">{{ qrMode === 'vcard' ? '一键存入通讯录' : '扫一扫' }}</p>
         </template>
         <!-- 一个入口承载多件事：存联系人的码/打开名片的码/收款码；收款码不提供复制链接（扫码即付），编辑走快捷编辑弹层 -->
         <div class="btn-row" style="justify-content:center;margin-top:14px;flex-wrap:wrap">
