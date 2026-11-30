@@ -431,16 +431,14 @@
       </div>
     </BottomSheet>
 
-    <!-- 地图选点（复用名片编辑同款 MapPicker，懒加载；确认后坐标落 map 块，导航直达坐标点） -->
-    <div v-if="mapOpen" class="map-mask" @click.self="mapOpen = false">
-      <div class="map-modal">
-        <div class="map-modal-head">
-          <b>地图选点</b>
-          <button class="he-mini" @click="mapOpen = false">关闭</button>
-        </div>
-        <MapPicker :lat="Number.isFinite(+block?.lat) ? +block.lat : null" :lng="Number.isFinite(+block?.lng) ? +block.lng : null" @confirm="onMapPicked" />
-      </div>
-    </div>
+    <!-- 地图选点（复用名片编辑同款 MapPicker 自包含弹层，懒加载；确认后坐标落 map 块，导航直达坐标点） -->
+    <MapPicker
+      v-if="mapOpen"
+      :lat="Number.isFinite(+block?.lat) ? +block.lat : null"
+      :lng="Number.isFinite(+block?.lng) ? +block.lng : null"
+      @confirm="onMapPicked"
+      @update:show="mapOpen = $event"
+    />
   </div>
 </template>
 
@@ -1208,7 +1206,4 @@ watch(() => route.params.id, () => { if (route.name === 'h5-editor') location.re
 .he-pal-dots { display: flex; gap: 4px; flex: 0 0 auto; }
 .he-pal-dots i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(38,34,28,.15); }
 /* 地图选点弹层（复用名片编辑形态；遮罩四边定位，老 WebView 不认 inset 简写） */
-.map-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(15,23,42,.55); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
-.map-modal { width: 100%; max-width: 680px; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-.map-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 </style>
