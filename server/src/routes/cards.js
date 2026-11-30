@@ -977,9 +977,9 @@ router.put('/mine', authRequired, wrap(async (req, res) => {
   sets.push("updated_at = datetime('now')")
   db.prepare(`UPDATE cards SET ${sets.join(', ')} WHERE id = ?`).run(...values, row.id)
   const updated = db.prepare('SELECT * FROM cards WHERE id = ?').get(row.id)
-  // 资料变更提醒：通知所有收藏/交换过这张名片的人（失败不影响主流程）
+  // 资料变更记账（不再实时推送）：按天合并，0 点后由 updateDigest 定时任务统一发「名片有更新」（失败不影响主流程）
   if (changedLabels.length) {
-    try { notify.notifyCardUpdated(updated, changedLabels) } catch (e) { console.error('[Notify] 变更提醒失败', e.message) }
+    try { notify.recordCardUpdate(updated, changedLabels) } catch (e) { console.error('[Notify] 变更记账失败', e.message) }
   }
   ok(res, ownerView(updated, originOf(req)))
 }))

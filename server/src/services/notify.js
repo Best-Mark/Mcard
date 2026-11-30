@@ -37,19 +37,59 @@ const WATCHERS_SQL = `
       WHERE e.to_card_id = ? AND e.status = 'accepted'
   ) LIMIT 200`
 
-function notifyCardUpdated(card, changedLabels) {
-  const watchers = db.prepare(WATCHERS_SQL).all(card.id, card.id, card.id)
-  const summary = changedLabels.slice(0, 3).join('、') + (changedLabels.length > 3 ? ' 等' : '')
-  const t = settings.notifyView()
-  const title = render(t.notify_update_title, { cardName: card.name })
-  const body = render(t.notify_update_body, { cardName: card.name || '未命名', summary })
+// 当天日期（本地时区 YYYY-MM-DD）：日汇总的记账粒度
+function localDay(d = new Date()) {
+  const p = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+// 资料变更记账（2026-11-30 用户定稿「不要过于频繁」）：不再每次保存立刻推送，
+// 而是按「名片 + 当天」合并记一行（字段名去重累计）；0 点后由 updateDigest 定时任务
+// 把前一天的记录一次性发给收藏/交换者——一天最多收到一条「名片有更新」。
+const DIGEST_LABEL_CAP = 20
+function recordCardUpdate(card, changedLabels) {
+  if (!card?.id || !changedLabels?.length) return
+  const day = localDay()
+  const row = db.prepare('SELECT labels FROM card_update_digest WHERE card_id = ? AND day = ?').get(card.id, day)
+  const merged = JSON.parse(row?.labels || '[]')
+  for (const l of changedLabels) if (!merged.includes(l) && merged.length < DIGEST_LABEL_CAP) merged.push(l)
+  db.prepare(`INSERT INTO card_update_digest (card_id, day, labels, updated_at)
+    VALUES (?,?,?,datetime('now'))
+    ON CONFLICT(card_id, day) DO UPDATE SET labels = excluded.labels, updated_at = datetime('now')`)
+    .run(card.id, day, JSON.stringify(merged))
+}
+
+// 冲账：把「今天之前」的所有汇总行发出（每名片每关注者一条），发完即删。
+// 只冲历史日、不冲当天——保证「过了 0 点以后才有消息」；宕机/重启后补跑同样命中历史行，不漏发。
+function flushCardUpdateDigest() {
+  const today = localDay()
+  const rows = db.prepare('SELECT card_id, day, labels FROM card_update_digest WHERE day < ? ORDER BY day, card_id').all(today)
   let sent = 0
-  for (const w of watchers) {
-    if (w.user_id === card.user_id) continue
-    push(w.user_id, NOTIFY_TYPES.CARD_UPDATE, title, body, `/c/${card.slug}`, card.id)
-    sent++
+  for (const r of rows) {
+    try {
+      const card = db.prepare('SELECT id, user_id, slug, name FROM cards WHERE id = ?').get(r.card_id)
+      const labels = JSON.parse(r.labels || '[]')
+      // 名片已删除：直接清账，无收件对象
+      if (!card || !labels.length) {
+        db.prepare('DELETE FROM card_update_digest WHERE card_id = ? AND day = ?').run(r.card_id, r.day)
+        continue
+      }
+      const summary = labels.slice(0, 3).join('、') + (labels.length > 3 ? ' 等' : '')
+      const t = settings.notifyView()
+      const title = render(t.notify_update_title, { cardName: card.name })
+      const body = render(t.notify_update_body, { cardName: card.name || '未命名', summary })
+      for (const w of db.prepare(WATCHERS_SQL).all(card.id, card.id, card.id)) {
+        if (w.user_id === card.user_id) continue
+        push(w.user_id, NOTIFY_TYPES.CARD_UPDATE, title, body, `/c/${card.slug}`, card.id)
+        sent++
+      }
+      db.prepare('DELETE FROM card_update_digest WHERE card_id = ? AND day = ?').run(r.card_id, r.day)
+    } catch (e) {
+      // 单张失败不阻断整轮，下一轮再来
+      console.warn(`[UpdateDigest] 名片 #${r.card_id} ${r.day} 汇总发送失败：${e.message}`)
+    }
   }
-  return sent
+  return { batches: rows.length, sent }
 }
 
 // 名片被收藏 / 被交换时提醒名片主人（节流由调用方负责，如 Exchange 本身有 UNIQUE 约束）
@@ -78,7 +118,7 @@ function notifyViewed(card, viewer) {
   return push(card.user_id, NOTIFY_TYPES.NEW_VIEW, title, body, '/me/notifications', card.id)
 }
 
-module.exports = { push, notifyCardUpdated, notifyOwner, notifyViewed, notifyExchangeRequest, notifyExchangeDecided }
+module.exports = { push, recordCardUpdate, flushCardUpdateDigest, notifyOwner, notifyViewed, notifyExchangeRequest, notifyExchangeDecided }
 
 // 交换请求提醒（2026-11-29 交换需确认）：文案直写不进模板表——提示必须按当前功能口径
 // 列出可执行动作（同意互换/仅收下/拒绝），老库模板不会回填新口径，故不走 settings 渲染

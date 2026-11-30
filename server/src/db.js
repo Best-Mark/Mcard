@@ -239,6 +239,16 @@ CREATE TABLE IF NOT EXISTS card_snapshots (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 名片资料变更日汇总（2026-11-30 用户定稿）：一天内改多少次都只记一笔，
+-- 0 点后由定时任务把前一天的记录合并成一条「名片有更新」发给收藏/交换者，不过频打扰
+CREATE TABLE IF NOT EXISTS card_update_digest (
+  card_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  labels TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(card_id, day)
+);
+
 -- H5 宣传页（2026-11-27 新模块）：JSON schema 驱动（pages→blocks），名片附属营销页，
 -- 公开访问 /h5/:slug；套餐权益分层：免费 1 个/≤3 页带尾页水印，付费 10 个/≤12 页可去水印。
 CREATE TABLE IF NOT EXISTS h5_pages (
