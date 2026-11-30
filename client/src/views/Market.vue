@@ -101,6 +101,11 @@
         </router-link>
 
         <div v-if="list.length && list.length < total" class="mk-more small muted">已显示 {{ list.length }} / {{ total }}，可缩小筛选范围查看更多</div>
+
+        <div v-if="list.length" class="mk-end">
+          <svg class="mk-end-wave" viewBox="0 0 160 14" aria-hidden="true"><path d="M2 8 Q14 1 26 8 T50 8 T74 8 T98 8 T122 8 T146 8" fill="none" stroke="#bfdbfe" stroke-width="2.5" stroke-linecap="round" /></svg>
+          <span>已经到底啦</span>
+        </div>
       </template>
     </div>
 
@@ -279,6 +284,10 @@ function onWinScroll() {
   const dy = y - lastScrollY
   lastScrollY = y
   if (y <= 120) { foldP.value = 0; return } // 顶部附近始终展开
+  // 底部守卫（拉到最后一张名片还抖的根因）：折起后页面变矮，浏览器把超出最大滚动值的
+  // scrollY 钳制回弹，产生方向相反的假滚动来回拉扯进度。到底后不再判定方向，进度就地冻结。
+  const doc = document.documentElement
+  if (y >= doc.scrollHeight - window.innerHeight - 2) return
   foldP.value = Math.min(1, Math.max(0, foldP.value + dy / FOLD_SPAN))
 }
 // 分段映射：进度 0→0.5 折/展排序行(first=1)，0.5→1 折/展行业行(first=2)，反向时逐次出现
@@ -420,6 +429,9 @@ onMounted(async () => {
 .mk-list { padding-top: 14px; }
 .mk-state, .mk-empty { text-align: center; padding: 48px 16px; color: var(--muted, #6b7688); }
 .mk-count { margin-bottom: 10px; }
+.mk-end { text-align: center; padding: 30px 0 4px; }
+.mk-end-wave { display: block; width: 160px; height: 14px; margin: 0 auto 10px; }
+.mk-end span { font-size: 12px; color: #94a3b8; letter-spacing: 2px; }
 .mk-empty-ico { font-size: 46px; color: #cbd5e1; }
 .mk-empty b { display: block; color: var(--text, #0f172a); margin: 8px 0; }
 /* 卡片统一 flex 列 + 底部贴齐：同行 bio/tags 行数不同时高度一致，底栏不错位；
