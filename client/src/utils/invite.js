@@ -6,9 +6,10 @@
 import api from '../api'
 
 let inviteCode = null       // null=未取；''=确认无码（未登录/网络异常）
+let inviteDays = 0          // 邀请返时长天数（后台可配），随取码一起下发
 let fetching = null
 
-export function clearInviteCache() { inviteCode = null; fetching = null }
+export function clearInviteCache() { inviteCode = null; inviteDays = 0; fetching = null }
 
 export async function loadMyInviteCode() {
   if (inviteCode !== null) return inviteCode
@@ -19,11 +20,18 @@ export async function loadMyInviteCode() {
       // 本接口在每页分享兜底链路都会被匿名调用，绝不能因为 401 把访客踢去登录（2026-11-26 实锤）。
       const { data } = await api.get('/api/promo/my-code', { headers: { 'X-Silent-Auth': '1' } })
       inviteCode = String(data?.data?.inviteCode || '')
+      inviteDays = Math.max(0, Math.floor(Number(data?.data?.inviteDays) || 0))
     } catch { inviteCode = '' } // 未登录/网络异常一律空码，不打扰用户
     finally { fetching = null }
     return inviteCode
   })()
   return fetching
+}
+
+// 邀请返时长天数：确保取码请求已完成后读取（同一次请求下发）。
+export async function loadMyInviteDays() {
+  if (inviteCode === null) await loadMyInviteCode()
+  return inviteDays
 }
 
 // 给分享链接拼上当前用户邀请码；异步取码完成前先返回原链（不阻塞分享），

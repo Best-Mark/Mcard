@@ -48,7 +48,7 @@
     <BottomSheet :show="inviteOpen" @update:show="inviteOpen = $event">
       <div class="pf-invite">
         <b class="pf-invite-t">邀请好友 · 得套餐时长</b>
-        <p class="small muted" style="margin:8px 0 0">把邀请链接发给好友，好友注册成功后你的套餐自动延长。分享名片或任意页面也会自动带上你的邀请码。</p>
+        <p class="small muted" style="margin:8px 0 0">{{ inviteDays > 0 ? `每邀请 1 位好友注册成功，你的套餐自动延长 ${inviteDays} 天。分享名片或任意页面也会自动带上你的邀请码。` : '把邀请链接发给好友，分享名片或任意页面也会自动带上你的邀请码。' }}</p>
         <p v-if="auth.isPromoter" class="small muted" style="margin:8px 0 0">你是推广员：好友开通套餐还可获得返佣收益，前往推广中心查看。</p>
         <button type="button" class="btn btn-primary pf-invite-btn" :disabled="inviteBusy" @click="copyInvite">{{ inviteBusy ? '准备中…' : '复制邀请链接' }}</button>
       </div>
@@ -142,7 +142,7 @@
     <div class="pf-group">
       <div class="pf-group-title">账号与服务</div>
       <!-- 邀请得时长（2026-11-30 权益引导，全员可见）：返佣话术只对推广员出现（弹层内一行） -->
-      <button class="pf-cell" @click="inviteOpen = true">
+      <button class="pf-cell" @click="openInvite">
         <i class="pf-cell-ico"><AppIcon name="share" :size="20" /></i><span class="pf-cell-t">邀请好友得时长</span>
         <span class="pf-cell-extra">好友注册，套餐自动延长</span><span class="pf-cell-arrow">›</span>
       </button>
@@ -166,13 +166,18 @@ import api from '../api'
 import { auth, toggleDrawer, showToast, logout } from '../store'
 import AppIcon from '../components/AppIcon.vue'
 import BottomSheet from '../components/BottomSheet.vue'
-import { loadMyInviteCode } from '../utils/invite'
+import { loadMyInviteCode, loadMyInviteDays } from '../utils/invite'
 
 const router = useRouter()
 const card = ref(null)
 // 邀请得时长（2026-11-30 权益引导，全员）：复制邀请链接；返佣话术仅推广员（模板 v-if auth.isPromoter）
 const inviteOpen = ref(false)
 const inviteBusy = ref(false)
+const inviteDays = ref(0) // 邀请返时长天数（后台可配）：弹层打开时随取码一起拉取
+async function openInvite() {
+  inviteOpen.value = true
+  try { inviteDays.value = await loadMyInviteDays() } catch { /* 取不到天数就不写死承诺 */ }
+}
 async function copyInvite() {
   if (inviteBusy.value) return
   inviteBusy.value = true

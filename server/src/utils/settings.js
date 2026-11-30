@@ -243,6 +243,14 @@ const GROUPS = {
       { key: 'promo_promoter_threshold_cents', label: '消费满额自动成为推广员（累计付费满多少分，0 = 关闭，如 10000 = 满 100 元）', type: 'text' }
     ]
   },
+  plan: {
+    label: '套餐与注册',
+    fields: [
+      // 注册即送套餐时长可配化（2026-11-30）：原为 plan.js 硬编码 7 天，后台改套餐时长不影响注册赠送，
+      // 用户改 15 天不生效才暴露。0 = 不送；种子默认 15（INSERT OR IGNORE 不覆盖已存值）。
+      { key: 'plan_register_trial_days', label: '注册即送套餐时长（天，新用户注册自动赠送，0 = 不送）', type: 'text' }
+    ]
+  },
   notify: {
     label: '消息通知',
     fields: [
@@ -603,6 +611,7 @@ function seedDefaults() {
     promo_invite_days: '7',
     promo_invite_base_url: '',
     promo_promoter_threshold_cents: '0',
+    plan_register_trial_days: '15',
     ...NOTIFY_TEMPLATE_DEFAULTS
   }
   const tx = db.transaction(() => {

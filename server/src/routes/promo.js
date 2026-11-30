@@ -52,11 +52,12 @@ function accountView(userId) {
 // 在每个页面都会调本接口，401 会被 axios 拦截器当成登录失效，把匿名访客整个踢去登录页——
 // 访客点开分享的名片还没看到名片就被赶去登录（2026-11-26 实锤故障）。
 router.get('/my-code', wrap((req, res) => {
+  const inviteDays = settings.promoConfig().inviteDays // 邀请返时长天数（后台可配），前端弹层展示「邀请一个延长多久」
   const payload = parseToken(req)
-  if (!payload?.id) return ok(res, { inviteCode: '' })
+  if (!payload?.id) return ok(res, { inviteCode: '', inviteDays })
   const u = db.prepare('SELECT invite_code, status FROM users WHERE id = ?').get(payload.id)
-  if (!u || u.status !== 'active') return ok(res, { inviteCode: '' })
-  ok(res, { inviteCode: u.invite_code || promo.ensureInviteCode(payload.id) })
+  if (!u || u.status !== 'active') return ok(res, { inviteCode: '', inviteDays })
+  ok(res, { inviteCode: u.invite_code || promo.ensureInviteCode(payload.id), inviteDays })
 }))
 
 // 登录后的邀请归因兜底绑定：前端所有登录方式统一在拿到 token 后调一次。

@@ -4,9 +4,20 @@
 // 机制：用户已有名片 → 直接在当前到期时间上叠加（终身卡不动）；还没名片 → 先记 users.plan_credit_days，
 // 建卡时（POST /mine / activateOrder 建卡分支）由 consumeCredit 兑现，赠送绝不因「注册时还没建卡」丢失。
 const db = require('../db')
+const { get } = require('../utils/settings')
 
-const REGISTER_TRIAL_DAYS = 7 // 注册即送 PRO：7 天
 const MAX_GRANT_DAYS = 3650 // 单次发放上限 10 年，脏值/配置异常不放大
+
+// 注册即送套餐天数：后台可配（配置中心 → 套餐与注册 → plan_register_trial_days）。
+// 未配置/清空/脏值回落 15（用户 2026-11-30 定稿口径），只有明确配 0 才不送；上限由 grantDays 钳制。
+function registerTrialDays() {
+  const raw = get('plan_register_trial_days', '15')
+  if (raw === '' || raw === null || raw === undefined) return 15
+  const n = Math.floor(Number(raw))
+  if (!Number.isFinite(n)) return 15
+  if (n <= 0) return 0
+  return Math.min(n, MAX_GRANT_DAYS)
+}
 
 const toSqlTime = d => new Date(d).toISOString().slice(0, 19).replace('T', ' ')
 
@@ -42,9 +53,11 @@ function consumeCredit(userId) {
   return grantDays(userId, days).granted
 }
 
-// 注册即送 PRO（所有注册渠道统一入口：手机注册/微信建号/微信绑卡建号/小程序建号）
+// 注册即送套餐（所有注册渠道统一入口：手机注册/微信建号/微信绑卡建号/小程序建号）
 function grantRegisterTrial(userId) {
-  return grantDays(userId, REGISTER_TRIAL_DAYS)
+  const days = registerTrialDays()
+  if (!days) return { granted: 0, mode: 'none' }
+  return grantDays(userId, days)
 }
 
-module.exports = { REGISTER_TRIAL_DAYS, grantDays, consumeCredit, grantRegisterTrial }
+module.exports = { registerTrialDays, grantDays, consumeCredit, grantRegisterTrial }
