@@ -271,12 +271,16 @@ function setIndustry(key) { industry.value = key; load() }
 // 下滑或回到顶部时三行逐次展开（展开的先后由 CSS transition-delay 交错实现）
 const filtersFold = ref(false)
 let lastScrollY = 0
+// 折叠/展开会改变页面高度，浏览器的滚动锚定与底部边界回弹会立刻补发一两个方向相反的假滚动事件，
+// 若不设冷却会被假事件反向触发、来回翻转（折叠过程一直抖的根因）。冷却期内只更新基准不判方向。
+let foldLockUntil = 0
 function onWinScroll() {
   const y = window.scrollY
+  if (Date.now() < foldLockUntil) { lastScrollY = y; return }
   const dy = y - lastScrollY
-  if (y <= 120) filtersFold.value = false // 顶部附近始终展开
-  else if (dy > 6) filtersFold.value = true
-  else if (dy < -6) filtersFold.value = false
+  if (y <= 120) { if (filtersFold.value) { filtersFold.value = false; foldLockUntil = Date.now() + 360 } } // 顶部附近始终展开
+  else if (dy > 6) { filtersFold.value = true; foldLockUntil = Date.now() + 360 }
+  else if (dy < -6) { filtersFold.value = false; foldLockUntil = Date.now() + 360 }
   lastScrollY = y
 }
 function bindWinScroll() { window.addEventListener('scroll', onWinScroll, { passive: true }) }
@@ -371,10 +375,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.market-page { min-height: 100vh; background: var(--bg-page, #f4f6fb); padding-bottom: 40px; }
+.market-page { min-height: 100vh; background: var(--bg-page, #f4f6fb); padding-bottom: 40px; overflow-anchor: none; } /* 禁滚动锚定：折叠改高度时锚定补偿会产生反向假滚动 */
 /* 筛选区吸顶（顶栏下方，排版保持原样）：列表上滑折叠两行只留搜索框 */
 .mk-filters { position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 40; background: var(--bg-card, #fff); padding: 14px 16px 12px; border-bottom: 1px solid var(--line, #f3f5f9); }
-.mk-fold { overflow: hidden; max-height: 64px; transition: max-height .28s ease, opacity .22s ease, margin-top .28s ease; }
+.mk-fold { overflow: hidden; max-height: 96px; transition: max-height .28s ease, opacity .22s ease, margin-top .28s ease; } /* 96px 覆盖排序行换行两行的高度，防止折叠瞬间被硬裁跳动 */
 .mk-fold-1 { transition-delay: 0s; }
 .mk-fold-2 { transition-delay: .07s; } /* 展开时行业行→排序行逐次出现 */
 .mk-filters.folded .mk-fold { max-height: 0; opacity: 0; margin-top: 0; }
