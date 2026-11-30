@@ -268,12 +268,12 @@ function applyFilter() { load() }
 function setIndustry(key) { industry.value = key; load() }
 
 // 筛选区折叠（用户 2026-11-30 定稿）：吸顶块内按滚动量渐进折叠/展开——上滑列表折进去，
-// 下滑按动作大小逐次展开（滚动 60px 完成一折/一展，进度直接挂钩滚动距离，非二值翻转）。
+// 下滑按动作大小逐次展开（滚动 120px 完成一折/一展，进度直接挂钩滚动距离，非二值翻转）。
 // 排序行先折后展、行业行后折先不展（foldStyle 分段映射），页面高度随进度连续变化，
 // 配合 .market-page 的 overflow-anchor:none 不会触发锚定补偿抖动；进度自校正也不需要冷却期。
 const foldP = ref(0) // 0=全展开 1=全折叠
 let lastScrollY = 0
-const FOLD_SPAN = 60
+const FOLD_SPAN = 120 // 用户反馈动作太快：滚动 120px 完成一次全折/全展（原 60px 慢一半）
 function onWinScroll() {
   const y = window.scrollY
   const dy = y - lastScrollY
