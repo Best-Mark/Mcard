@@ -42,10 +42,21 @@ function localDay(d = new Date()) {
   const p = n => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
+// 本地时间戳串（YYYY-MM-DD HH:MM:SS）：汇总记账的首次记录时刻，供「满 X 小时」到期判定。
+// 不用 SQLite datetime('now')（UTC），与 localDay 的本地时区口径保持一致。
+function localStamp(d = new Date()) {
+  const p = n => String(n).padStart(2, '0')
+  return `${localDay(d)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+// 汇总间隔（小时）：后台「配置中心 → 消息通知」notify_update_digest_hours，正整数，默认 24
+function digestHours() {
+  const t = settings.notifyView()
+  return Math.max(1, parseInt(t.notify_update_digest_hours, 10) || 24)
+}
 
 // 资料变更记账（2026-11-30 用户定稿「不要过于频繁」）：不再每次保存立刻推送，
-// 而是按「名片 + 当天」合并记一行（字段名去重累计）；0 点后由 updateDigest 定时任务
-// 把前一天的记录一次性发给收藏/交换者——一天最多收到一条「名片有更新」。
+// 而是按「名片 + 当天」合并记一行（字段名去重累计）；跨天或满后台配置的小时数后，
+// 由 updateDigest 定时任务把记录一次性发给收藏/交换者——间隔内最多收到一条「名片有更新」。
 const DIGEST_LABEL_CAP = 20
 function recordCardUpdate(card, changedLabels) {
   if (!card?.id || !changedLabels?.length) return
@@ -53,17 +64,26 @@ function recordCardUpdate(card, changedLabels) {
   const row = db.prepare('SELECT labels FROM card_update_digest WHERE card_id = ? AND day = ?').get(card.id, day)
   const merged = JSON.parse(row?.labels || '[]')
   for (const l of changedLabels) if (!merged.includes(l) && merged.length < DIGEST_LABEL_CAP) merged.push(l)
-  db.prepare(`INSERT INTO card_update_digest (card_id, day, labels, updated_at)
-    VALUES (?,?,?,datetime('now'))
+  db.prepare(`INSERT INTO card_update_digest (card_id, day, labels, created_at, updated_at)
+    VALUES (?,?,?,?,datetime('now'))
     ON CONFLICT(card_id, day) DO UPDATE SET labels = excluded.labels, updated_at = datetime('now')`)
-    .run(card.id, day, JSON.stringify(merged))
+    .run(card.id, day, JSON.stringify(merged), localStamp())
 }
 
-// 冲账：把「今天之前」的所有汇总行发出（每名片每关注者一条），发完即删。
-// 只冲历史日、不冲当天——保证「过了 0 点以后才有消息」；宕机/重启后补跑同样命中历史行，不漏发。
+// 冲账：把到期记录发出（每名片每关注者一条），发完即删。到期 = 记账日已跨天（0 点后必发）
+// 或账龄满后台配置小时数（notify_update_digest_hours，默认 24）。宕机/重启后补跑同样命中，不漏发。
 function flushCardUpdateDigest() {
   const today = localDay()
-  const rows = db.prepare('SELECT card_id, day, labels FROM card_update_digest WHERE day < ? ORDER BY day, card_id').all(today)
+  const hours = digestHours()
+  const dueMs = hours * 3600 * 1000
+  const nowMs = Date.now()
+  const isDue = r => {
+    if (r.day < today) return true
+    if (!r.created_at) return false // 存量行无记账时刻：只按跨天口径
+    const t = new Date(String(r.created_at).replace(' ', 'T')).getTime()
+    return Number.isFinite(t) && nowMs - t >= dueMs
+  }
+  const rows = db.prepare('SELECT card_id, day, labels, created_at FROM card_update_digest ORDER BY day, card_id').all().filter(isDue)
   let sent = 0
   for (const r of rows) {
     try {

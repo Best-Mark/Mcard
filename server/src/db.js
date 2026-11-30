@@ -240,11 +240,12 @@ CREATE TABLE IF NOT EXISTS card_snapshots (
 );
 
 -- 名片资料变更日汇总（2026-11-30 用户定稿）：一天内改多少次都只记一笔，
--- 0 点后由定时任务把前一天的记录合并成一条「名片有更新」发给收藏/交换者，不过频打扰
+-- 满 X 小时（后台可配，默认 24）或跨天后由定时任务把记录合并成一条「名片有更新」发给收藏/交换者
 CREATE TABLE IF NOT EXISTS card_update_digest (
   card_id INTEGER NOT NULL,
   day TEXT NOT NULL,
   labels TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY(card_id, day)
 );
@@ -382,6 +383,8 @@ addColumnIfMissing('card_views', 'source', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_views', 'city', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_favorites', 'note', "TEXT NOT NULL DEFAULT ''")
 addColumnIfMissing('card_favorites', 'tags', "TEXT NOT NULL DEFAULT '[]'")
+// 名片更新日汇总：记账时刻（本地时间，recordCardUpdate 显式写入），存量库幂等补列
+addColumnIfMissing('card_update_digest', 'created_at', "TEXT NOT NULL DEFAULT ''")
 // 交换流程 2026-11-29 更正式（需对方确认）：status = accepted(已互通)/pending(待对方确认)/
 // received(仅收下对方名片,单向留存)/rejected(拒绝,不留痕)。存量行默认 accepted——
 // 老数据=旧口径「即时互通」，行为不变，无需回填。必须放在建表 exec 之后（表此时才存在）

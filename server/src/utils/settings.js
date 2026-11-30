@@ -251,6 +251,7 @@ const GROUPS = {
       { key: 'notify_view_body', label: '被查看 · 正文（变量 {actorName}、{cardName}）', type: 'text' },
       { key: 'notify_update_title', label: '关注名片更新 · 标题', type: 'text' },
       { key: 'notify_update_body', label: '关注名片更新 · 正文（变量 {cardName}、{summary}）', type: 'text' },
+      { key: 'notify_update_digest_hours', label: '关注名片更新 · 汇总间隔（小时，正整数，默认 24 = 每天最多一条）', type: 'text' },
       { key: 'notify_view_enabled', label: '启用「有人查看了我的名片」通知（true / false）', type: 'text' }
     ]
   }
@@ -266,6 +267,7 @@ const NOTIFY_TEMPLATE_DEFAULTS = {
   notify_view_body: '{actorName} 查看了你的名片',
   notify_update_title: '名片有更新',
   notify_update_body: '你关注的名片「{cardName}」更新了：{summary}',
+  notify_update_digest_hours: '24',
   notify_view_enabled: 'true'
 }
 const NOTIFY_KEYS = Object.keys(NOTIFY_TEMPLATE_DEFAULTS)
