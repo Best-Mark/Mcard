@@ -148,7 +148,10 @@ async function reverseGeocode(lat, lng) {
       const d = await httpGetJson(`https://restapi.amap.com/v3/geocode/regeo?key=${encodeURIComponent(key)}&location=${Number(lng)},${Number(lat)}&extensions=base`, 4000)
       if (d.status === '1' && d.regeocode) {
         const a = d.regeocode.addressComponent || {}
-        const city = stripSuffix(a.city || a.province)
+        // 高德对直辖市（北京/上海/天津/重庆）的 city 字段返回空数组而非字符串：[] 是真值，
+        // `a.city || a.province` 会被空数组绕过导致城市落「未知」，须显式按数组判空后回落 province（北京市等）
+        const rawCity = Array.isArray(a.city) ? '' : a.city
+        const city = stripSuffix(rawCity || a.province)
         return {
           city: city || '未知',
           province: stripSuffix(a.province),
