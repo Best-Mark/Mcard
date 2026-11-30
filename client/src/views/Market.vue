@@ -24,13 +24,13 @@
       </div>
     </div>
 
-    <!-- 筛选区吸顶（顶栏下方）：列表上滑收起行业/排序两行只留搜索框钉住，下滑两行依次展开（排版与原先一致） -->
-    <div class="mk-filters" :class="{ folded: filtersFold }">
+    <!-- 筛选区吸顶（顶栏下方）：按滚动量渐进折叠，排序行先折、行业行后折，下滑按动作大小逐次展开（排版与原先一致） -->
+    <div class="mk-filters" :class="{ folded: foldP > 0.02 }">
       <div class="mk-search">
         <input v-model="keyword" class="input" placeholder="搜姓名 / 公司 / 业务关键词，如「设计」「财税」" @keyup.enter="applyFilter" />
         <button class="btn btn-primary btn-sm" :disabled="loading" @click="applyFilter">搜索</button>
       </div>
-      <div v-if="meta.industries.length" class="mk-chips mk-fold mk-fold-1">
+      <div v-if="meta.industries.length" class="mk-chips mk-fold" :style="foldStyle(2)">
         <ScrollChips>
           <button class="chip" :class="{ on: !industry }" @click="setIndustry('')">全部</button>
           <button v-for="ind in meta.industries" :key="ind.key" class="chip" :class="{ on: industry === ind.key }" @click="setIndustry(ind.key)">
@@ -39,7 +39,7 @@
         </ScrollChips>
       </div>
       <!-- 范围并入排序行最右（以原点为圆心；原点=蓝卡内「我+地址」，点它即地图选点） -->
-      <div class="mk-sort-row mk-fold mk-fold-2">
+      <div class="mk-sort-row mk-fold" :style="foldStyle(1)">
         <span>排序：</span>
         <button class="sort-btn" :class="{ on: sort === 'distance' }" :disabled="!distanceMode" @click="setSort('distance')">📍 离我最近</button>
         <button class="sort-btn" :class="{ on: sort === 'views' }" @click="setSort('views')">🔥 热度优先</button>
@@ -267,21 +267,25 @@ async function load() {
 function applyFilter() { load() }
 function setIndustry(key) { industry.value = key; load() }
 
-// 筛选区折叠（用户 2026-11-30 定稿）：吸顶块内列表上滑时收起行业/排序两行只留搜索框，
-// 下滑或回到顶部时三行逐次展开（展开的先后由 CSS transition-delay 交错实现）
-const filtersFold = ref(false)
+// 筛选区折叠（用户 2026-11-30 定稿）：吸顶块内按滚动量渐进折叠/展开——上滑列表折进去，
+// 下滑按动作大小逐次展开（滚动 60px 完成一折/一展，进度直接挂钩滚动距离，非二值翻转）。
+// 排序行先折后展、行业行后折先不展（foldStyle 分段映射），页面高度随进度连续变化，
+// 配合 .market-page 的 overflow-anchor:none 不会触发锚定补偿抖动；进度自校正也不需要冷却期。
+const foldP = ref(0) // 0=全展开 1=全折叠
 let lastScrollY = 0
-// 折叠/展开会改变页面高度，浏览器的滚动锚定与底部边界回弹会立刻补发一两个方向相反的假滚动事件，
-// 若不设冷却会被假事件反向触发、来回翻转（折叠过程一直抖的根因）。冷却期内只更新基准不判方向。
-let foldLockUntil = 0
+const FOLD_SPAN = 60
 function onWinScroll() {
   const y = window.scrollY
-  if (Date.now() < foldLockUntil) { lastScrollY = y; return }
   const dy = y - lastScrollY
-  if (y <= 120) { if (filtersFold.value) { filtersFold.value = false; foldLockUntil = Date.now() + 360 } } // 顶部附近始终展开
-  else if (dy > 6) { filtersFold.value = true; foldLockUntil = Date.now() + 360 }
-  else if (dy < -6) { filtersFold.value = false; foldLockUntil = Date.now() + 360 }
   lastScrollY = y
+  if (y <= 120) { foldP.value = 0; return } // 顶部附近始终展开
+  foldP.value = Math.min(1, Math.max(0, foldP.value + dy / FOLD_SPAN))
+}
+// 分段映射：进度 0→0.5 折/展排序行(first=1)，0.5→1 折/展行业行(first=2)，反向时逐次出现
+function foldStyle(first) {
+  const h = first === 1 ? Math.min(1, foldP.value * 2) : Math.max(0, foldP.value * 2 - 1)
+  const k = 1 - h
+  return { maxHeight: (96 * k) + 'px', opacity: String(k), marginTop: (12 * k) + 'px' }
 }
 function bindWinScroll() { window.addEventListener('scroll', onWinScroll, { passive: true }) }
 function unbindWinScroll() { window.removeEventListener('scroll', onWinScroll) }
@@ -344,7 +348,7 @@ onActivated(() => {
     load() // 缓存页超过 1 分钟再静默刷新一次，平时直接秒开
   }
 })
-onDeactivated(() => { unbindWinScroll(); filtersFold.value = false })
+onDeactivated(() => { unbindWinScroll(); foldP.value = 0 })
 onBeforeUnmount(() => { unbindWinScroll() })
 
 onMounted(async () => {
@@ -378,12 +382,7 @@ onMounted(async () => {
 .market-page { min-height: 100vh; background: var(--bg-page, #f4f6fb); padding-bottom: 40px; overflow-anchor: none; } /* 禁滚动锚定：折叠改高度时锚定补偿会产生反向假滚动 */
 /* 筛选区吸顶（顶栏下方，排版保持原样）：列表上滑折叠两行只留搜索框 */
 .mk-filters { position: sticky; top: calc(var(--topbar-h) + var(--safe-top)); z-index: 40; background: var(--bg-card, #fff); padding: 14px 16px 12px; border-bottom: 1px solid var(--line, #f3f5f9); }
-.mk-fold { overflow: hidden; max-height: 96px; transition: max-height .28s ease, opacity .22s ease, margin-top .28s ease; } /* 96px 覆盖排序行换行两行的高度，防止折叠瞬间被硬裁跳动 */
-.mk-fold-1 { transition-delay: 0s; }
-.mk-fold-2 { transition-delay: .07s; } /* 展开时行业行→排序行逐次出现 */
-.mk-filters.folded .mk-fold { max-height: 0; opacity: 0; margin-top: 0; }
-.mk-filters.folded .mk-fold-1 { transition-delay: .07s; } /* 收起时排序行先收、行业行后收 */
-.mk-filters.folded .mk-fold-2 { transition-delay: 0s; }
+.mk-fold { overflow: hidden; } /* 折叠量由 foldStyle 内联驱动（滚动量联动），不走 CSS 过渡 */
 .mk-filters.folded { box-shadow: 0 6px 16px rgba(15,23,42,.08); }
 .mk-quality { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
 .mk-quality.high { background: #16a34a; color: #fff; }
