@@ -92,10 +92,29 @@ function detachScroll() { window.removeEventListener('scroll', onScroll); if (sc
 onMounted(attachScroll)
 onActivated(() => {
   attachScroll()
+  scheduleSiteFavTip(8000)
   if (lastLoadAt && Date.now() - lastLoadAt > 60 * 1000) load()
 })
-onDeactivated(detachScroll)
-onBeforeUnmount(detachScroll)
+onDeactivated(() => { detachScroll(); clearTimeout(siteFavTimer) })
+onBeforeUnmount(() => { detachScroll(); clearTimeout(siteFavTimer) })
+
+// ── 微信收藏引导（项目网站长期触达）──
+// 进工作台 8s 后轻提示把本站加入微信收藏（点右上角「···」→ 收藏，下次从「微信 → 收藏」直达站点）。
+// 仅微信内提示（「···」菜单是微信浏览器原生能力）；每设备 7 天最多一次（localStorage 节流）；
+// 提示时刻页面在后台（去了别的 App）就放弃本次，等下次进工作台再试，避免回来只看到一条过期提醒。
+let siteFavTimer = 0
+const SITE_FAV_KEY = 'mcard_site_fav_tip'
+const SITE_FAV_GAP = 7 * 24 * 3600 * 1000
+function scheduleSiteFavTip(delay) {
+  clearTimeout(siteFavTimer)
+  siteFavTimer = setTimeout(pokeSiteFavTip, delay)
+}
+function pokeSiteFavTip() {
+  if (!isWeChat() || document.visibilityState !== 'visible') return
+  if (Date.now() - Number(localStorage.getItem(SITE_FAV_KEY) || 0) < SITE_FAV_GAP) return
+  localStorage.setItem(SITE_FAV_KEY, String(Date.now()))
+  showToast(`常用${siteConfig.site_name}？点右上角「···」→ 收藏，下次从收藏直达`)
+}
 
 async function load() {
   if (loadStarted && loading.value) return

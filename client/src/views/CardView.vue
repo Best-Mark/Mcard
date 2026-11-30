@@ -1028,7 +1028,6 @@ onBeforeUnmount(() => {
   clearTimeout(gfTimer)
   clearTimeout(gfTapTimer)
   clearTimeout(shotTimer)
-  clearTimeout(favTipTimer)
   if (gfKeyHandler) window.removeEventListener('keydown', gfKeyHandler)
 })
 
@@ -1211,8 +1210,6 @@ async function load() {
   if (!embed && !owner) traceVisit()
   // 持有者工作台：指纹变化时重截分享图（公开页/嵌入预览只复用不截）
   scheduleShareShot()
-  // 微信收藏引导（见 pokeFavTip）：公开访客页加载完进入浏览计时
-  scheduleFavTip(12000)
 }
 async function traceVisit() {
   try {
@@ -1223,28 +1220,6 @@ async function traceVisit() {
     try { const p = getCachedPosition(); city = p.source && p.source !== 'default' ? (p.city || '') : '' } catch { /* 无缓存 */ }
     if (src || city) await api.post(`${qrApi.value}/trace`, { source: src, city })
   } catch { /* 上报失败静默 */ }
-}
-
-// ── 微信收藏引导（访客长期找回名片的低成本路径）──
-// 只在公开访客页 + 微信内提示（「···」→ 收藏是微信浏览器原生能力，其他环境没有）。
-// 时机 = 浏览 12s 或发生复制等真实互动后（取先到）；任一弹层开着时顺延 15s，不打断不丢提醒；
-// 每张名片 7 天最多一次（localStorage 节流）。owner 工作台/embed/非微信绝不提示。
-let favTipTimer = 0
-const FAV_TIP_GAP = 7 * 24 * 3600 * 1000
-function scheduleFavTip(delay) {
-  if (owner || embed) return
-  clearTimeout(favTipTimer)
-  favTipTimer = setTimeout(pokeFavTip, delay)
-}
-function pokeFavTip() {
-  if (!full || !isWeChat()) return
-  const key = 'mcard_fav_tip_' + slug.value
-  if (Date.now() - Number(localStorage.getItem(key) || 0) < FAV_TIP_GAP) return
-  if (qrModal.value || guide.value || contactAutoOpen.value || moreOpen.value || mapOpen.value || exchangeOpen.value) {
-    return scheduleFavTip(15000)
-  }
-  localStorage.setItem(key, String(Date.now()))
-  showToast('常用这张名片？点右上角「···」→ 收藏，随时找回')
 }
 
 // ── 分享图截图（2026-11-29 所见即所得定稿）──
@@ -1308,7 +1283,6 @@ watch(slug, () => {
   mapOpen.value = false; moreOpen.value = false; galleryIndex.value = -1
   dockMode.value = 'main'
   favorite.value = false; isOwner.value = false; hasOwnCard.value = false; exchangeGuide.value = ''
-  clearTimeout(favTipTimer) // 切名片后由 load() 重新计时
   windowRef.scrollTo?.(0, 0)
   load()
 })
@@ -1340,8 +1314,6 @@ async function copy(v, label) {
       if (!ok) throw new Error('copy failed')
     }
     showToast(`${label}已复制`, 'success')
-    // 真实互动后是收藏引导的恰当时机：等「已复制」toast 自然结束再提示
-    scheduleFavTip(4000)
   } catch { showToast(`复制失败，${label}：${v}`) }
 }
 async function saveQr() {
