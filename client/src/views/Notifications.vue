@@ -29,6 +29,10 @@
                 <button class="btn btn-sm btn-primary" :disabled="deciding === pendingOf(n).exId" @click="decide(pendingOf(n), 'accept')">同意互换</button>
                 <button class="btn btn-sm btn-ghost" :disabled="deciding === pendingOf(n).exId" @click="decide(pendingOf(n), 'reject')">婉拒</button>
               </div>
+              <!-- 套餐即将到期/已到期（2026-11-30 用户定稿）：就地「去续订」直达套餐中心 -->
+              <div v-else-if="n.type === 'plan_expiring' || n.type === 'plan_expired'" class="ni-acts" @click.stop>
+                <button class="btn btn-sm btn-primary" @click="goRenew(n)">去续订</button>
+              </div>
             </div>
             <button class="ni-del" aria-label="删除" @click.stop="remove(n)">✕</button>
           </div>
@@ -87,6 +91,17 @@ async function open(n) {
   }
   if (n.link) router.push(n.link)
 }
+// 套餐到期类通知的「去续订」：标已读后直达套餐中心（通知项本身点击也走 link，按钮只是更显性）
+async function goRenew(n) {
+  if (!n.isRead) {
+    try {
+      await api.post('/api/notifications/read', { id: n.id })
+      n.isRead = true
+      unread.value = Math.max(0, unread.value - 1)
+    } catch { /* 已读失败不影响跳转 */ }
+  }
+  router.push('/me/plans')
+}
 async function markAll() {
   if (marking.value) return
   marking.value = true
@@ -104,7 +119,7 @@ async function remove(n) {
     if (!n.isRead) unread.value = Math.max(0, unread.value - 1)
   } catch (e) { showToast(e.message || '删除失败', 'error') }
 }
-function iconOf(type) { return ({ card_update: '🔄', new_favorite: '⭐', new_exchange: '🤝', new_view: '👀', plan_expired: '⏰', promo_published: '📣' })[type] || '🔔' }
+function iconOf(type) { return ({ card_update: '🔄', new_favorite: '⭐', new_exchange: '🤝', new_view: '👀', plan_expiring: '⏳', plan_expired: '⏰', promo_published: '📣' })[type] || '🔔' }
 
 // 交换请求就地处理：拉一次待确认列表，按通知的 cardId 匹配出对应请求（同一请求只挂到最新一条通知上）
 const pendingMap = ref({})

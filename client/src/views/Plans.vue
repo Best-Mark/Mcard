@@ -19,15 +19,15 @@
         <b>🎉 您已开通终身会员</b>
         <p class="small muted" style="margin-top:6px">所有功能长期可用，无需续费。下方订单记录保留可查。</p>
       </div>
-      <!-- 套餐到期提示（2026-11-30 用户定稿口径）：即将到期/已到期都点明图片空间与资料后果，引导续费 -->
+      <!-- 套餐到期提示（2026-11-30 用户定稿口径）：即将到期/已到期统一话术，点明图片空间、资料与集市后果 -->
       <div v-else-if="expiryState === 'soon'" class="card card-pad expiry-tip warn">
-        <b>⏳ 您的套餐将在 {{ expiryDays }} 天后到期</b>
-        <p class="small" style="margin-top:6px">到期后图片空间将会释放，资料有可能丢失。剩余时长与新套餐自动叠加，建议尽快续费。</p>
+        <b>⏳ 您订阅的套餐即将在 {{ expiryDays }} 天到期</b>
+        <p class="small" style="margin-top:6px">到期后将失去权益，图片空间将会释放，资料有可能丢失，名片集市将下架，不再获得业务流量；续费后立即恢复使用，集市需重新上架。剩余时长与新套餐自动叠加。</p>
         <p class="small muted" style="margin-top:4px">到期日：{{ expiryDateText }}</p>
       </div>
       <div v-else-if="expiryState === 'expired'" class="card card-pad expiry-tip danger">
-        <b>⚠️ 您的套餐已到期</b>
-        <p class="small" style="margin-top:6px">图片空间将会释放，资料有可能丢失。续费后立即恢复使用，集市需重新上架。</p>
+        <b>⚠️ 您订阅的套餐已到期</b>
+        <p class="small" style="margin-top:6px">将失去权益，图片空间将会释放，资料有可能丢失，名片集市已下架，不再获得业务流量；续费后立即恢复使用，集市需重新上架。</p>
       </div>
       <div class="plan-grid">
         <div v-for="p in packages" :key="p.id" class="card plan" :class="{ hot: p.sort === 3 || p.duration_days === 0 }">

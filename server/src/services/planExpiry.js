@@ -38,7 +38,7 @@ function remindExpiringCards() {
       if (dup) continue
       const days = Math.max(1, Math.ceil((r.t - now) / 86400000))
       notify.push(r.user_id, NOTIFY_TYPES.PLAN_EXPIRING, '套餐即将到期',
-        `您的套餐将在 ${days} 天后到期：到期后图片空间将会释放，资料有可能丢失。续费后时长自动叠加，请及时续费。`,
+        `您订阅的套餐即将在 ${days} 天到期，到期后将失去权益，图片空间将会释放，资料有可能丢失，名片集市将下架，不再获得业务流量；续费后立即恢复使用，集市需重新上架。`,
         '/me/plans', r.id)
       sent++
     } catch (e) {
@@ -59,11 +59,8 @@ function resetExpiredCards() {
         // 带状态条件重置：与后台手动操作并发时绝不错杀刚续费的名片
         const changed = db.prepare("UPDATE cards SET status = 'expired', market_opt_in = 0, updated_at = datetime('now') WHERE id = ? AND status = 'active'").run(r.id)
         if (!changed.changes) continue
-        // 套餐名取该用户最近一笔已支付订单，让通知能说清是哪个套餐
-        const pkg = db.prepare(`SELECT p.name FROM orders o JOIN packages p ON p.id = o.package_id
-          WHERE o.user_id = ? AND o.status = 'paid' ORDER BY o.id DESC LIMIT 1`).get(r.user_id)
         notify.push(r.user_id, NOTIFY_TYPES.PLAN_EXPIRED, '套餐已到期',
-          `您的${pkg?.name ? `「${pkg.name}」` : ''}套餐已到期：上架集市已下架；到期后图片空间将会释放，资料有可能丢失。续费后立即恢复使用，集市需重新上架。`,
+          `您订阅的套餐已到期，将失去权益，图片空间将会释放，资料有可能丢失，名片集市已下架，不再获得业务流量；续费后立即恢复使用，集市需重新上架。`,
           '/me/plans', r.id)
         console.log(`[PlanExpiry] 已重置过期名片 #${r.id}（user ${r.user_id}）`)
       } catch (e) {
