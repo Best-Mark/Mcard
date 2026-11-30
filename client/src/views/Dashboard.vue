@@ -5,11 +5,11 @@
        顶部 header 属于工作台 chrome（与统计/名片夹等页同款），不属于名片模板，公开页没有是正常的。 -->
   <div :class="{ 'dash-collapsed': topCollapsed }" :style="card ? { paddingTop: 'calc(50px + var(--safe-top))' } : null">
     <header v-if="card" class="dash-top">
-      <!-- 品牌位 = 站点LOGO + 站点名（后台站点配置，未传 LOGO 回退文字标）；点击循环全站配色主题（复用名片 11 套色板） -->
+      <!-- 品牌位 = 站点LOGO（后台站点配置，未传 LOGO 回退文字标）；点击循环全站配色主题（复用名片 11 套色板）。
+           2026-11-30 用户定稿：只留 LOGO，不再带站名文字。 -->
       <button class="dash-brand" type="button" aria-label="切换全站配色" @click="onBrandClick">
         <img v-if="siteConfig.site_logo" class="dash-logo" :src="siteConfig.site_logo" alt="" />
         <span v-else class="dash-brand-txt">M<em>Card</em></span>
-        <span class="dash-sub">{{ siteConfig.site_name }}</span>
       </button>
       <span class="spacer"></span>
       <button class="dash-icon" aria-label="分享名片" @click="doShare">↗</button>
@@ -178,7 +178,6 @@ async function doShare() {
 .dash-brand-txt { font-weight: 800; font-size: 18px; flex: 0 0 auto; }
 .dash-brand-txt em { font-style: normal; opacity: .75; }
 .dash-logo { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; object-fit: contain; }
-.dash-sub { font-size: 12px; opacity: .85; min-width: 0; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-top .spacer { flex: 1; }
 /* 圆形玻璃按钮：半透明白底 + 自身 blur + 高光细描边，与顶栏毛玻璃同质感 */
 .dash-icon { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 17px; display: grid; place-items: center; }
