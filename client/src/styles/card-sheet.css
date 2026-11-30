@@ -222,6 +222,8 @@
 .cv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .cv-tags span { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.05); background: color-mix(in srgb, var(--t-accent) 12%, transparent); color: var(--t-accent); font-weight: 600; }
 .cv-status { position: absolute; right: 14px; bottom: 12px; }
+/* 未开通/已到期徽标为可点按钮（2026-11-30 权益引导）：重置 button 默认，视觉与原 badge 一致 */
+button.cv-status { border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .notice-card { margin-top: 12px; border-color: #fcd34d; background: #fffbeb; color: #92400e; }
 /* 操作栏已并入联系方式行：整行点击复制该字段，行尾按钮给出电话/短信/邮件等操作 */
 /* 行内操作统一图标按钮：语义靠 title/aria-label，界面不再铺一排文字 */

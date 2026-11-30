@@ -134,8 +134,8 @@
           <!-- 公司相册：独立上传（2026-11-26 用户定，不走素材库）；访客点开进全屏看图 -->
           <div v-show="active === 'materials'" class="card card-pad" id="focus-materials">
             <div class="section-title" style="margin-top:0">公司相册</div>
-            <p class="small muted" style="margin-bottom:12px">直接上传图片，自动压缩转 WebP（最长边 1600px，GIF 保留动画），访客点开进全屏浏览。最多 {{ GALLERY_MAX }} 张。</p>
-            <div class="gallery-count small muted">已上传 {{ galleryUrls.length }} / {{ GALLERY_MAX }} 张</div>
+            <p class="small muted" style="margin-bottom:12px">直接上传图片，自动压缩转 WebP（最长边 1600px，GIF 保留动画），访客点开进全屏浏览。{{ planActive ? `最多 ${GALLERY_MAX} 张。` : `免费版最多 ${FREE_GALLERY_MAX} 张，开通套餐解锁更多。` }}</p>
+            <div class="gallery-count small muted">已上传 {{ galleryUrls.length }} / {{ planActive ? GALLERY_MAX : FREE_GALLERY_MAX }} 张</div>
             <!-- 上传入口收进网格：与缩略图同尺寸的「＋」占位格（对齐小程序公司相册口径），
                  点整格触发选图；满 20 张占位格自动消失，上传中显示状态且不可再点。 -->
             <div class="gallery-edit-grid">
@@ -143,8 +143,8 @@
                 <img :src="url" :alt="'相册图片 ' + (i + 1)" loading="lazy" />
                 <button class="gallery-edit-del" aria-label="移除此图" @click="removeGalleryImage(url)">✕</button>
               </div>
-              <label v-if="galleryUrls.length < GALLERY_MAX" class="gallery-edit-add" :class="{ disabled: galleryUploading }" :aria-label="galleryUploading ? '图片上传中' : '上传图片'">
-                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple :disabled="galleryUploading" @change="onGalleryUpload" />
+              <label v-if="galleryRoom > 0" class="gallery-edit-add" :class="{ disabled: galleryUploading }" :aria-label="galleryUploading ? '图片上传中' : '上传图片'" @click="onGalleryAddClick">
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple :disabled="galleryUploading || galleryAtFreeLimit" @change="onGalleryUpload" />
                 <span class="gallery-add-plus">{{ galleryUploading ? '…' : '＋' }}</span>
                 <span v-if="galleryUploading" class="gallery-add-text">上传中</span>
               </label>
@@ -177,6 +177,14 @@
     </div>
 
     <!-- 省市区选择：底部弹层 + van-picker 标准滚轮（工具栏取消/确定由滚轮自带） -->
+    <!-- 相册免费版达量引导：能小就不大，说明+去开通直达（2026-11-30 权益分层） -->
+    <BottomSheet :show="galleryGuideOpen" @update:show="galleryGuideOpen = $event">
+      <div class="ge-guide">
+        <b class="ge-guide-t">开通套餐解锁更多</b>
+        <p class="small muted" style="margin:8px 0 0">免费版公司相册最多 {{ FREE_GALLERY_MAX }} 张，开通套餐后最多 {{ GALLERY_MAX }} 张，还可解锁配色风格、集市上架与素材库扩容。</p>
+        <button type="button" class="btn btn-primary ge-guide-btn" @click="galleryGuideOpen = false; router.push('/me/plans')">去开通 ›</button>
+      </div>
+    </BottomSheet>
     <BottomSheet :show="regionOpen" @update:show="regionOpen = $event">
       <RegionPicker
         :province="form.province" :city="form.city" :district="form.district" :street="form.street"
@@ -282,7 +290,15 @@ const materials = ref([])
 const materialTypes = ref([])
 // 公司相册 = 图片 URL 数组；独立上传（不走素材库），内部仍映射成 card_materials 的 {type:'file',title,url}，
 // 保持后端 /mine/materials 契约不变。上限唯一真相源 = GALLERY_MAX（用户口径：相册自己带上限）。
+// 免费分层（2026-11-30 权益定稿）：免费用户相册最多 FREE_GALLERY_MAX 张，超限点「＋」弹开通引导（服务端同口径硬闸门）。
 const GALLERY_MAX = 20
+const FREE_GALLERY_MAX = 3
+const planActive = computed(() => !!form.value.active)
+const galleryAtFreeLimit = computed(() => !planActive.value && galleryUrls.value.length >= FREE_GALLERY_MAX)
+const galleryRoom = computed(() => (planActive.value ? GALLERY_MAX : FREE_GALLERY_MAX) - galleryUrls.value.length)
+const galleryGuideOpen = ref(false)
+// 免费版达量：占位格还在（引导入口），但 input 已禁用——点整格弹开通引导而非选图
+function onGalleryAddClick() { if (galleryAtFreeLimit.value) galleryGuideOpen.value = true }
 const galleryUploading = ref(false)
 const galleryUrls = computed({
   get: () => materials.value.filter(m => m.url).map(m => m.url),
@@ -301,8 +317,8 @@ async function onGalleryUpload(e) {
   const files = Array.from(e.target.files || [])
   e.target.value = ''
   if (!files.length) return
-  const room = GALLERY_MAX - galleryUrls.value.length
-  if (room <= 0) { showToast(`相册最多 ${GALLERY_MAX} 张`, 'error'); return }
+  const room = galleryRoom.value
+  if (room <= 0) { showToast(planActive.value ? `相册最多 ${GALLERY_MAX} 张` : `免费版相册最多 ${FREE_GALLERY_MAX} 张，开通套餐解锁更多`, 'error'); return }
   const picked = files.slice(0, room)
   if (files.length > room) showToast(`最多 ${GALLERY_MAX} 张，本次只上传 ${room} 张`, 'error')
   galleryUploading.value = true
@@ -683,6 +699,10 @@ async function finish() {
 .gallery-edit-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(15,23,42,.72); color: #fff; font-size: 12px; line-height: 1; }
 /* 「＋」上传占位格：与缩略图同尺寸同网格，虚线描边区分；满额 v-if 移除，上传中禁用 */
 .gallery-edit-add { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1; border: 2px dashed var(--line, #d9dde6); border-radius: 10px; background: var(--bg-page, #f4f6fb); color: var(--primary, #2563eb); cursor: pointer; transition: border-color .15s, background .15s; }
+/* 相册免费达量引导弹层（轻量：标题+说明+主按钮） */
+.ge-guide { padding: 20px 20px 24px; }
+.ge-guide-t { font-size: 16px; letter-spacing: .02em; }
+.ge-guide-btn { width: 100%; margin-top: 14px; }
 .gallery-edit-add:hover { border-color: var(--primary, #2563eb); background: color-mix(in srgb, var(--primary, #2563eb) 6%, var(--bg-page, #f4f6fb)); }
 .gallery-edit-add input { display: none; }
 .gallery-edit-add.disabled { opacity: .55; cursor: progress; }

@@ -1105,9 +1105,18 @@ function replaceCardMaterials(cardId, items) {
 }
 
 // 批量保存资料夹（整份替换，前端一次提交数组；幂等，先删后插在同事务内）
+// 免费分层（2026-11-30 权益定稿）：公司相册（type=file）免费最多 3 张，超出拦截整批；
+// 口径 = 「新增后才超限才拦」——存量已超 3 张的名片照常整份保存（不强制删图），只挡继续加新图。
+const FREE_GALLERY_MAX = 3
 router.put('/mine/materials', authRequired, wrap((req, res) => {
-  const card = db.prepare('SELECT id FROM cards WHERE user_id = ?').get(req.user.id)
+  const card = db.prepare('SELECT id, status, expires_at FROM cards WHERE user_id = ?').get(req.user.id)
   if (!card) return fail(res, 404, '请先创建名片')
+  const items = Array.isArray(req.body?.items) ? req.body.items : []
+  const fileCount = items.filter(it => String(it?.type || '') === 'file' && String(it?.url || '').trim()).length
+  if (!cardPlanActive(card) && fileCount > FREE_GALLERY_MAX) {
+    const exist = db.prepare("SELECT COUNT(*) n FROM card_materials WHERE card_id = ? AND type = 'file' AND url != ''").get(card.id).n
+    if (fileCount > exist) return fail(res, 403, `免费版公司相册最多 ${FREE_GALLERY_MAX} 张，开通套餐解锁更多`)
+  }
   let list
   try { list = replaceCardMaterials(card.id, req.body?.items) }
   catch (e) { if (e && e.status) return fail(res, e.status, e.msg); throw e }
@@ -1153,3 +1162,4 @@ module.exports = router
 module.exports.publicView = publicView
 module.exports.buildCardUpdate = buildCardUpdate
 module.exports.replaceCardMaterials = replaceCardMaterials
+module.exports.cardPlanActive = cardPlanActive

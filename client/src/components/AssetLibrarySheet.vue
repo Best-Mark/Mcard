@@ -22,6 +22,12 @@
         <button type="button" class="al-ng-ok" :disabled="ngBusy || !ngName.trim()" @click="createGroup">确定</button>
       </div>
 
+      <!-- 免费分层（2026-11-30 权益定稿）：免费版达量横幅（轻量一行，不弹二层）+ 上传拦截 -->
+      <div v-if="!moveView && planMeta && !planMeta.active" class="al-quota" :class="{ full: atFreeLimit }">
+        <span>免费版素材库最多 {{ planMeta.freeMax }} 张{{ atFreeLimit ? '，已达上限' : '' }}</span>
+        <router-link to="/me/plans">开通套餐解锁 ›</router-link>
+      </div>
+
       <!-- 移动分组视图：列表即选，选完回网格 -->
       <div v-if="moveView" class="al-move">
         <p class="al-move-tip">把这张图片移到</p>
@@ -85,6 +91,10 @@ const menuFor = ref(null) // 当前操作的素材
 const moveView = ref(false)
 const delConfirm = ref(false)
 const fileEl = ref(null)
+// 免费分层（2026-11-30 权益定稿）：服务端随列表下发 { active, freeMax }；免费达量上传拦截+横幅引导
+const planMeta = ref(null)
+const total = ref(0)
+const atFreeLimit = computed(() => !!planMeta.value && !planMeta.value.active && total.value >= (planMeta.value.freeMax || 3))
 
 watch(() => props.show, v => {
   if (v) { cur.value = 'all'; load() }
@@ -98,6 +108,8 @@ async function load() {
     const { data } = await api.get('/api/assets', { params: { group: cur.value } })
     groups.value = data?.data?.groups || []
     items.value = data?.data?.items || []
+    planMeta.value = data?.data?.plan || null
+    total.value = Number(data?.data?.total) || 0
   } catch (e) { showToast(e?.message || '素材库加载失败', 'error') } finally { loading.value = false }
 }
 
@@ -105,7 +117,12 @@ function switchGroup(g) { if (cur.value === g) return; cur.value = g; load() }
 function close() { emit('update:show', false); emit('close') }
 function choose(it) { emit('select', it.url); close() }
 
-function pickFile() { if (!uploading.value) fileEl.value?.click() }
+function pickFile() {
+  if (uploading.value) return
+  // 免费版达量：不弹选图，引导开通（服务端入库闸门同口径兜底）
+  if (atFreeLimit.value) { showToast(`免费版素材库最多 ${planMeta.value?.freeMax || 3} 张，开通套餐解锁更多`, 'error'); return }
+  fileEl.value?.click()
+}
 async function onFile(e) {
   const file = e.target.files?.[0]
   e.target.value = ''
@@ -174,6 +191,10 @@ async function doDelete() {
 .al-ng-input { flex: 1; height: 38px; border: 0; border-radius: 999px; background: #f5f3f0; padding: 0 14px; font-size: 14px; color: #1f2937; outline: none; }
 .al-ng-ok { border: 0; height: 38px; padding: 0 18px; border-radius: 999px; background: var(--primary, #a62b2b); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .al-ng-ok:disabled { opacity: .5; }
+/* 免费版素材量横幅：一行轻提示，达量加重（不开二层弹窗，去开通直达） */
+.al-quota { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 20px 0; padding: 8px 14px; border-radius: 10px; background: #f5f3f0; font-size: 12px; color: #6b7280; }
+.al-quota.full { background: #fef3c7; color: #92400e; font-weight: 600; }
+.al-quota a { color: var(--primary, #a62b2b); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .al-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 20px 6px; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 /* aspect-ratio 老内核不认：用 padding-bottom 撑方形（兼容口径） */
 .al-cell { position: relative; width: 100%; padding-bottom: 100%; border-radius: 12px; overflow: hidden; background: #f5f3f0; cursor: pointer; -webkit-tap-highlight-color: transparent; }

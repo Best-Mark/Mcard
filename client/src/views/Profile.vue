@@ -44,6 +44,16 @@
         </div>
       </BottomSheet>
 
+    <!-- 邀请得时长弹层（全员）：一句话说明 + 复制邀请链接；能小就不大 -->
+    <BottomSheet :show="inviteOpen" @update:show="inviteOpen = $event">
+      <div class="pf-invite">
+        <b class="pf-invite-t">邀请好友 · 得套餐时长</b>
+        <p class="small muted" style="margin:8px 0 0">把邀请链接发给好友，好友注册成功后你的套餐自动延长。分享名片或任意页面也会自动带上你的邀请码。</p>
+        <p v-if="auth.isPromoter" class="small muted" style="margin:8px 0 0">你是推广员：好友开通套餐还可获得返佣收益，前往推广中心查看。</p>
+        <button type="button" class="btn btn-primary pf-invite-btn" :disabled="inviteBusy" @click="copyInvite">{{ inviteBusy ? '准备中…' : '复制邀请链接' }}</button>
+      </div>
+    </BottomSheet>
+
       <!-- 齿轮底部菜单：只放真正的设置（账号资料/关于/退出登录）。
            个人中心功能全部直接铺在页面里，不进设置弹层（2026-11-28 用户定稿） -->
       <BottomSheet :show="gearMenuOpen" @update:show="gearMenuOpen = $event">
@@ -131,6 +141,11 @@
 
     <div class="pf-group">
       <div class="pf-group-title">账号与服务</div>
+      <!-- 邀请得时长（2026-11-30 权益引导，全员可见）：返佣话术只对推广员出现（弹层内一行） -->
+      <button class="pf-cell" @click="inviteOpen = true">
+        <i class="pf-cell-ico"><AppIcon name="share" :size="20" /></i><span class="pf-cell-t">邀请好友得时长</span>
+        <span class="pf-cell-extra">好友注册，套餐自动延长</span><span class="pf-cell-arrow">›</span>
+      </button>
       <router-link to="/me/notifications" class="pf-cell" :class="{ 'has-badge': unread > 0 }">
         <i class="pf-cell-ico"><AppIcon name="bell" :size="20" /></i><span class="pf-cell-t">消息通知</span>
         <span v-if="unread > 0" class="pf-cell-badge">{{ unread > 99 ? '99+' : unread }}</span>
@@ -151,9 +166,30 @@ import api from '../api'
 import { auth, toggleDrawer, showToast, logout } from '../store'
 import AppIcon from '../components/AppIcon.vue'
 import BottomSheet from '../components/BottomSheet.vue'
+import { loadMyInviteCode } from '../utils/invite'
 
 const router = useRouter()
 const card = ref(null)
+// 邀请得时长（2026-11-30 权益引导，全员）：复制邀请链接；返佣话术仅推广员（模板 v-if auth.isPromoter）
+const inviteOpen = ref(false)
+const inviteBusy = ref(false)
+async function copyInvite() {
+  if (inviteBusy.value) return
+  inviteBusy.value = true
+  try {
+    const code = await loadMyInviteCode()
+    if (!code) { showToast('邀请码还没生成，稍后再试', 'error'); return }
+    const link = `${location.origin}/?invite=${code}`
+    try { await navigator.clipboard.writeText(link) }
+    catch {
+      // 老内核无 clipboard API：隐藏 textarea 兜底复制
+      const ta = document.createElement('textarea')
+      ta.value = link; ta.style.position = 'fixed'; ta.style.opacity = '0'
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove()
+    }
+    showToast('邀请链接已复制，发给好友即可', 'success')
+  } catch { showToast('复制失败，请重试', 'error') } finally { inviteBusy.value = false }
+}
 const avatar = ref('')
 const avatarSaving = ref(false)
 const avatarMenuOpen = ref(false)
@@ -335,6 +371,10 @@ function goQr() {
 .pf-cell:last-child { border-bottom: 0; }
 .pf-cell:active { background: #f1f5f9; }
 .pf-cell-ico { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; text-align: center; font-style: normal; font-size: 17px; color: var(--primary); flex-shrink: 0; }
+/* 邀请得时长弹层（轻量：标题+说明+主按钮，内容不贴边） */
+.pf-invite { padding: 20px 20px 24px; }
+.pf-invite-t { font-size: 16px; letter-spacing: .02em; }
+.pf-invite-btn { width: 100%; margin-top: 14px; }
 .pf-cell-ico-qr { display: inline-flex; align-items: center; justify-content: center; }
 .pf-cell-promo .pf-cell-ico { color: #b8860b; }
 .pf-cell-t { flex: 1; min-width: 0; }

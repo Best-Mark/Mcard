@@ -6,6 +6,8 @@
 // 周年庆答谢/招商加盟/新品发布/体验课引流/民宿度假，共 20 套；每套 3 页不超免费页数上限。
 // 图一律空串：渲染层对空图有渐变占位（accent 驱动），用户上传后即替换；文案是「可直接用」的成稿示例，
 // 用户改字即可发布——模板质量决定「30 秒出片」体验，改文案时保持口语化、避免营销八股。
+// 免费分层（2026-11-30 权益定稿）：free:true = 文字类模板（无 gallery/hero 图块）免费可用；
+// 未标记的模板为会员专享——免费用户创建时服务端拦（routes/h5.js POST），前端模板选择处显示会员标并引导开通。
 const P = (...blocks) => ({ blocks })
 const B = (type, fields = {}) => ({ type, ...fields })
 
@@ -86,7 +88,7 @@ const TEMPLATES = [
     ]
   },
   {
-    key: 'event', name: '活动邀约', industry: '通用', accent: '#4338ca', theme: 'classic',
+    key: 'event', name: '活动邀约', industry: '通用', accent: '#4338ca', theme: 'classic', free: true,
     desc: '时间地点议程清晰，扫码即达',
     pages: [
       P(

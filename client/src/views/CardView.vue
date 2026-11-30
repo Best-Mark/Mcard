@@ -50,6 +50,7 @@
         :qr-url="full ? (qrApi + '/qr.png?size=200&v=' + qrStamp) : ''"
         :full="full" :interactive="full && !embed" :quick-edit="!!owner && !embed"
         @qr="qrModal = true" @edit-field="openQuickEdit"
+        @plans="goPlans"
         @copy="copy" @tel="tel" @sms="sms" @mailto="mailto"
         @open-gallery="openGallery" @open-material="openMaterial" @map="openMapSheet"
       >
@@ -459,6 +460,8 @@ const backChars = ['名', '片', '集', '市']
 const backAria = '名片集市'
 const embed = props.embed
 const owner = props.owner
+// 名片卡「未开通/已到期」徽标点击（2026-11-30 权益引导）：仅持有者场景跳开通/续期页，访客视图不接线
+function goPlans() { if (owner) router.push('/me/plans') }
 // 是否渲染公开页整页内容：owner 模式与公开页完全一致，只有 embed 才裁成头部
 // 公开页（/c/:slug）对任何人都渲染访客视图（含管理员）：编辑能力收在管理后台自己的界面里，
 // 决不在访客页面上出现编辑控件——管理员看到别人的名片带编辑项会被理解为权限越界（用户 2026-11-30 明确）。

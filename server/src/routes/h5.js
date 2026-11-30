@@ -174,6 +174,8 @@ router.post('/', authRequired, (req, res) => {
   const count = db.prepare('SELECT COUNT(*) n FROM h5_pages WHERE user_id = ?').get(req.user.id).n
   if (count >= lim.maxH5) return fail(res, 400, lim.paid ? `最多创建 ${lim.maxH5} 个宣传页` : '免费版最多创建 1 个宣传页，开通套餐解锁更多')
   const tpl = req.body?.template_key ? getTemplate(req.body.template_key) : null
+  // 免费限文字类模板（2026-11-30 权益分层）：图型模板为会员专享，创建前拦（空白页不受限）
+  if (tpl && !tpl.free && !lim.paid) return fail(res, 403, '该模板为会员专享，开通套餐解锁全部模板')
   // 模板的 accent/transition 要随 pages 一起进清洗（原先只传 pages，模板主色/切换动效建完即丢）
   const schema = sanitizeSchema(tpl ? { accent: tpl.accent, transition: tpl.transition, pages: tpl.pages } : req.body?.schema, lim.maxPages)
   const title = str(req.body?.title || tpl?.name || '我的宣传页', 40)

@@ -40,7 +40,8 @@
       <button v-if="qrUrl" class="cv-qr-entry" type="button" @click="$emit('qr')" title="扫码打开名片 · 点击放大" aria-label="查看名片二维码">
         <img :src="qrUrl" alt="名片二维码" />
       </button>
-      <span v-if="!card.active" class="badge warn cv-status">未开通 / 已到期</span>
+      <!-- 未开通/已到期徽标可点（2026-11-30 权益引导）：点击发 plans 事件，由持有者场景跳开通页；访客场景不接线即无动作 -->
+      <button v-if="!card.active" class="badge warn cv-status cv-status-btn" type="button" title="去开通 / 续期" @click.stop="$emit('plans')">未开通 / 已到期</button>
     </div>
 
     <!-- 各页面特有辅助块（未开通提示/集市展示状态）由 slot 注入，卡片本体不含业务流程 -->
@@ -167,7 +168,7 @@ const props = defineProps({
   // 集合型数据（更多链接/相册）走独立管理弹层。公开页/编辑预览/配色预览默认 false，行为零变化。
   quickEdit: { type: Boolean, default: false }
 })
-const emit = defineEmits(['copy', 'tel', 'sms', 'mailto', 'qr', 'open-gallery', 'open-material', 'map', 'edit-field'])
+const emit = defineEmits(['copy', 'tel', 'sms', 'mailto', 'qr', 'open-gallery', 'open-material', 'map', 'edit-field', 'plans'])
 
 const quickField = ref('')
 const qeOn = key => props.quickEdit && quickField.value === key

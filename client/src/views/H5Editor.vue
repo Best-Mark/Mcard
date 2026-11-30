@@ -259,10 +259,11 @@
         <div class="he-tpl-list">
           <button v-for="t in templates" :key="t.key" class="he-tpl" :disabled="applying" @click="applyTpl(t)">
             <span class="he-tpl-dot" :style="{ background: t.accent }"></span>
-            <span class="he-tpl-t"><b>{{ t.name }}</b><span class="small muted">{{ t.industry }} · {{ t.desc }}</span></span>
+            <span class="he-tpl-t"><b>{{ t.name }}<span v-if="!paid && !t.free" class="he-tpl-lock">会员专享</span></b><span class="small muted">{{ t.industry }} · {{ t.desc }}</span></span>
             <i>›</i>
           </button>
         </div>
+        <router-link v-if="!paid" to="/me/plans" class="small he-up-link" style="display:inline-block;margin-top:10px">开通套餐解锁全部模板 ›</router-link>
       </div>
     </BottomSheet>
 
@@ -1034,6 +1035,8 @@ async function openTpls() {
 const tplConfirm = ref(null)
 function applyTpl(t) {
   if (applying.value) return
+  // 免费限文字类模板（2026-11-30 权益分层）：会员专享模板不进确认流程，点中即引导开通
+  if (!paid.value && !t.free) { showToast('该模板为会员专享，开通套餐解锁全部模板', 'error'); return }
   tplConfirm.value = t
 }
 function confirmApplyTpl() {
@@ -1197,6 +1200,9 @@ watch(() => route.params.id, () => { if (route.name === 'h5-editor') location.re
 .he-tpl:active { border-color: var(--primary, #a62b2b); }
 .he-tpl-dot { width: 14px; height: 14px; flex: 0 0 14px; border-radius: 50%; }
 .he-tpl-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+/* 会员专享模板标（免费用户可见，点中引导开通） */
+.he-tpl-lock { font-size: 11px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+.he-up-link { color: var(--primary, #a62b2b); font-weight: 700; text-decoration: none; }
 .he-tpl i { font-style: normal; color: #9ca3af; }
 /* 整套配色色板预览点 */
 .he-pal-dots { display: flex; gap: 4px; flex: 0 0 auto; }

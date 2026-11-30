@@ -51,13 +51,15 @@
         <h3>选择模板</h3>
         <p class="small muted" style="margin-top:-4px">套用后所有文字图片都能改</p>
         <div class="h5l-tpl-grid">
-          <button v-for="t in templates" :key="t.key" class="h5l-tpl" :disabled="creating" @click="create(t)">
+          <button v-for="t in templates" :key="t.key" class="h5l-tpl" :class="{ locked: !paid && !t.free }" :disabled="creating" @click="create(t)">
+            <span v-if="!paid && !t.free" class="h5l-tpl-lock">会员专享</span>
             <span class="h5l-tpl-dot" :style="{ background: t.accent }"></span>
             <b>{{ t.name }}</b>
             <span class="small muted">{{ t.industry }} · {{ t.desc }}</span>
           </button>
           <button class="h5l-tpl" :disabled="creating" @click="create(null)"><b>空白页</b><span class="small muted">从零开始搭</span></button>
         </div>
+        <router-link v-if="!paid" to="/me/plans" class="h5l-up" style="display:inline-block;margin-top:10px">开通套餐解锁全部模板 ›</router-link>
         <button class="btn btn-ghost" style="margin-top:14px" @click="newOpen = false">取消</button>
       </div>
     </div>
@@ -99,6 +101,8 @@ async function load() {
 }
 async function create(tpl) {
   if (creating.value) return
+  // 免费限文字类模板（2026-11-30 权益分层）：会员专享模板不发请求，点中即引导开通（服务端同口径硬闸门）
+  if (tpl && !paid.value && !tpl.free) { showToast('该模板为会员专享，开通套餐解锁全部模板', 'error'); return }
   creating.value = true
   try {
     const { data } = await api.post('/api/h5', tpl ? { template_key: tpl.key, title: tpl.name } : {})
@@ -173,5 +177,8 @@ function fmt(s) { return String(s || '').replace('T', ' ').slice(5, 16) }
 .h5l-tpl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
 .h5l-tpl:active { border-color: var(--primary, #a62b2b); }
 .h5l-tpl-dot { width: 12px; height: 12px; border-radius: 50%; }
+/* 会员专享模板：免费用户可见但带标，点中引导开通（不发请求） */
+.h5l-tpl.locked { background: #fbfaf7; }
+.h5l-tpl-lock { align-self: flex-start; font-size: 11px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 2px 8px; }
 @media (min-width: 720px) { .h5l-tpl-grid { grid-template-columns: repeat(3, 1fr); } }
 </style>

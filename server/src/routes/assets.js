@@ -14,6 +14,15 @@ const MAX_GROUPS = 30
 const MAX_ITEMS = 500
 const cleanName = s => String(s || '').trim().slice(0, 12)
 
+// 免费分层（2026-11-30 权益定稿）：素材库免费最多 3 张，超出入库拦截；套餐口径与 cards.cardPlanActive 同源。
+const FREE_ASSET_MAX = 3
+function planActiveOfUser(userId) {
+  const card = db.prepare('SELECT status, expires_at FROM cards WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(userId)
+  if (!card || card.status !== 'active') return false
+  if (!card.expires_at) return true
+  return new Date(String(card.expires_at).replace(' ', 'T') + 'Z') >= new Date()
+}
+
 // 分组带素材计数（含未分组虚拟项由前端拼装），列表/弹层一次请求全带回
 function groupsOf(userId) {
   return db.prepare(`
@@ -40,7 +49,12 @@ router.get('/', authRequired, wrap(async (req, res) => {
     if (!own) items = []
     else items = db.prepare('SELECT id, url, name, width, height, group_id FROM user_assets WHERE user_id = ? AND group_id = ? ORDER BY id DESC LIMIT ?').all(userId, gid, MAX_ITEMS)
   }
-  ok(res, { groups: groupsOf(userId), items })
+  ok(res, {
+    groups: groupsOf(userId),
+    items,
+    total: db.prepare('SELECT COUNT(*) n FROM user_assets WHERE user_id = ?').get(userId).n,
+    plan: { active: planActiveOfUser(userId), freeMax: FREE_ASSET_MAX }
+  })
 }))
 
 // 入库：同用户同 URL 去重（重复上传同名文件地址不同会各占一条；外链同地址只留一条）
@@ -57,6 +71,11 @@ router.post('/', authRequired, wrap(async (req, res) => {
   }
   const dup = db.prepare('SELECT id, url, name, width, height, group_id FROM user_assets WHERE user_id = ? AND url = ?').get(userId, url)
   if (dup) return ok(res, dup)
+  // 免费限量：去重后仍未入库过且已达免费上限 → 拦（存量超限用户删到上限以下即可继续用）
+  if (!planActiveOfUser(userId)) {
+    const n = db.prepare('SELECT COUNT(*) n FROM user_assets WHERE user_id = ?').get(userId).n
+    if (n >= FREE_ASSET_MAX) return fail(res, 403, `免费版素材库最多 ${FREE_ASSET_MAX} 张，开通套餐解锁更多`)
+  }
   const width = Number(req.body?.width) || 0
   const height = Number(req.body?.height) || 0
   const size = Number(req.body?.size) || 0
