@@ -201,21 +201,25 @@ router.get('/public/market', wrap((req, res) => {
   const tokens = q ? tokenizeQuery(q) : []
   const relevance = new Map()
   if (tokens.length) {
-    // 宣传页并入检索（2026-11-30 用户定稿）：已发布 + 已关联名片的宣传页标题与页面文本
-    // 也算这张名片的内容（场景：发布招聘宣传页，搜「招聘」/岗位名能找到名片）。
-    // 每卡最多取 6 条（与名片公开页 promos[] 上限同口径）；宣传页单独计分，命中权重低于名片本体。
+    // 宣传页并入检索（2026-11-30 用户定稿）：已发布 + 已关联名片的宣传页也算这张名片的内容。
+    // 提取不看模板类型（请柬/招聘/任意模板的页面文本都算，走 els/blocks 实际内容），
+    // 每卡最多取 6 条（与名片公开页 promos[] 上限同口径）。
+    // 权重低于名片本体（用户定稿「降低权重」防误命中）：标题 0.6 / 页面文本 0.3。
     const promoStmt = db.prepare("SELECT title, schema FROM h5_pages WHERE card_id = ? AND status = 'published' AND card_linked = 1 ORDER BY updated_at DESC, id DESC LIMIT 6")
     rows = rows.filter(r => {
       const hay = [r.name, r.name_en, r.title, r.company, r.bio, r.company_intro, r.city, r.tags, r.industry]
         .filter(Boolean).join(' ')
       let s = relevanceScore(q, tokens, hay)
-      let promoHay = ''
+      let promoTitle = ''
+      let promoText = ''
       for (const p of promoStmt.all(r.id)) {
         const { title, text } = extractPromoSearch(p)
-        promoHay += (title ? title + ' ' : '') + (text ? text + ' ' : '')
+        if (title) promoTitle += title + ' '
+        if (text) promoText += text + ' '
       }
-      if (promoHay.trim()) s += relevanceScore(q, tokens, promoHay)
-      if (s > 0) { relevance.set(r.id, s); return true }
+      if (promoTitle.trim()) s += relevanceScore(q, tokens, promoTitle) * 0.6
+      if (promoText.trim()) s += relevanceScore(q, tokens, promoText) * 0.3
+      if (s > 0) { relevance.set(r.id, Math.round(s)); return true }
       return false
     })
   }
