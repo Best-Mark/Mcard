@@ -341,6 +341,8 @@ async function preloadDefaultRegion() {
   if (form.value.province || form.value.city || form.value.district) return // 三联非空：默认用自己填的地区
   try {
     const pos = await refreshPosition()
+    // 定位链全部失败会回落「上海」假坐标（source=default）：那不是「当前定位到的值」，保持滚轮回落首项
+    if (!pos.source || pos.source === 'default') return
     const addr = await reverseGeocode(pos.lat, pos.lng)
     if (addr && addr.province) {
       defaultRegion.value = { province: addr.province || '', city: addr.city || '', district: addr.district || '' }

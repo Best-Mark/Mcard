@@ -191,7 +191,7 @@
         <p v-if="qeConf.hint" class="small muted qe-hint">{{ qeConf.hint }}</p>
         <label v-if="qeKey === 'address'" class="qe-field">
           <span>省 / 市 / 区（三联选择）</span>
-          <button type="button" class="qe-region-btn" @click="qeRegionOpen = true">{{ qeRegionPath }}</button>
+          <button type="button" class="qe-region-btn" @click="openQeRegion">{{ qeRegionPath }}</button>
         </label>
         <!-- 图片字段：点图即换、右上角 × 移除（无旁挂按钮），多图并排一行——弹层能小就不大 -->
         <div v-if="qeImgFields.length" class="qe-img-row">
@@ -217,7 +217,7 @@
          后渲染 Teleport 在上层，盖住快捷编辑弹层；确定即回填并按地址补坐标 -->
     <BottomSheet :show="qeRegionOpen" @update:show="qeRegionOpen = $event">
       <RegionPicker
-        :province="qeRegion.province" :city="qeRegion.city" :district="qeRegion.district" :street="qeRegion.street"
+        :province="qeRegion.province || qeDefaultRegion.province" :city="qeRegion.city || qeDefaultRegion.city" :district="qeRegion.district || qeDefaultRegion.district" :street="qeRegion.street"
         @confirm="onQeRegionPicked"
         @close="qeRegionOpen = false"
       />
@@ -446,7 +446,7 @@ import { scanQrUrl } from '../utils/qr'
 import { loadQrStyles } from '../utils/qrStyles'
 // dock 翻转行的模板缩略（与配色风格页/编辑页同一份唯一真相源）
 import '../styles/template-thumbs.css'
-import { getCachedPosition, geocode } from '../utils/geo'
+import { refreshPosition, reverseGeocode, geocode } from '../utils/geo'
 import BottomSheet from '../components/BottomSheet.vue'
 import CardSheet from '../components/CardSheet.vue'
 import ImageField from '../components/ImageField.vue'
@@ -690,6 +690,27 @@ async function onQeImageInput(key, url) {
 const RegionPicker = defineAsyncComponent(() => import('../components/RegionPicker.vue'))
 const qeRegionOpen = ref(false)
 const qeRegion = ref({ province: '', city: '', district: '', street: '' })
+// 地区三联为空时的滚轮默认值（用户 2026-11-30 定稿）：名片地址为空就保持为空（定位值绝不自动写入名片），
+// 只是打开三联滚轮时默认停在「当前定位地区」的省/市/区（替代北京/北京/东城首项），未授权/失败回落首项。
+// 用缓存的定位（不强制刷新）解析省市区；定位到后 RegionPicker 按 props watch 自动跟过去。
+const qeDefaultRegion = ref({ province: '', city: '', district: '' })
+async function preloadQeDefaultRegion() {
+  if (qeDefaultRegion.value.province) return // 已定位到默认地区
+  if (qeRegion.value.province || qeRegion.value.city || qeRegion.value.district) return // 已选地区：用自己选的
+  try {
+    const pos = await refreshPosition()
+    // 定位链全部失败会回落「上海」假坐标（source=default）：那不是「当前定位到的值」，保持滚轮回落首项
+    if (!pos.source || pos.source === 'default') return
+    const addr = await reverseGeocode(pos.lat, pos.lng)
+    if (addr && addr.province) {
+      qeDefaultRegion.value = { province: addr.province || '', city: addr.city || '', district: addr.district || '' }
+    }
+  } catch { /* 未授权/定位失败：滚轮保持列表首项，下次打开再试 */ }
+}
+function openQeRegion() {
+  qeRegionOpen.value = true
+  preloadQeDefaultRegion()
+}
 const qeGeo = ref(null) // geocode 成功的坐标 { latitude, longitude }；失败不动原坐标（与编辑页一致不阻塞）
 const qeRegionPath = computed(() => {
   const r = qeRegion.value
