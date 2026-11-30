@@ -178,7 +178,7 @@
                 <td>{{ c.views }}</td><td>{{ c.expires_at || '终身' }}</td>
                 <td><button class="btn btn-sm btn-ghost" :disabled="busy" @click="setCardStatus(c, 'disabled')">停用</button>
                     <button class="btn btn-sm btn-ok" :disabled="busy" @click="setCardStatus(c, 'active')">启用</button>
-                    <a class="btn btn-sm btn-ghost" :href="'/c/' + c.slug" target="_blank" rel="noopener" title="打开名片页即可编辑（管理员身份自动显示编辑栏）">编辑</a></td>
+                    <button class="btn btn-sm btn-ghost" :disabled="cardEditBusy" @click="openCardEdit(c)">编辑资料</button></td>
               </tr></tbody></table></div>
             <div v-if="!cards.length" class="empty">没有符合条件的名片</div>
           </div>
@@ -625,6 +625,35 @@
         </div>
       </div>
     </div>
+    <!-- 代编辑用户名片（2026-11-30）：编辑能力只出现在后台自己的界面里，绝不铺到公开名片页
+         （公开页对任何人都渲染访客视图——管理员看到别人的名片带编辑项会被理解为权限越界）。
+         保存走 PUT /api/admin/cards/:id，服务端复用 /mine 同一套字段白名单与校验。 -->
+    <div v-if="cardEditModal" class="modal-mask" @click.self="cardEditModal = false">
+      <div class="modal">
+        <h3>编辑名片资料 <span class="small muted mono">{{ cardEditSlug }}</span></h3>
+        <div class="grid2">
+          <div class="field"><label>姓名</label><input v-model.trim="cardEditForm.name" class="input" maxlength="30" /></div>
+          <div class="field"><label>英文名</label><input v-model.trim="cardEditForm.name_en" class="input" maxlength="40" /></div>
+          <div class="field"><label>职位</label><input v-model.trim="cardEditForm.title" class="input" maxlength="40" /></div>
+          <div class="field"><label>部门</label><input v-model.trim="cardEditForm.department" class="input" maxlength="40" /></div>
+          <div class="field"><label>公司 / 品牌</label><input v-model.trim="cardEditForm.company" class="input" maxlength="60" /></div>
+          <div class="field"><label>手机号</label><input v-model.trim="cardEditForm.mobile" class="input" maxlength="30" /></div>
+          <div class="field"><label>座机</label><input v-model.trim="cardEditForm.phone" class="input" maxlength="30" /></div>
+          <div class="field"><label>邮箱</label><input v-model.trim="cardEditForm.email" class="input" maxlength="80" /></div>
+          <div class="field"><label>微信号</label><input v-model.trim="cardEditForm.wechat" class="input" maxlength="40" /></div>
+          <div class="field"><label>WhatsApp</label><input v-model.trim="cardEditForm.whatsapp" class="input" maxlength="30" /></div>
+          <div class="field"><label>地址</label><input v-model.trim="cardEditForm.address" class="input" maxlength="120" /></div>
+          <div class="field"><label>公司主页</label><input v-model.trim="cardEditForm.website" class="input" maxlength="200" /></div>
+        </div>
+        <div class="field"><label>简介</label><textarea v-model.trim="cardEditForm.bio" class="textarea" rows="4" maxlength="1000"></textarea></div>
+        <div class="field"><label>标签（逗号分隔，最多 8 个）</label><input v-model.trim="cardEditTags" class="input" /></div>
+        <p class="small muted">头像 / LOGO / 二维码样式 / 模板配色等属于用户的个性化设置，不在代编辑范围；保存后用户侧按「消息通知」里配置的汇总间隔收到更新提醒。</p>
+        <div class="btn-row" style="justify-content:flex-end;margin-top:16px">
+          <button class="btn btn-ghost" @click="cardEditModal = false">取消</button>
+          <button class="btn btn-primary" :disabled="cardEditBusy" @click="saveCardEdit">{{ cardEditBusy ? '保存中…' : '保存' }}</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -703,6 +732,10 @@ const migratePct = computed(() => migrate.value.total ? Math.round(((migrate.val
 const cardQ = ref(''); const cardStatus = ref(''); const orderStatus = ref('')
 const pkgModal = ref(false); const pkgForm = ref({}); const pkgFeatures = ref('')
 const pkgToggleBusy = ref(null) // 套餐上架开关防重入：同一时刻只允许一个请求，禁点期间按钮和逻辑双重拦截
+const cardEditModal = ref(false); const cardEditBusy = ref(false); const cardEditId = ref(null); const cardEditSlug = ref('')
+const cardEditForm = ref({ name: '', name_en: '', title: '', department: '', company: '', mobile: '', phone: '', email: '', wechat: '', whatsapp: '', address: '', website: '', bio: '' })
+const cardEditTags = ref('')
+const cardEditFields = ['name', 'name_en', 'title', 'department', 'company', 'mobile', 'phone', 'email', 'wechat', 'whatsapp', 'address', 'website', 'bio']
 const updateInfo = ref({}); const checkResult = ref(null); const updCfg = ref({})
 const updBusy = ref(false); const applyOpen = ref(false); const sideOpen = ref(false); const restartBusy = ref(false)
 const progress = ref({ kind: '', step: '', pct: 0, detail: '', done: false, error: '' })
@@ -1033,6 +1066,27 @@ async function setCardStatus(c, status) {
   busy.value = true
   try { await api.put(`/api/admin/cards/${c.id}/status`, { status }); await loadCards(); showToast('状态已更新', 'success') }
   catch (e) { showToast(e.message, 'error') } finally { busy.value = false }
+}
+// 代编辑名片资料：编辑能力只收在后台弹窗里，公开名片页（/c/:slug）对任何人都渲染访客视图
+function openCardEdit(c) {
+  cardEditId.value = c.id; cardEditSlug.value = c.slug || ''
+  const form = {}
+  for (const k of cardEditFields) form[k] = c[k] || ''
+  cardEditForm.value = form
+  cardEditTags.value = Array.isArray(c.tags) ? c.tags.join(',') : (c.tags || '')
+  cardEditModal.value = true
+}
+async function saveCardEdit() {
+  if (cardEditBusy.value || !cardEditId.value) return
+  cardEditBusy.value = true
+  try {
+    const payload = { ...cardEditForm.value }
+    payload.tags = cardEditTags.value.split(/[,，]/).map(s => s.trim()).filter(Boolean).slice(0, 8)
+    await api.put(`/api/admin/cards/${cardEditId.value}`, payload)
+    cardEditModal.value = false
+    await loadCards()
+    showToast('已保存', 'success')
+  } catch (e) { showToast(e.message, 'error') } finally { cardEditBusy.value = false }
 }
 async function markPaid(o) {
   if (busy.value) return
