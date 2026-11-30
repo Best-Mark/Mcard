@@ -332,13 +332,13 @@ async function onGalleryUpload(e) {
 const geoBusy = ref(false)
 const mapOpen = ref(false)
 const regionOpen = ref(false)
-// 首次填地址的默认地区（用户 2026-11-30 定稿）：名片还没选过地区时，打开地区滚轮前静默定位，
-// 把「当前所在地区」的省/市/区作为三联滚轮默认值；位置未授权或定位失败就留空，滚轮回落列表首项。
+// 地区三联为空时的默认值（用户 2026-11-30 定稿）：只要省/市/区还是空的（不限于字面上的第一次，
+// 后续清空重填同样适用），打开地区滚轮前静默定位，把「当前所在地区」的省/市/区作为三联默认值；
+// 位置未授权或定位失败就留空，滚轮回落列表首项。定位成功缓存 defaultRegion，后续打开不再重复定位。
 const defaultRegion = ref({ province: '', city: '', district: '' })
-let defaultRegionStarted = false
 async function preloadDefaultRegion() {
-  if (form.value.province || defaultRegionStarted) return
-  defaultRegionStarted = true
+  if (defaultRegion.value.province) return // 已定位到默认地区
+  if (form.value.province || form.value.city || form.value.district) return // 三联非空：默认用自己填的地区
   try {
     const pos = await refreshPosition()
     const addr = await reverseGeocode(pos.lat, pos.lng)
