@@ -161,8 +161,9 @@ router.get('/public/meta', wrap((req, res) => {
 }))
 
 // 名片集市元数据（行业清单 + 内置城市坐标）——固定路径，必须在 /public/:slug 之前
+// 不缓存（数据小、随版本更新，缓存会让城市表滞后到 1 小时后）
 router.get('/public/market/meta', wrap((req, res) => {
-  res.set('Cache-Control', 'public, max-age=3600')
+  res.set('Cache-Control', 'no-cache')
   ok(res, { industries: INDUSTRIES, cities: CITIES, hotCities: HOT_CITIES })
 }))
 

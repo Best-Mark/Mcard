@@ -53,7 +53,15 @@ const keyword = ref('')
 const activeLetter = ref('')
 const body = ref(null)
 
-const source = computed(() => (props.cities?.length ? props.cities : FALLBACK))
+// 城市清单 = 服务端 meta 与本地全量镜像合并去重（按城市名）：
+// meta 未更新/被 HTTP 缓存住时，本地镜像兜底保证全国城市都能搜到；choose 只传城市名，坐标由调用方按各自口径解析
+const source = computed(() => {
+  const remote = props.cities || []
+  const seen = new Set(remote.map(c => c.name))
+  const merged = remote.slice()
+  for (const c of FALLBACK) if (!seen.has(c.name)) merged.push(c)
+  return merged
+})
 const grouped = computed(() => {
   const map = {}
   for (const c of source.value) {
