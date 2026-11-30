@@ -25,10 +25,6 @@
     </div>
 
     <div class="mk-filters">
-      <div class="mk-search">
-        <input v-model="keyword" class="input" placeholder="搜姓名 / 公司 / 业务关键词，如「设计」「财税」" @keyup.enter="applyFilter" />
-        <button class="btn btn-primary btn-sm" :disabled="loading" @click="applyFilter">搜索</button>
-      </div>
       <div v-if="meta.industries.length" class="mk-chips">
         <ScrollChips>
           <button class="chip" :class="{ on: !industry }" @click="setIndustry('')">全部</button>
@@ -46,6 +42,20 @@
           <span class="mk-range-label">范围</span>
           <BottomSelect v-model="radiusKm" :options="RADIUS_OPTIONS" title="选择范围" :disabled="!distanceMode" trigger-class="select select-sm" @change="applyFilter" />
         </div>
+      </div>
+      <!-- 搜索框放筛选区最下：输入即 POI 地点联想，点建议把原点切到该地点按距离重查 -->
+      <div class="mk-search">
+        <div class="mk-search-wrap">
+          <input v-model="keyword" class="input" placeholder="搜姓名 / 公司 / 关键词 / 地点，如「设计」「万达广场」" autocomplete="off" @keyup.enter="onSearchEnter" @input="onKeywordInput" @focus="onKeywordFocus" @blur="onKeywordBlur" />
+          <div v-if="poiOpen && poiSearching" class="mk-poi mk-poi-loading">搜索地点中…</div>
+          <div v-else-if="poiOpen && poiList.length" class="mk-poi">
+            <button v-for="(p, i) in poiList" :key="i" class="mk-poi-item" @mousedown.prevent="pickPoi(p)" @touchstart.prevent="pickPoi(p)">
+              <span class="mk-poi-name">{{ p.name }}</span>
+              <span class="mk-poi-addr">{{ [p.district, p.address].filter(Boolean).join(' ') }}</span>
+            </button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" :disabled="loading" @click="applyFilter">搜索</button>
       </div>
     </div>
 
@@ -99,7 +109,7 @@
           <div class="mk-card-bottom"><span>查看名片 · 一键存入通讯录</span><span class="mk-arrow">›</span></div>
         </router-link>
 
-        <div v-if="list.length && list.length < total" class="mk-more small muted">已显示 {{ list.length }} / {{ total }}，可缩小筛选范围查看更多</div>
+        <div v-if="list.length && list.length < total" class="mk-more small muted">已显示 {{ list.length }} / {{ total }} 张</div>
       </template>
     </div>
 
@@ -273,6 +283,58 @@ async function load() {
 function applyFilter() { load() }
 function setIndustry(key) { industry.value = key; load() }
 
+// ---------- 搜索框 POI 地点联想（同 MapPicker 口径：/api/geo/poi/search，GCJ-02 坐标直用） ----------
+const poiList = ref([])
+const poiOpen = ref(false)
+const poiSearching = ref(false)
+let poiTimer = null
+let poiSeq = 0
+// 城市偏置：仅纯城市名时传（限定城市搜索），复合文本不传避免干扰
+const poiCityHint = computed(() => {
+  const c = city.value || currentCity.value || ''
+  return /[/、·]/.test(c) ? '' : c
+})
+function closePoi() { poiOpen.value = false; poiList.value = [] }
+function onKeywordFocus() { if (poiList.value.length) poiOpen.value = true }
+function onKeywordBlur() { setTimeout(() => { poiOpen.value = false }, 180) } // 延迟收起：给 mousedown/touchstart 选建议留时间
+function onKeywordInput() {
+  clearTimeout(poiTimer)
+  const q = keyword.value.trim()
+  if (!q) { closePoi(); return }
+  error.value = ''
+  const seq = ++poiSeq
+  poiTimer = setTimeout(async () => {
+    poiSearching.value = true
+    poiOpen.value = true
+    try {
+      const { data } = await api.get('/api/geo/poi/search', { params: { keyword: q, city: poiCityHint.value }, timeout: 5000 })
+      if (seq !== poiSeq) return // 过期响应丢弃
+      poiList.value = data?.data?.list || []
+    } catch {
+      if (seq !== poiSeq) return
+      poiList.value = []
+    } finally {
+      if (seq === poiSeq) poiSearching.value = false
+    }
+  }, 350)
+}
+function onSearchEnter() {
+  clearTimeout(poiTimer)
+  if (poiOpen.value && poiList.value.length) pickPoi(poiList.value[0])
+  else applyFilter()
+}
+function pickPoi(p) {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return
+  closePoi()
+  keyword.value = '' // 选中地点=按位置找，不再叠加关键词过滤
+  coords.value = { lat: p.lat, lng: p.lng }
+  city.value = ''
+  sort.value = 'distance'
+  resolveOriginPlace(p.lat, p.lng, true) // 蓝卡原点行与当前城市跟随该地点
+  showToast(`已按「${p.name}」附近排序`, 'success')
+  load()
+}
+
 async function relocate() {
   if (locating.value) return
   locating.value = true
@@ -379,8 +441,16 @@ onMounted(async () => {
 .mp-sheet-head button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f1f5f9; font-size: 18px; color: #64748b; cursor: pointer; }
 .mp-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; }
 .mk-filters { background: var(--bg-card, #fff); padding: 14px 16px 12px; border-bottom: 1px solid var(--line, #e8edf4); }
-.mk-search { display: flex; gap: 8px; }
+.mk-search { display: flex; gap: 8px; margin-top: 12px; }
 .mk-search .input { flex: 1; min-width: 0; }
+.mk-search-wrap { position: relative; flex: 1; min-width: 0; }
+/* POI 联想下拉（同 MapPicker 建议层形态）：浮在搜索框下方，输入即出 */
+.mk-poi { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 240px; overflow-y: auto; background: var(--bg-card, #fff); border: 1px solid var(--line, #f3f5f9); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
+.mk-poi-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line, #f3f5f9); }
+.mk-poi-item:last-child { border-bottom: 0; }
+.mk-poi-name { font-size: 13px; font-weight: 600; color: var(--text, #0f172a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mk-poi-addr { font-size: 11px; color: var(--muted, #6b7688); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mk-poi-loading { padding: 10px 12px; font-size: 12px; color: var(--muted, #6b7688); }
 .mk-chips { margin-top: 12px; }
 .chip { flex-shrink: 0; font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line, #e8edf4); background: var(--bg-page, #f4f6fb); color: var(--muted, #6b7688); }
 .chip.on { background: var(--primary, #2563eb); border-color: var(--primary, #2563eb); color: #fff; font-weight: 700; }
