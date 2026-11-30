@@ -382,8 +382,10 @@ onBeforeUnmount(() => {
 .mp-head-center span { font-size: 10px; color: #9ca3af; }
 .mp-head-ok { flex-shrink: 0; background: #22c55e; color: #fff; border: 0; border-radius: 999px; padding: 7px 18px; font-size: 14px; font-weight: 600; }
 .mp-head-ok:disabled { opacity: .5; }
-/* 地图区：占弹层剩余空间，深底路网图；无任何高德标识 */
-.mp-map-wrap { flex: 1; min-height: 0; position: relative; background: #111827; }
+/* 地图区：定高（半屏 40vh / 全屏 46vh），跟随弹层顶部起落——
+   展开全屏时搜索区紧贴地图下沿一起上移，多出的空间全部给下方列表（用户定稿） */
+.mp-map-wrap { flex: 0 0 auto; height: 40vh; position: relative; background: #111827; }
+.mp-sheet.is-full .mp-map-wrap { height: 46vh; }
 .mp-map { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #111827; }
 .mp-map :deep(.leaflet-control-attribution) { display: none; }
 /* 中心绿色定位标：针尖对准地图正中心 */
@@ -392,8 +394,8 @@ onBeforeUnmount(() => {
 .mp-locate { position: absolute; left: 12px; bottom: 16px; z-index: 500; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: transparent; color: #22c55e; cursor: pointer; }
 .mp-locate:disabled { opacity: .5; }
 .mp-locate span { font-size: 10px; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; }
-/* 下半区：搜索 + POI 列表（可滚动，上拖带动被 contain 拦住） */
-.mp-body { flex-shrink: 0; max-height: 46%; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 0; }
+/* 下半区：搜索 + POI 列表，弹性撑满地图以下空间（可滚动，上拖带动被 contain 拦住） */
+.mp-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 0; }
 .mp-search-row { display: flex; gap: 8px; }
 .mp-input-wrap { position: relative; flex: 1; min-width: 0; }
 .mp-search { width: 100%; }
