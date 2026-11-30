@@ -208,6 +208,7 @@ async function geocodeCityOrigin(name) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
     if (city.value !== name || coords.value) return // 期间切了城市/换了原点：丢弃过期结果
     coords.value = { lat, lng }
+    load() // 正解成功后按新原点刷新列表（兜底路径：城市不在内置表时不再停留在城市名过滤的旧结果）
   } catch { /* 正解失败：地图侧还有 region 兜底，列表走服务端城市名匹配 */ }
 }
 function setSort(s) {
