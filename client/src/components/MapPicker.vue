@@ -1,5 +1,27 @@
 <template>
   <div class="mp-wrap">
+    <div class="mp-map-wrap">
+      <div ref="mapEl" class="mp-map"></div>
+      <!-- 选点指针固定在地图正中心（相对地图容器，不受搜索栏高度影响） -->
+      <div class="mp-cross" aria-hidden="true">＋</div>
+      <!-- 左下角悬浮「当前位置」定位钮：永远实时重取当前实际位置（不是回到历史原点/出发点） -->
+      <button class="mp-locate" :disabled="loading || locating" title="重新定位到当前实际位置" @click="backToCurrent">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <circle cx="12" cy="12" r="10.5" />
+          <line x1="12" y1="1.5" x2="12" y2="9" />
+          <line x1="12" y1="15" x2="12" y2="22.5" />
+          <line x1="1.5" y1="12" x2="9" y2="12" />
+          <line x1="15" y1="12" x2="22.5" y2="12" />
+          <line x1="10.5" y1="4.5" x2="13.5" y2="4.5" />
+          <line x1="4.5" y1="10.5" x2="4.5" y2="13.5" />
+          <line x1="19.5" y1="10.5" x2="19.5" y2="13.5" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+        <span>{{ locating ? '定位中…' : '当前位置' }}</span>
+      </button>
+    </div>
+    <div class="mp-hint small muted">拖动地图让十字准星对准位置，点「用这里」确认</div>
+    <!-- 搜索框放最下面（地图在上、搜索在下），POI 建议向上弹出避免超出弹层 -->
     <div class="mp-search-row">
       <div class="mp-input-wrap">
         <input
@@ -28,27 +50,6 @@
       </div>
       <button class="btn btn-sm btn-primary" :disabled="loading" @click="useHere">用这里</button>
     </div>
-    <div class="mp-map-wrap">
-      <div ref="mapEl" class="mp-map"></div>
-      <!-- 选点指针固定在地图正中心（相对地图容器，不受搜索栏高度影响） -->
-      <div class="mp-cross" aria-hidden="true">＋</div>
-      <!-- 左下角悬浮「当前位置」定位钮：永远实时重取当前实际位置（不是回到历史原点/出发点） -->
-      <button class="mp-locate" :disabled="loading || locating" title="重新定位到当前实际位置" @click="backToCurrent">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
-          <circle cx="12" cy="12" r="10.5" />
-          <line x1="12" y1="1.5" x2="12" y2="9" />
-          <line x1="12" y1="15" x2="12" y2="22.5" />
-          <line x1="1.5" y1="12" x2="9" y2="12" />
-          <line x1="15" y1="12" x2="22.5" y2="12" />
-          <line x1="10.5" y1="4.5" x2="13.5" y2="4.5" />
-          <line x1="4.5" y1="10.5" x2="4.5" y2="13.5" />
-          <line x1="19.5" y1="10.5" x2="19.5" y2="13.5" />
-          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
-        </svg>
-        <span>{{ locating ? '定位中…' : '当前位置' }}</span>
-      </button>
-    </div>
-    <div class="mp-hint small muted">拖动地图让十字准星对准位置，点「用这里」确认</div>
     <div v-if="centerHint" class="mp-center small">{{ centerHint }}</div>
     <div v-if="error" class="mp-error small">{{ error }}</div>
   </div>
@@ -128,9 +129,9 @@ async function resolveStartCenter() {
       }
     } catch { /* 正解失败退回已有坐标 */ }
   }
-  // 2) 已有坐标（库里 GCJ-02，高德瓦片同坐标系，直接用）
+  // 2) 已有坐标（库里 GCJ-02，高德瓦片同坐标系，直接用）：不弹提示行，地图即原点无需说明
   if (Number.isFinite(props.lat) && Number.isFinite(props.lng)) {
-    return { lat: props.lat, lng: props.lng, zoom: 15, hint: '已在原点位置，可拖动微调', fromSaved: true }
+    return { lat: props.lat, lng: props.lng, zoom: 15, hint: '', fromSaved: true }
   }
   // 3) 当前定位（geo.js 四级降级，统一 GCJ-02，带超时兜底）
   try {
@@ -247,10 +248,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mp-wrap { position: relative; }
-.mp-search-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.mp-search-row { display: flex; gap: 8px; margin-top: 8px; }
 .mp-input-wrap { position: relative; flex: 1; min-width: 0; }
 .mp-search { width: 100%; }
-.mp-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 240px; overflow-y: auto; background: var(--bg-card, #fff); border: 1px solid var(--line, #e8edf4); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
+.mp-suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 30; max-height: 240px; overflow-y: auto; background: var(--bg-card, #fff); border: 1px solid var(--line, #f3f5f9); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.14); }
 .mp-suggest-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line, #eef2f7); }
 .mp-suggest-item:last-child { border-bottom: 0; }
 .mp-sg-name { font-size: 13px; font-weight: 600; color: var(--text, #0f172a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
