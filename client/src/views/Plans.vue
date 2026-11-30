@@ -7,7 +7,7 @@
     </header>
     <div class="container" style="margin-top:20px">
       <div class="hint" style="margin-bottom:16px">
-        套餐按<b>时段</b>计费，支付后立即开通；到期前可随时续期，剩余时长会与新套餐叠加，不会浪费。
+        套餐按<b>时段</b>计费，支付后立即生效；到期前可随时续订，剩余时长会与新套餐叠加，不会浪费。
       </div>
       <div v-if="loadError" class="card card-pad center" style="margin-bottom:14px">
         <b>套餐加载失败</b><p class="small muted">{{ loadError }}</p>
@@ -16,8 +16,8 @@
       <div v-else-if="!loading && !packages.length" class="card card-pad center">暂无可选套餐</div>
       <!-- 终身会员提示（2026-11-27 用户定稿）：开通终身后不再提示/提供任何续费入口，购买按钮禁用 -->
       <div v-if="isLifetime" class="card card-pad lifetime-tip">
-        <b>🎉 您已开通终身会员</b>
-        <p class="small muted" style="margin-top:6px">所有功能长期可用，无需续费。下方订单记录保留可查。</p>
+        <b>🎉 您已订阅终身会员</b>
+        <p class="small muted" style="margin-top:6px">所有功能长期可用，无需续订。下方订单记录保留可查。</p>
       </div>
       <!-- 套餐到期提示（2026-11-30 用户定稿口径）：即将到期/已到期统一话术，点明图片空间、资料与集市后果 -->
       <div v-else-if="expiryState === 'soon'" class="card card-pad expiry-tip warn">
@@ -38,7 +38,7 @@
           <div class="price"><small>¥</small>{{ (p.price_cents / 100).toFixed(p.price_cents % 100 ? 2 : 0) }}<span>/ {{ p.duration_days === 0 ? '永久' : p.duration_days + ' 天' }}</span></div>
           <ul><li v-for="f in p.features" :key="f">✓ {{ f }}</li></ul>
           <button class="btn btn-block" :class="p.sort === 3 ? 'btn-primary' : 'btn-ghost'" :disabled="busy === p.id || isLifetime" @click="buy(p)">
-            {{ isLifetime ? '终身会员无需开通' : busy === p.id ? '下单中…' : (p.price_cents <= 0 ? '免费开通' : '立即开通') }}
+            {{ isLifetime ? '终身会员无需订阅' : busy === p.id ? '下单中…' : (p.price_cents <= 0 ? '免费订阅' : '立即订阅') }}
           </button>
         </div>
       </div>
@@ -132,10 +132,10 @@ async function buy(p) {
   try {
     const pref = payPreference()
     const { data } = await api.post('/api/orders', { package_id: p.id, ...pref })
-    // 0 元套餐：服务端已直接免费开通，不再跳支付页（否则会看到「等待支付」误导）
+    // 0 元套餐：服务端已直接免费生效，不再跳支付页（否则会看到「等待支付」误导）
     const body = data.data
     if (body.free || body.pay?.mode === 'free' || body.order?.status === 'paid') {
-      showToast(`「${p.name}」已免费开通`, 'success')
+      showToast(`「${p.name}」已免费订阅`, 'success')
       await loadOrders()
       return
     }
