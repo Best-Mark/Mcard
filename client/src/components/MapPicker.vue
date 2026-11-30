@@ -336,6 +336,8 @@ function onInput() {
       })
       if (seq !== suggestSeq) return // 过期响应丢弃
       suggestions.value = data?.data?.list || []
+      // 输入关键词出结果即自动切全屏（用户定稿）：给搜索列表足够展示空间
+      if (suggestions.value.length) sheetFull.value = true
       if (!suggestions.value.length) error.value = '未找到相关地点，可直接拖动地图选点'
     } catch {
       if (seq !== suggestSeq) return
