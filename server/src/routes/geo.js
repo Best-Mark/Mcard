@@ -57,6 +57,18 @@ router.get('/poi/search', wrap(async (req, res) => {
   }
 }))
 
+// 周边默认 POI（地图选点打开即展示附近地点，SMARTBNB 同款）：公开，按离中心点距离升序
+router.get('/poi/nearby', wrap(async (req, res) => {
+  const lat = Number(req.query.lat), lng = Number(req.query.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return ok(res, { list: [] })
+  try {
+    const list = await geo.nearbyPoi(lat, lng, Number(req.query.radius) || 1000)
+    ok(res, { list })
+  } catch (e) {
+    fail(res, 503, e.message || '周边 POI 搜索失败')
+  }
+}))
+
 // 行政区划全量树（公开，供省市区级联选择器；数据量小，1 小时缓存）
 router.get('/regions', wrap((_req, res) => {
   res.set('Cache-Control', 'public, max-age=3600')

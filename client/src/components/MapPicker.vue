@@ -53,6 +53,29 @@
             />
           </div>
         </div>
+        <!-- 默认附近 POI（SMARTBNB 同款）：未输入关键词时列出地图中心周边地点（全类目、按距离升序），点选即飞过去 -->
+        <div v-if="!query.trim() && nearbyList.length" class="mp-poi-list">
+          <div class="mp-sg-header">{{ suggestCityLabel }} · 附近地点</div>
+          <button
+            v-for="(p, i) in nearbyList"
+            :key="'n' + i"
+            class="mp-poi-item"
+            @mousedown.prevent="pickSuggestion(p)"
+            @touchstart.prevent="pickSuggestion(p)"
+          >
+            <span class="mp-poi-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+            </span>
+            <span class="mp-poi-info">
+              <span class="mp-poi-name">{{ p.name }}</span>
+              <span class="mp-poi-sub">{{ [p.type, p.district || p.address].filter(Boolean).join(' · ') }}</span>
+            </span>
+            <span v-if="p.distance != null" class="mp-poi-dist">{{ fmtPoiDist(p.distance) }}</span>
+          </button>
+        </div>
+        <div v-else-if="!query.trim() && nearbyLoading" class="mp-poi-loading">正在找附近地点…</div>
         <!-- POI 列表（SMARTBNB CityPicker 同款）：城市偏置内搜索、按离当前地图中心距离升序；点建议飞过去，坐标以「确定」的地图中心为准 -->
         <div v-if="suggestOpen && suggestions.length" class="mp-poi-list">
           <div class="mp-sg-header">{{ suggestCityLabel }} · {{ query.trim() || '搜索结果' }}</div>
@@ -173,6 +196,7 @@ async function backToCurrent() {
       centerHint.value = '已回到当前实际位置，可拖动微调后点「确定」'
       closeSuggest()
       scheduleCenterLabel() // 逆编码实际位置：头部地名与 POI 偏置城市跟随（人在哪城市，POI 就是哪城市）
+      scheduleNearby()
     } else {
       error.value = '定位失败，请检查定位权限，或直接拖动地图选点'
     }
@@ -227,8 +251,9 @@ async function initMap() {
       subdomains: ['1', '2', '3', '4'],
       maxZoom: 18
     }).addTo(map)
-    map.on('dragend', () => { touched = true; centerHint.value = ''; closeSuggest(); scheduleCenterLabel() })
+    map.on('dragend', () => { touched = true; centerHint.value = ''; closeSuggest(); scheduleCenterLabel(); scheduleNearby() })
     resolveCenterLabel()
+    scheduleNearby(150) // 打开即出附近地点（SMARTBNB 同款）
     loading.value = false
   } catch (e) {
     error.value = '地图加载失败，请检查网络'
@@ -330,16 +355,46 @@ function onEnter() {
 function pickSuggestion(p) {
   if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return
   closeSuggest()
+  query.value = '' // 选中后清空搜索词，回到「附近地点」默认列表（中心已飞到所选地点）
   touched = true
   centerHint.value = ''
   error.value = ''
   map?.flyTo([p.lat, p.lng], 16, { duration: 0.6 })
   scheduleCenterLabel()
+  scheduleNearby()
 }
 
 function fmtPoiDist(m) {
   if (m == null) return ''
   return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`
+}
+
+// ---------- 默认附近 POI（SMARTBNB 同款）----------
+// 未输入关键词时列出地图中心 1km 内全类目地点（place/around，按距离升序）；
+// 打开弹窗、拖动地图、回到实际位置后自动刷新，让「附近」始终是地图当前所在处。
+const nearbyList = ref([])
+const nearbyLoading = ref(false)
+let nearbyTimer = null
+let nearbySeq = 0
+function scheduleNearby(delay = 700) {
+  clearTimeout(nearbyTimer)
+  nearbyTimer = setTimeout(loadNearby, delay) // 与拖动防抖错峰，避免拖一次打两套接口
+}
+async function loadNearby() {
+  const c = map?.getCenter()
+  if (!c || !Number.isFinite(c.lat)) return
+  const seq = ++nearbySeq
+  nearbyLoading.value = true
+  try {
+    const { data } = await api.get('/api/geo/poi/nearby', { params: { lat: c.lat, lng: c.lng, radius: 1000 }, timeout: 5000 })
+    if (seq !== nearbySeq) return // 过期响应丢弃
+    nearbyList.value = data?.data?.list || []
+  } catch {
+    if (seq !== nearbySeq) return
+    nearbyList.value = [] // 拉不到就近静默隐藏，不阻塞选点主流程
+  } finally {
+    if (seq === nearbySeq) nearbyLoading.value = false
+  }
 }
 
 onMounted(async () => {

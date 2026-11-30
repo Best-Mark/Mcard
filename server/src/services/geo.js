@@ -210,6 +210,23 @@ async function geocode(address, hintCity) {
   return null
 }
 
+// POI 字段统一映射（关键词搜索/周边搜索共用）：GCJ-02 直存，type 取一级分类，distance=高德算的米数
+function mapPois(pois) {
+  return pois.map(p => {
+    const [lng, lat] = String(p.location || '').split(',').map(Number)
+    if (!validCoords(lat, lng)) return null
+    return {
+      name: String(p.name || '').slice(0, 80),
+      address: String(p.address || '').slice(0, 160),
+      district: String(p.adname || '').slice(0, 40),
+      city: String(p.cityname || '').slice(0, 40),
+      type: String(p.type || '').split(';')[0].split('-')[0].slice(0, 20), // 一级分类（餐饮服务/酒店等），建议行副标题用
+      distance: (p.distance != null && p.distance !== '' && Number.isFinite(Number(p.distance))) ? Number.parseInt(p.distance, 10) : null,
+      lat, lng
+    }
+  }).filter(Boolean).slice(0, 10)
+}
+
 // POI 关键词搜索（地图选点联想）：走高德 place/text，key 只在服务端使用，不下发前端。
 // near={lat,lng}（GCJ-02）时带 location+sortrule=distance：结果按离该点距离升序并附 distance（米，高德算）。
 // 返回统一 GCJ-02 坐标（与名片存库口径一致），失败返回空数组不抛错（自愈兜底）。
@@ -224,20 +241,21 @@ async function searchPoi(keyword, hintCity, near) {
     const loc = nearValid ? `&location=${Number(near.lng)},${Number(near.lat)}&sortrule=distance` : ''
     const d = await httpGetJson(`https://restapi.amap.com/v3/place/text?key=${encodeURIComponent(key)}&keywords=${encodeURIComponent(text)}${city}${loc}&offset=10&extensions=base`, 4000)
     if (d.status !== '1' || !Array.isArray(d.pois)) return []
-    return d.pois.map(p => {
-      const [lng, lat] = String(p.location || '').split(',').map(Number)
-      if (!validCoords(lat, lng)) return null
-      return {
-        name: String(p.name || '').slice(0, 80),
-        address: String(p.address || '').slice(0, 160),
-        district: String(p.adname || '').slice(0, 40),
-        city: String(p.cityname || '').slice(0, 40),
-        type: String(p.type || '').split(';')[0].split('-')[0].slice(0, 20), // 一级分类（餐饮服务/酒店等），建议行副标题用
-        distance: nearValid ? (Number.parseInt(p.distance, 10) || 0) : null,
-        lat, lng
-      }
-    }).filter(Boolean).slice(0, 10)
+    return mapPois(d.pois)
   } catch { return [] }
 }
 
-module.exports = { ipLocate, reverseGeocode, geocode, searchPoi, validCoords, stripSuffix, cityCoord }
+// 周边默认 POI（地图选点打开即展示，SMARTBNB 同款）：高德 place/around，按距离升序自带 distance（米）。
+// 不带 keywords/types = 全类目混合，给用户「这附近有什么」的默认候选。
+async function nearbyPoi(lat, lng, radius = 1000) {
+  if (!validCoords(lat, lng)) return []
+  const key = settings.mapConfig().amapKey
+  if (!key) return []
+  try {
+    const d = await httpGetJson(`https://restapi.amap.com/v3/place/around?key=${encodeURIComponent(key)}&location=${Number(lng)},${Number(lat)}&radius=${Number(radius) || 1000}&offset=10&page=1&extensions=base`, 4000)
+    if (d.status !== '1' || !Array.isArray(d.pois)) return []
+    return mapPois(d.pois)
+  } catch { return [] }
+}
+
+module.exports = { ipLocate, reverseGeocode, geocode, searchPoi, nearbyPoi, validCoords, stripSuffix, cityCoord }
