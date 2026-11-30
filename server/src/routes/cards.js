@@ -181,10 +181,11 @@ router.get('/public/market', wrap((req, res) => {
   // 排序：distance=距离近优先（默认，有原点时）；views=浏览量优先
   const sort = String(req.query.sort || '') === 'views' ? 'views' : 'distance'
 
-  // 定位原点：优先精确经纬度（地图拖拽选点），否则用城市名匹配内置坐标
+  // 定位原点：优先精确经纬度（地图拖拽选点/城市中心），否则用城市名匹配内置坐标
   let originLat = null, originLng = null
   const la = Number(req.query.lat), ln = Number(req.query.lng)
-  if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) {
+  const hasCoordOrigin = Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180
+  if (hasCoordOrigin) {
     originLat = la; originLng = ln
   } else if (city) {
     const hit = cityCoords(city)
@@ -196,7 +197,10 @@ router.get('/public/market', wrap((req, res) => {
   rows = rows.filter(r => !r.expires_at || new Date(String(r.expires_at).replace(' ', 'T') + 'Z') >= now)
   if (industry && isIndustry(industry)) rows = rows.filter(r => normalizeIndustry(r.industry) === industry)
   if (province) rows = rows.filter(r => (r.province || '').includes(province))
-  if (city) rows = rows.filter(r => (r.city || '').includes(city))
+  // 城市文本过滤只在拿不到坐标原点时兜底（老客户端/无内置坐标的城市）：
+  // 有坐标时距离即唯一空间约束，城市名硬过滤会把资料没填城市文本的名片整批清空
+  // （用户实锤：切邯郸 + 范围不限 → 0 张；原点已是城市中心，城市字段填没填不该决定可见性）
+  if (city && !hasCoordOrigin) rows = rows.filter(r => (r.city || '').includes(city))
   if (district) rows = rows.filter(r => (r.district || '').includes(district))
   // 智能分词：整句命中权重最高，拆词命中任一即入选，命中越多越靠前（不再要求整句连续出现）
   const tokens = q ? tokenizeQuery(q) : []
