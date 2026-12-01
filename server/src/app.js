@@ -125,6 +125,36 @@ if (fs.existsSync(DIST)) app.use(express.static(DIST, { index: false }))
 
 const esc = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
 
+// ---------- SEO 基建：robots.txt / sitemap.xml（域名动态推导，绝不写死） ----------
+app.get('/robots.txt', (req, res) => {
+  const origin = originOf(req)
+  res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(
+    `User-agent: *\nDisallow: /api/\nDisallow: /me\nDisallow: /me/\nDisallow: /admin\n\nSitemap: ${origin}/sitemap.xml\n`
+  )
+})
+
+// sitemap：集市页 + 主动上架集市的名片公开页 + 已发布宣传页。
+// 名片只收 market_opt_in=1（主人明确同意公开曝光）；未上架的名片仍可被分享打开，但不进搜索引擎索引面。
+app.get('/sitemap.xml', (req, res) => {
+  const origin = originOf(req)
+  const today = new Date().toISOString().slice(0, 10)
+  const entries = [{ loc: '/market', pri: '1.0' }]
+  try {
+    for (const r of db.prepare("SELECT slug, updated_at FROM cards WHERE market_opt_in = 1 AND status = 'active'").all()) {
+      entries.push({ loc: `/c/${r.slug}`, mod: String(r.updated_at || '').slice(0, 10), pri: '0.9' })
+    }
+  } catch { /* 名片查询失败不拖垮 sitemap */ }
+  try {
+    for (const r of db.prepare("SELECT slug, updated_at FROM h5_pages WHERE status = 'published'").all()) {
+      entries.push({ loc: `/h5/${r.slug}`, mod: String(r.updated_at || '').slice(0, 10), pri: '0.8' })
+    }
+  } catch { /* 宣传页查询失败不拖垮 sitemap */ }
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    entries.map(e => `  <url><loc>${esc(origin + e.loc)}</loc>${e.mod ? `<lastmod>${e.mod}</lastmod>` : ''}<priority>${e.pri}</priority></url>`).join('\n') +
+    `\n</urlset>`
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(xml)
+})
+
 function sendSpa(req, res) {
   // 构建产物路径（带 hash）缺失 = 发新构建后老页面引用的旧 chunk 已删除。
   // 绝不回 index.html：MIME text/html 会让浏览器把「模块加载失败」恶化成点击无响应；
@@ -156,10 +186,67 @@ function sendSpa(req, res) {
         `<meta property="og:title" content="${esc(title)}">`,
         `<meta property="og:description" content="${esc(desc)}">`,
         image ? `<meta property="og:image" content="${esc(image)}">` : '',
-        `<meta property="og:url" content="${esc(`${origin}/c/${card.slug || m[1]}`)}">`
+        `<meta property="og:url" content="${esc(`${origin}/c/${card.slug || m[1]}`)}">`,
+        `<meta property="og:site_name" content="${esc(String(settings.get('site_name', '') || 'MCard 电子名片'))}">`,
+        // 结构化数据（JSON-LD）：搜索引擎名片主体信息；< 转义防用户输入里出现 </script> 提前闭合
+        `<script type="application/ld+json">${JSON.stringify({
+          '@context': 'https://schema.org', '@type': 'Person',
+          name: card.name || '名片',
+          ...(card.title ? { jobTitle: card.title } : {}),
+          ...(card.company ? { worksFor: { '@type': 'Organization', name: card.company } } : {}),
+          url: `${origin}/c/${card.slug || m[1]}`,
+          ...(image ? { image } : {})
+        }).replace(/</g, '\\u003c')}</script>`
       ].filter(Boolean).join('\n    ')
       html = html.replace(/<title>[\s\S]*?<\/title>/, meta)
     }
+  }
+  // 宣传页公开页 /h5/:slug（published 才注入）：同样被转发/收藏/搜索引擎抓取的公开营销页。
+  // 题图优先取页面 schema 里的第一张 PNG/JPG（背景图/图片元素），无图回落关联名片的头部图代理口径。
+  const h5m = req.path.match(/^\/h5\/([a-z0-9-]+)\/?$/)
+  if (!m && h5m) {
+    try {
+      const row = db.prepare('SELECT title, live_schema, schema, card_id FROM h5_pages WHERE slug = ? AND status = \'published\'').get(h5m[1])
+      if (row) {
+        const card = db.prepare('SELECT slug, name, title, company, bio, company_intro FROM cards WHERE id = ?').get(row.card_id)
+        const origin = originOf(req)
+        const title = String(row.title || `${card?.name || ''}的宣传页`).slice(0, 80)
+        const desc = String(card?.bio || card?.company_intro || [card?.name, card?.title, card?.company].filter(Boolean).join(' ') || title).slice(0, 150)
+        // schema 里找第一张可直接抓取的位图（bg.image / 图片元素 src），webp/svg 不适合 og:image 自动过滤
+        let img = ''
+        try {
+          const sm = String(row.live_schema || row.schema || '').match(/(?:https?:)?\/\/[^"'\s]+?\.(?:png|jpe?g)(?:\?[^"'\s]*)?/i)
+          if (sm) img = sm[0]
+        } catch { /* 解析失败回落名片头图 */ }
+        const image = img || (card?.slug ? `${origin}/api/cards/public/${card.slug}/avatar.png` : '')
+        const meta = [
+          `<title>${esc(title)}</title>`,
+          `<meta name="description" content="${esc(desc)}">`,
+          `<meta property="og:type" content="article">`,
+          `<meta property="og:title" content="${esc(title)}">`,
+          `<meta property="og:description" content="${esc(desc)}">`,
+          image ? `<meta property="og:image" content="${esc(/^https?:\/\//i.test(img) ? img : `${origin}${img}`)}">` : '',
+          `<meta property="og:url" content="${esc(`${origin}/h5/${h5m[1]}`)}">`,
+          `<meta property="og:site_name" content="${esc(String(settings.get('site_name', '') || 'MCard 电子名片'))}">`
+        ].filter(Boolean).join('\n    ')
+        html = html.replace(/<title>[\s\S]*?<\/title>/, meta)
+      }
+    } catch { /* 宣传页 SEO 注入失败回落默认 HTML，不拖垮页面 */ }
+  }
+  // 集市公开页：站点名级标题/描述，给「电子名片/名片集市」这类站点词一个稳定落点
+  if (!m && /^\/market\/?$/.test(req.path)) {
+    const siteName = String(settings.get('site_name', '') || 'MCard 电子名片')
+    const title = `名片集市 · ${siteName}`
+    const desc = '发现优质电子名片：按行业浏览真实名片，扫码即可保存联系方式，一扫即存、永久有效。'
+    html = html.replace(/<title>[\s\S]*?<\/title>/, [
+      `<title>${esc(title)}</title>`,
+      `<meta name="description" content="${esc(desc)}">`,
+      `<meta property="og:type" content="website">`,
+      `<meta property="og:title" content="${esc(title)}">`,
+      `<meta property="og:description" content="${esc(desc)}">`,
+      `<meta property="og:url" content="${esc(originOf(req) + '/market')}">`,
+      `<meta property="og:site_name" content="${esc(siteName)}">`
+    ].join('\n    '))
   }
   // 首屏加载层烘焙：后台配了站点 LOGO/站名就替换 boot-loader 的默认图标与文案（参照 MShop withBootLogo/withBootName）
   try {
