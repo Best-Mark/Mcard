@@ -121,6 +121,32 @@ app.use('/api', (_req, res) => res.status(404).json({ code: 404, msg: '接口不
 
 // ---------- 前端产物 + 名片页 SEO 元信息注入 ----------
 const DIST = path.resolve(__dirname, '../../client/dist')
+// PWA manifest 动态下发：应用名/描述/图标/主题色跟随后台「站点基础」。
+// 必须注册在 express.static 之前，否则 dist 里的静态 manifest 兜底文件会先命中。
+// 静态 public/manifest.webmanifest 仍保留，作 nginx 直托静态目录（不回源 Node）时的兜底。
+app.get('/manifest.webmanifest', (req, res) => {
+  const origin = originOf(req)
+  const siteName = String(settings.get('site_name', '') || 'MCard 电子名片')
+  const logo = String(settings.get('site_logo', '') || '')
+  const ext = ((logo.match(/\.(\w+)(?:\?|$)/) || [])[1] || 'svg').toLowerCase()
+  const icon = {
+    src: logo ? new URL(logo, origin).href : origin + '/icon.svg',
+    sizes: 'any',
+    type: ext === 'svg' ? 'image/svg+xml' : ext === 'ico' ? 'image/x-icon' : 'image/' + ext,
+    purpose: 'any maskable'
+  }
+  res.type('application/manifest+json').set('Cache-Control', 'public, max-age=600').send(JSON.stringify({
+    name: siteName,
+    short_name: siteName.slice(0, 8),
+    description: String(settings.get('site_desc', '') || '一扫即存，永久有效的数字名片'),
+    start_url: origin + '/',
+    scope: origin + '/',
+    display: 'standalone',
+    background_color: '#ffffff',
+    theme_color: '#a62b2b',
+    icons: [icon]
+  }))
+})
 if (fs.existsSync(DIST)) app.use(express.static(DIST, { index: false }))
 
 const esc = s => String(s || '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
@@ -237,7 +263,7 @@ function sendSpa(req, res) {
   if (!m && /^\/market\/?$/.test(req.path)) {
     const siteName = String(settings.get('site_name', '') || 'MCard 电子名片')
     const title = `名片集市 · ${siteName}`
-    const desc = '发现优质电子名片：按行业浏览真实名片，扫码即可保存联系方式，一扫即存、永久有效。'
+    const desc = String(settings.get('site_desc', '') || '发现优质电子名片：按行业浏览真实名片，扫码即可保存联系方式，一扫即存、永久有效。')
     html = html.replace(/<title>[\s\S]*?<\/title>/, [
       `<title>${esc(title)}</title>`,
       `<meta name="description" content="${esc(desc)}">`,

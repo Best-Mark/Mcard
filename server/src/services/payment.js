@@ -16,6 +16,12 @@ const MCH_HOST = 'api.mch.weixin.qq.com'
 const HTTP_TIMEOUT = 15000
 const OUT_TRADE_SEP = '_X'
 
+// 收银台可见的商品描述（微信 description / 支付宝 subject）：品牌名跟随后台「站点基础」的站点名称
+function payDescription(pkgName, limit) {
+  const brand = String(settings.get('site_name', '') || 'MCard')
+  return `${brand}-${pkgName}`.slice(0, limit)
+}
+
 // ---------------- 通用 HTTP ----------------
 function httpRequest(method, requestPath, body, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -120,7 +126,7 @@ async function wechatNativePay(order, pkg, ctx = {}) {
   const outTradeNo = ctx.outTradeNo || getOutTradeNo(order)
   const body = {
     appid: p.WECHAT_APP_ID, mchid: p.WECHAT_MCH_ID,
-    description: `MCard-${pkg.name}`.slice(0, 127),
+    description: payDescription(pkg.name, 127),
     out_trade_no: outTradeNo,
     notify_url: ctx.notifyUrl || p.WECHAT_NOTIFY_URL || requestUrl(ctx.req, `/api/pay/notify/wechat`),
     amount: { total: order.amount_cents, currency: 'CNY' }
@@ -139,7 +145,7 @@ async function wechatJsapiPay(order, pkg, ctx = {}) {
   const outTradeNo = ctx.outTradeNo || getOutTradeNo(order)
   const body = {
     appid, mchid: p.WECHAT_MCH_ID,
-    description: `MCard-${pkg.name}`.slice(0, 127),
+    description: payDescription(pkg.name, 127),
     out_trade_no: outTradeNo,
     notify_url: ctx.notifyUrl || p.WECHAT_NOTIFY_URL || requestUrl(ctx.req, `/api/pay/notify/wechat`),
     amount: { total: order.amount_cents, currency: 'CNY' },
@@ -167,7 +173,7 @@ async function wechatH5Pay(order, pkg, ctx = {}) {
   const clientIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(ip) ? ip : '127.0.0.1'
   const body = {
     appid: p.WECHAT_APP_ID, mchid: p.WECHAT_MCH_ID,
-    description: `MCard-${pkg.name}`.slice(0, 127),
+    description: payDescription(pkg.name, 127),
     out_trade_no: outTradeNo,
     notify_url: ctx.notifyUrl || p.WECHAT_NOTIFY_URL || requestUrl(ctx.req, `/api/pay/notify/wechat`),
     amount: { total: order.amount_cents, currency: 'CNY' },
@@ -281,7 +287,7 @@ async function aliPagePay(order, pkg, ctx = {}) {
   const outTradeNo = ctx.outTradeNo || getOutTradeNo(order)
   const bizContent = {
     out_trade_no: outTradeNo, product_code: 'FAST_INSTANT_TRADE_PAY',
-    total_amount: (order.amount_cents / 100).toFixed(2), subject: `MCard-${pkg.name}`.slice(0, 256)
+    total_amount: (order.amount_cents / 100).toFixed(2), subject: payDescription(pkg.name, 256)
   }
   const params = aliBaseParams('alipay.trade.page.pay', bizContent, cfg, {
     notifyUrl: ctx.notifyUrl || settings.payConfig().ALI_NOTIFY_URL || requestUrl(ctx.req, '/api/pay/notify/alipay'),
@@ -296,7 +302,7 @@ async function aliWapPay(order, pkg, ctx = {}) {
   const returnUrl = ctx.returnUrl || settings.payConfig().ALI_RETURN_URL || requestUrl(ctx.req, `/me/pay/${order.id}`)
   const bizContent = {
     out_trade_no: outTradeNo, product_code: 'QUICK_WAP_WAY',
-    total_amount: (order.amount_cents / 100).toFixed(2), subject: `MCard-${pkg.name}`.slice(0, 256),
+    total_amount: (order.amount_cents / 100).toFixed(2), subject: payDescription(pkg.name, 256),
     quit_url: returnUrl
   }
   const params = aliBaseParams('alipay.trade.wap.pay', bizContent, cfg, {
@@ -312,7 +318,7 @@ async function aliMiniPay(order, pkg, ctx = {}) {
   const outTradeNo = ctx.outTradeNo || getOutTradeNo(order)
   const bizContent = {
     out_trade_no: outTradeNo,
-    total_amount: (order.amount_cents / 100).toFixed(2), subject: `MCard-${pkg.name}`.slice(0, 256)
+    total_amount: (order.amount_cents / 100).toFixed(2), subject: payDescription(pkg.name, 256)
   }
   if (ctx.buyerId) bizContent.buyer_id = String(ctx.buyerId).slice(0, 64)
   const params = aliBaseParams('alipay.trade.create', bizContent, cfg, {
