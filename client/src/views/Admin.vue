@@ -662,7 +662,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import api from '../api'
 import ParticleField from '../components/ParticleField.vue'
 import ImageCropper from '../components/ImageCropper.vue'
-import { adminAuth, setAdminAuth, adminLogout, showToast, siteConfig } from '../store'
+import { adminAuth, setAdminAuth, adminLogout, showToast, siteConfig, loadSiteConfig } from '../store'
 
 const ICONS = {
   overview: ['M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z'],
@@ -1295,6 +1295,8 @@ async function saveGroup() {
     await api.put('/api/admin/config', payload)
     showToast(`「${currentGroup.value.label}」已保存，即时生效`, 'success')
     await loadTab('config')
+    // 站点名称/LOGO/简介改动即时同步浏览器身份层（标题/favicon/meta 描述），不等下次整页进站
+    loadSiteConfig(api)
   } catch (e) { showToast(e.message, 'error') } finally { busy.value = false }
 }
 async function testSms() {
