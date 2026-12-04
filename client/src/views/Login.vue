@@ -349,7 +349,7 @@ function cancelBind() { bindTicket.value = ''; wxNickname.value = ''; wxAvatar.v
 .login-brand { text-align: center; margin-bottom: 24px; }
 .brand-badge { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; background: linear-gradient(135deg, var(--primary, #a62b2b), var(--primary-2, #7a1e15)); box-shadow: 0 10px 24px rgba(var(--primary-rgb, 166, 43, 43), .28); display: grid; place-items: center; overflow: hidden; }
 .brand-badge span { font-size: 34px; font-weight: 800; color: #fff; letter-spacing: -2px; }
-.brand-badge img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 8px; box-sizing: border-box; }
+.brand-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .login-brand h1 { font-size: 21px; font-weight: 800; letter-spacing: -.3px; }
 .login-brand p { font-size: 12px; color: var(--muted); margin-top: 6px; }
 

@@ -190,7 +190,7 @@ onMounted(load)
 .pt-nav-in { max-width: 1360px; margin: 0 auto; height: 72px; padding: 0 40px; display: flex; align-items: center; gap: 36px; }
 .pt-brand { display: flex; align-items: center; gap: 11px; cursor: pointer; }
 .pt-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--primary, #a62b2b), var(--primary-2, #7a1e15)); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 800; box-shadow: 0 6px 16px rgba(var(--primary-rgb, 166,43,43), .25); }
-.pt-logo-img { width: 40px; height: 40px; border-radius: 12px; object-fit: contain; background: #fff; border: 1px solid var(--line, #f3f5f9); }
+.pt-logo-img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; display: block; }
 .pt-brand-txt b { display: block; font-size: 18px; letter-spacing: .02em; }
 .pt-brand-txt small { display: block; font-size: 11px; color: #8a97ab; }
 .pt-links { display: flex; align-items: center; gap: 28px; flex: 1; }
