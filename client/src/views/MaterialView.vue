@@ -2,7 +2,7 @@
   <div class="mv-page">
     <div class="mv-top">
       <button class="mv-back" @click="router.back ? router.back() : goCard()" aria-label="返回">‹</button>
-      <div class="mv-brand">M<em>Card</em></div>
+      <div class="mv-brand">{{ siteConfig.site_name }}</div>
     </div>
 
     <div v-if="loading" class="container mv-loading">资料加载中…</div>
@@ -44,7 +44,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
-import { showToast } from '../store'
+import { showToast, siteConfig } from '../store'
 import AppIcon from '../components/AppIcon.vue'
 
 const route = useRoute()

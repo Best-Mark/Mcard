@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <header class="topbar">
-      <router-link to="/me" class="brand">M<em>Card</em></router-link>
+      <router-link to="/me" class="brand">{{ siteConfig.site_name }}</router-link>
       <div class="spacer"></div>
       <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
     </header>
@@ -66,7 +66,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
-import { showToast, toggleDrawer } from '../store'
+import { showToast, toggleDrawer, siteConfig } from '../store'
 import { payPreference } from '../utils/pay-env'
 
 const router = useRouter()

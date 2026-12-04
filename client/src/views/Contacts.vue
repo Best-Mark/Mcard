@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <header class="topbar">
-      <router-link to="/me" class="brand">M<em>Card</em></router-link>
+      <router-link to="/me" class="brand">{{ siteConfig.site_name }}</router-link>
       <div class="spacer"></div>
       <span class="small muted page-tag">我的名片夹</span>
       <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
@@ -93,7 +93,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import api from '../api'
-import { toggleDrawer, showToast } from '../store'
+import { toggleDrawer, showToast, siteConfig } from '../store'
 
 const contacts = ref([])
 const pending = ref([])

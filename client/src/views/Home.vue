@@ -1,7 +1,7 @@
 <template>
   <div>
     <header class="topbar">
-      <div class="brand">M<em>Card</em></div>
+      <div class="brand">{{ siteConfig.site_name }}</div>
       <div class="spacer"></div>
       <router-link to="/me">我的名片</router-link>
     </header>

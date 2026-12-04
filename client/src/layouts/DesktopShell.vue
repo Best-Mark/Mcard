@@ -3,7 +3,8 @@
     <header class="ds-nav">
       <div class="ds-nav-in">
         <div class="ds-brand" @click="go('/')">
-          <span class="ds-logo">M</span>
+          <img v-if="siteConfig.site_logo" class="ds-logo ds-logo-img" :src="siteConfig.site_logo" alt="" />
+          <span v-else class="ds-logo">{{ (siteConfig.site_name || 'M').slice(0, 1) }}</span>
           <span class="ds-brand-txt"><b>{{ siteConfig.site_name || 'MCard' }}</b><small>{{ siteConfig.site_desc || '电子名片' }}</small></span>
         </div>
         <nav class="ds-main-links">
@@ -120,7 +121,8 @@ onBeforeUnmount(() => {
 .ds-nav { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.96); backdrop-filter: blur(14px); border-bottom: 1px solid #f3f5f9; }
 .ds-nav-in { max-width: 1440px; margin: 0 auto; height: 72px; padding: 0 40px; display: flex; align-items: center; gap: 40px; }
 .ds-brand { display: flex; align-items: center; gap: 11px; cursor: pointer; flex: 0 0 auto; }
-.ds-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--primary, #a62b2b), var(--primary-2, #7a1e15)); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 800; box-shadow: 0 6px 16px rgba(var(--primary-rgb, 166,43,43), .25); }
+.ds-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--primary, #a62b2b), var(--primary-2, #7a1e15)); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 800; box-shadow: 0 6px 16px rgba(var(--primary-rgb, 166,43,43), .25); overflow: hidden; }
+.ds-logo-img { object-fit: cover; display: block; }
 .ds-brand-txt b { display: block; font-size: 17px; color: #162033; letter-spacing: .02em; }
 .ds-brand-txt small { display: block; font-size: 10px; color: #94a3b8; }
 .ds-main-links { display: flex; align-items: center; gap: 28px; flex: 1; }

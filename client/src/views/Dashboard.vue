@@ -9,7 +9,7 @@
            2026-11-30 用户定稿：只留 LOGO，不再带站名文字。 -->
       <button class="dash-brand" type="button" aria-label="切换全站配色" @click="onBrandClick">
         <img v-if="siteConfig.site_logo" class="dash-logo" :src="siteConfig.site_logo" alt="" />
-        <span v-else class="dash-brand-txt">M<em>Card</em></span>
+        <span v-else class="dash-brand-txt">{{ (siteConfig.site_name || 'M').slice(0, 1) }}</span>
       </button>
       <span class="spacer"></span>
       <button class="dash-icon" aria-label="分享名片" @click="doShare">↗</button>

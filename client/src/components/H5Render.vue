@@ -147,7 +147,7 @@
               <img class="hp-end-qr" :src="cardQr" alt="名片二维码" v-if="card?.slug" />
             </div>
             <button v-if="card?.slug" class="hp-btn" @click="goCard">查看名片 / 存入通讯录</button>
-            <p v-if="watermark" class="hp-watermark">免费版由 MCard 制作 · 开通会员可去水印</p>
+            <p v-if="watermark" class="hp-watermark">免费版由 {{ siteConfig.site_name || 'MCard' }} 制作 · 开通会员可去水印</p>
           </div>
         </template>
         <!-- 对齐参考线（仅编辑拖移时出现，吸附后跟手） -->
@@ -196,7 +196,7 @@ import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } 
 import { useRouter } from 'vue-router'
 import api from '../api'
 import { scanQrUrl } from '../utils/qr'
-import { showToast } from '../store'
+import { showToast, siteConfig } from '../store'
 
 const props = defineProps({
   data: { type: Object, required: true }, // { schema, card, watermark }

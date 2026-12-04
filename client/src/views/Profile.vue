@@ -1,7 +1,7 @@
 <template>
   <div class="page profile-page">
     <header class="topbar">
-      <router-link to="/me" class="brand">M<em>Card</em></router-link>
+      <router-link to="/me" class="brand">{{ siteConfig.site_name }}</router-link>
       <div class="spacer"></div>
       <button class="nav-menu-btn" aria-label="菜单" @click="toggleDrawer"><i class="menu-glyph"></i></button>
     </header>
@@ -67,7 +67,7 @@
             <i class="gear-ico">◉</i><span class="gear-t">账号资料<small>头像 · 昵称 · 登录信息</small></span><i class="gear-arrow">›</i>
           </button>
           <button type="button" class="gear-item" @click="openAbout">
-            <i class="gear-ico">ⓘ</i><span class="gear-t">关于 MCard<small>版本 · 产品介绍</small></span><i class="gear-arrow">›</i>
+            <i class="gear-ico">ⓘ</i><span class="gear-t">关于 {{ siteConfig.site_name }}<small>版本 · 产品介绍</small></span><i class="gear-arrow">›</i>
           </button>
           <button type="button" class="gear-logout" @click="gearLogout">⏻ 退出登录</button>
           <button type="button" class="avatar-sheet-cancel" @click="gearMenuOpen = false">取消</button>
@@ -77,9 +77,9 @@
       <!-- 关于：菜单点「关于 MCard」打开的独立底部弹层，不新建页面、不跳走 -->
       <BottomSheet :show="aboutOpen" @update:show="aboutOpen = $event">
         <div class="about-sheet">
-          <div class="about-logo">M<em>Card</em></div>
-          <b class="about-name">唐笺 电子名片</b>
-          <p class="about-desc">一张永不失效的数字名片：资料随时改、二维码终身不变。</p>
+          <div class="about-logo">{{ siteConfig.site_name }}</div>
+          <b class="about-name">{{ siteConfig.site_name }}</b>
+          <p class="about-desc">{{ siteConfig.site_desc || '一张永不失效的数字名片：资料随时改、二维码终身不变。' }}</p>
           <div class="about-meta"><span>当前版本</span><b>v1.0 · Web</b></div>
           <div class="about-meta"><span>包含服务</span><b>名片 · 集市 · 宣传页</b></div>
           <button type="button" class="about-close" @click="aboutOpen = false">关闭</button>
@@ -163,7 +163,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
-import { auth, toggleDrawer, showToast, logout } from '../store'
+import { auth, toggleDrawer, showToast, logout, siteConfig } from '../store'
 import AppIcon from '../components/AppIcon.vue'
 import BottomSheet from '../components/BottomSheet.vue'
 import { loadMyInviteCode, loadMyInviteDays } from '../utils/invite'
