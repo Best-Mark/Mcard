@@ -92,7 +92,9 @@ export const siteConfig = reactive({ site_name: 'MCard 电子名片', site_logo:
 function applySiteIdentity() {
   if (typeof document === 'undefined') return
   const name = siteConfig.site_name || 'MCard 电子名片'
-  document.title = name
+  // 标题带副题（站点简介）：「唐笺电子名片 - 一扫即存，永久有效」；名片页/宣传页有自己的动态标题，进页后覆盖
+  const desc = siteConfig.site_desc || ''
+  document.title = desc && desc !== name ? `${name} - ${desc}` : name
   const descEl = document.querySelector('meta[name="description"]')
   if (descEl && siteConfig.site_desc) descEl.setAttribute('content', siteConfig.site_desc)
   const logo = siteConfig.site_logo
