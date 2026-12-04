@@ -1,18 +1,26 @@
 <template>
   <div class="login-page">
-    <header class="login-top"><router-link to="/" class="brand">M<em>Card</em></router-link></header>
+    <header class="login-top">
+      <router-link to="/" class="brand">
+        <img v-if="siteConfig.site_logo" class="brand-logo" :src="siteConfig.site_logo" alt="" />
+        <template v-else>{{ siteConfig.site_name }}</template>
+      </router-link>
+    </header>
 
     <div class="login-content">
       <div class="login-brand">
-        <div class="brand-badge"><span>M</span></div>
-        <h1>欢迎使用 MCard</h1>
-        <p>一张永不失效的二维码，让客户一键存下你的名片</p>
+        <div class="brand-badge">
+          <img v-if="siteConfig.site_logo" :src="siteConfig.site_logo" alt="" />
+          <span v-else>{{ (siteConfig.site_name || 'M').slice(0, 1) }}</span>
+        </div>
+        <h1>欢迎使用 {{ siteConfig.site_name }}</h1>
+        <p>{{ siteConfig.site_desc || '一张永不失效的二维码，让客户一键存下你的名片' }}</p>
       </div>
 
       <!-- 微信内：授权登录作为唯一主入口，手机号折叠为次要方式 -->
       <div v-if="wxEnabled && isWechat && !showPassword" class="wx-primary-wrap">
         <button class="wx-primary-btn" :disabled="wxBusy" @click="startWxLogin">
-          <AppIcon name="wechat" class="wx-ico" :size="22" />
+          <AppIcon name="wechat" class="wx-ico" :size="22" color="#fff" />
           {{ wxBusy ? '正在唤起微信…' : '微信一键登录' }}
         </button>
         <button class="switch-link" @click="showPassword = true">使用手机号登录</button>
@@ -67,7 +75,7 @@
           <div class="oauth-divider"><span>其他方式登录</span></div>
           <div class="oauth-list">
             <button class="oauth-item" :disabled="qrBusy" @click="startQrLogin">
-              <span class="oauth-badge wechat"><AppIcon name="wechat" class="oauth-glyph" :size="20" /></span>
+              <span class="oauth-badge wechat"><AppIcon name="wechat" class="oauth-glyph" :size="20" color="#fff" /></span>
               <span class="oauth-name">微信扫码</span>
             </button>
           </div>
@@ -335,12 +343,13 @@ function cancelBind() { bindTicket.value = ''; wxNickname.value = ''; wxAvatar.v
 .login-page { min-height: 100vh; background: var(--bg); padding-bottom: 40px; }
 .login-top { height: calc(56px + var(--safe-top)); display: flex; align-items: center; padding: var(--safe-top) 16px 0; }
 .login-top .brand { font-weight: 800; letter-spacing: -.4px; font-size: 17px; }
-.login-top .brand em { color: var(--primary); font-style: normal; }
+.login-top .brand-logo { height: 22px; max-width: 150px; object-fit: contain; display: block; }
 .login-content { width: min(100% - 32px, 400px); margin: 0 auto; padding-top: 24px; }
 
 .login-brand { text-align: center; margin-bottom: 24px; }
-.brand-badge { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; background: linear-gradient(135deg,#2563eb,#4338ca); box-shadow: 0 10px 24px rgba(37,99,235,.28); display: grid; place-items: center; }
+.brand-badge { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; background: linear-gradient(135deg, var(--primary, #a62b2b), var(--primary-2, #7a1e15)); box-shadow: 0 10px 24px rgba(var(--primary-rgb, 166, 43, 43), .28); display: grid; place-items: center; overflow: hidden; }
 .brand-badge span { font-size: 34px; font-weight: 800; color: #fff; letter-spacing: -2px; }
+.brand-badge img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 8px; box-sizing: border-box; }
 .login-brand h1 { font-size: 21px; font-weight: 800; letter-spacing: -.3px; }
 .login-brand p { font-size: 12px; color: var(--muted); margin-top: 6px; }
 

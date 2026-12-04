@@ -87,10 +87,34 @@ export function showToast(text, type = '') {
 }
 
 export const siteConfig = reactive({ site_name: 'MCard 电子名片', site_logo: '', site_desc: '一扫即存，永久有效', wechat_login_enabled: false })
+// 把站点配置应用到浏览器身份层：标题 / meta 描述 / favicon / 首屏加载层品牌。
+// index.html 里写死的只是兜底默认值，后台「站点基础」改过之后全站跟随。
+function applySiteIdentity() {
+  if (typeof document === 'undefined') return
+  const name = siteConfig.site_name || 'MCard 电子名片'
+  document.title = name
+  const descEl = document.querySelector('meta[name="description"]')
+  if (descEl && siteConfig.site_desc) descEl.setAttribute('content', siteConfig.site_desc)
+  const logo = siteConfig.site_logo
+  if (logo) {
+    const link = document.querySelector('link[rel="icon"]')
+    if (link) {
+      const ext = ((logo.match(/\.(\w+)(?:\?|$)/) || [])[1] || 'png').toLowerCase()
+      link.setAttribute('type', ext === 'svg' ? 'image/svg+xml' : ext === 'ico' ? 'image/x-icon' : 'image/' + ext)
+      link.setAttribute('href', logo)
+    }
+    // 首屏加载层此刻若还在，品牌也一并跟随
+    const bootLogo = document.getElementById('boot-logo')
+    if (bootLogo && bootLogo.getAttribute('src') !== logo) bootLogo.setAttribute('src', logo)
+  }
+  const bootName = document.getElementById('boot-name')
+  if (bootName) bootName.textContent = name + ' · ' + (siteConfig.site_desc || '')
+}
 export async function loadSiteConfig(api) {
   try {
     const { data } = await api.get('/api/public/config')
     Object.assign(siteConfig, data.data || {})
+    applySiteIdentity()
     return true
   } catch { return false /* 使用默认值 */ }
 }
