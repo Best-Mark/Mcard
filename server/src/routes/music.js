@@ -63,6 +63,116 @@ router.put('/:id', adminRequired, wrap((req, res) => {
   ok(res, { id: row.id, name })
 }))
 
+// ---- 链接导入（2026-12-05）：粘贴音频直链直接转存；粘贴易启秀/MAKA 等页面链接则抓页提取音频地址后转存。
+// 尽力而为：第三方平台页面结构/防盗链随时会变，提取失败给出可操作提示，绝不把临时签名链接直接入库
+//（转存到自己的存储才长期可用）。抖音类短视频需解析接口+ffmpeg 抽轨，明确不支持。
+const IMPORT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36'
+const IMPORT_HTML_MAX = 3 * 1024 * 1024
+const IMPORT_AUDIO_MAX = 10 * 1024 * 1024
+const AUDIO_EXT_RE = /\.(mp3|wav|m4a|aac|ogg)$/i
+
+// SSRF 防护：只放行公网 http/https，拒绝内网/本机地址
+function publicUrlOf(raw) {
+  let u
+  try { u = new URL(String(raw || '').trim()) } catch { throw new Error('链接格式不正确') }
+  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('仅支持 http/https 链接')
+  const h = u.hostname
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/i.test(h) || /^172\.(1[6-9]|2\d|3[01])\./i.test(h) || h === '::1' || h.endsWith('.internal') || h.endsWith('.local')) {
+    throw new Error('不支持内网/本机地址')
+  }
+  return u
+}
+
+async function fetchBuffer(url, { referer, timeoutMs = 15000, maxBytes } = {}) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal, redirect: 'follow',
+      headers: { 'User-Agent': IMPORT_UA, Accept: '*/*', ...(referer ? { Referer: referer } : {}) }
+    })
+    if (!res.ok) throw new Error(`目标返回 ${res.status}`)
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length > maxBytes) throw new Error('文件超过大小上限')
+    return { buf, contentType: String(res.headers.get('content-type') || '').toLowerCase() }
+  } finally { clearTimeout(timer) }
+}
+
+// 音频魔数：内容类型/扩展名都不可信时的最后判据
+function isAudioMagic(b) {
+  if (!b || b.length < 12) return false
+  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return true // mp3 ID3
+  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return true        // mp3 MPEG frame
+  if (b.toString('ascii', 0, 4) === 'RIFF') return true            // wav
+  if (b.toString('ascii', 0, 4) === 'OggS') return true            // ogg
+  if (b.toString('ascii', 4, 8) === 'ftyp') return true            // m4a/aac
+  return false
+}
+
+// 从页面 HTML/内联 JS 里提取音频地址候选（含 JSON 转义 / 相对路径），按出现顺序最多 8 条
+function extractAudioCandidates(html, pageUrl) {
+  const found = []
+  const push = raw => {
+    const s = String(raw || '').replace(/\\\//g, '/').trim()
+    if (!s || found.some(x => x.raw === s) || found.length >= 8) return
+    try {
+      const href = new URL(s, pageUrl.href).href
+      if (/^https?:/i.test(href)) found.push({ raw: s, href, pathname: new URL(href).pathname })
+    } catch { /* 非法片段忽略 */ }
+  }
+  // 注意：字符集不放行引号/空白/括号，但放行反斜杠；锚点 (?:\\?/){2,3} 同时兼容
+  // https://xx、//xx 与内嵌 JSON 转义形式 https:\/\/xx（push 时统一还原成正常 URL）
+  const abs = /(?:https?:)?(?:\\?\/){2,3}[^"'\s<>{}()]+?\.(?:mp3|wav|m4a|aac|ogg)(?:\?[^"'\s<>{}()]*)?/gi
+  const rel = /["'](\/[^"'\s<>{}]+?\.(?:mp3|wav|m4a|aac|ogg)(?:\?[^"'\s<>{}]*)?)["']/gi
+  let m
+  while ((m = abs.exec(html)) && found.length < 8) push(m[0])
+  while ((m = rel.exec(html)) && found.length < 8) push(m[1])
+  return found
+}
+
+async function saveImported(res, buf, pathname, providedName) {
+  const ext = ((pathname.match(/\.(\w{3,5})(?:\?|#|$)/i) || [])[1] || 'mp3').toLowerCase()
+  const filename = `${Date.now()}-${randomHex(8)}.${ALLOW.has('.' + ext) ? ext : 'mp3'}`
+  const localPath = path.join(config.UPLOAD_DIR, filename)
+  fs.writeFileSync(localPath, buf)
+  let url = `/uploads/${filename}`
+  try { const cloud = await oss.putLocalFile(localPath, filename); if (cloud) url = cloud } catch { /* 降级本地 */ }
+  const base = (() => { try { return decodeURIComponent(path.basename(pathname, path.extname(pathname))) } catch { return '' } })()
+  const name = (providedName || base || '网络导入').trim().slice(0, 40) || '网络导入'
+  const info = db.prepare('INSERT INTO h5_music (name, url, size, built_in) VALUES (?, ?, ?, 0)').run(name, url, buf.length)
+  ok(res, { id: info.lastInsertRowid, name, url, size: buf.length })
+}
+
+router.post('/import', adminRequired, wrap(async (req, res) => {
+  let u
+  try { u = publicUrlOf(req.body?.url) } catch (e) { return fail(res, 400, e.message) }
+  if (/douyin|iesdouyin|kuaishou/i.test(u.hostname)) return fail(res, 400, '短视频平台暂不支持导入：请用音频直链或本地上传')
+  const providedName = String(req.body?.name || '').trim().slice(0, 40)
+  try {
+    const first = await fetchBuffer(u.href, { maxBytes: IMPORT_HTML_MAX })
+    const looksAudio = first.contentType.includes('audio') || AUDIO_EXT_RE.test(u.pathname)
+    if (looksAudio) {
+      // 直链模式：本身就是音频文件，校验魔数后直接转存
+      if (!isAudioMagic(first.buf)) return fail(res, 422, '该地址不是有效音频（内容校验未通过），请确认直链正确')
+      return await saveImported(res, first.buf, u.pathname, providedName)
+    }
+    // 页面模式：抓 HTML/内联 JS 提取音频候选，逐个尝试下载（带页面 Referer 过基础防盗链）
+    const cands = extractAudioCandidates(first.buf.toString('utf8'), u)
+    if (!cands.length) return fail(res, 422, '未能从该页面提取到音频：平台可能由脚本动态加载或结构已变化，请改用音频直链或本地上传')
+    for (const c of cands.slice(0, 4)) {
+      try {
+        const dl = await fetchBuffer(c.href, { referer: u.origin + '/', maxBytes: IMPORT_AUDIO_MAX, timeoutMs: 10000 })
+        if (dl.contentType.includes('audio') || AUDIO_EXT_RE.test(c.pathname) || isAudioMagic(dl.buf)) {
+          return await saveImported(res, dl.buf, c.pathname, providedName)
+        }
+      } catch { /* 换下一个候选 */ }
+    }
+    return fail(res, 422, '页面里的音频地址下载失败（可能已过期或带防盗链），请改用音频直链或本地上传')
+  } catch (e) {
+    return fail(res, 422, `导入失败：${e.message || '目标不可达'}`)
+  }
+}))
+
 router.delete('/:id', adminRequired, wrap(async (req, res) => {
   const row = db.prepare('SELECT * FROM h5_music WHERE id = ?').get(req.params.id)
   if (!row) return fail(res, 404, '曲目不存在')

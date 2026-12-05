@@ -505,6 +505,8 @@
           <div class="panel-head stand-alone">
             <h2>音乐库</h2><span class="small muted">宣传页背景音乐 · 共 {{ musicList.length }} 首</span>
             <div class="spacer"></div>
+            <input v-model="musicImportUrl" class="input" style="height:32px;width:min(300px,40vw)" placeholder="粘贴音频直链或易启秀/MAKA 页面链接" @keyup.enter="importMusic" />
+            <button class="btn btn-sm" :disabled="musicBusy || !musicImportUrl.trim()" @click="importMusic">{{ musicBusy ? '处理中…' : '链接导入' }}</button>
             <button class="btn btn-primary btn-sm" :disabled="musicBusy" @click="musicInput?.click()">{{ musicBusy ? '上传中…' : '+ 上传音乐' }}</button>
             <input ref="musicInput" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" style="display:none" @change="uploadMusic" />
           </div>
@@ -743,9 +745,10 @@ const orders = ref([]); const users = ref([]); const cfg = ref({}); const cfgGro
 // 图片字段「显式移除」标记：只有点过「移除」的字段，保存时才允许把空值写库（其余空值服务端视为未修改，防覆盖丢失）
 const cfgRemoved = ref({})
 const promoOverview = ref({}); const withdrawals = ref([]); const wdStatus = ref('')
-// 音乐库（宣传页背景音乐）：列表 / 上传 / 试听 / 改名 / 删除
+// 音乐库（宣传页背景音乐）：列表 / 上传 / 链接导入 / 试听 / 改名 / 删除
 const musicList = ref([]); const musicBusy = ref(false); const musicInput = ref(null)
 const musicEditing = ref(null); const musicName = ref('')
+const musicImportUrl = ref('')
 const wdChannelText = c => ({ wechat: '微信', alipay: '支付宝', bank: '银行卡' })[c] || c
 const activeGroup = ref('site'); const revealed = ref({}); const manualSecrets = ref({}); const pendingSecrets = ref({})
 const smsPhone = ref(''); const smsBusy = ref(false)
@@ -1077,6 +1080,18 @@ async function delMusic(m) {
   musicBusy.value = true
   try { await api.delete(`/api/music/${m.id}`); showToast('已删除', 'success'); await loadMusic() }
   catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
+}
+// 链接导入：音频直链直接转存；易启秀/MAKA 页面由服务端抓取提取（尽力而为，失败 toast 说明原因）
+async function importMusic() {
+  const url = musicImportUrl.value.trim()
+  if (!url || musicBusy.value) return
+  musicBusy.value = true
+  try {
+    const { data } = await api.post('/api/music/import', { url }, { timeout: 60000 })
+    showToast(`已导入「${data.data.name}」`, 'success')
+    musicImportUrl.value = ''
+    await loadMusic()
+  } catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
 }
 const fmtMusicSize = n => !n ? '—' : n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
 function startRename(m) { musicEditing.value = m.id; musicName.value = m.name }
