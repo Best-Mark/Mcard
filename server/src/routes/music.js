@@ -109,12 +109,16 @@ function isAudioMagic(b) {
   return false
 }
 
-// 从页面 HTML/内联 JS 里提取音频地址候选（含 JSON 转义 / 相对路径），按出现顺序最多 8 条
+// 从页面 HTML/内联 JS 里提取音频地址候选，按出现顺序最多 8 条：
+// ① 带音频扩展名的地址（绝对/协议相对/JSON 转义/站内相对路径）
+// ② 音频语义 JSON 字段的值（musicUrl/bgm/audio/voice 等）——很多平台下发的音乐地址不带扩展名，
+//    这类候选下载后靠魔数校验把关，不是音频就跳过
 function extractAudioCandidates(html, pageUrl) {
   const found = []
   const push = raw => {
     const s = String(raw || '').replace(/\\\//g, '/').trim()
-    if (!s || found.some(x => x.raw === s) || found.length >= 8) return
+    if (!s || !/^https?:\/\/|^\//i.test(s)) return
+    if (found.some(x => x.raw === s) || found.length >= 8) return
     try {
       const href = new URL(s, pageUrl.href).href
       if (/^https?:/i.test(href)) found.push({ raw: s, href, pathname: new URL(href).pathname })
@@ -124,9 +128,12 @@ function extractAudioCandidates(html, pageUrl) {
   // https://xx、//xx 与内嵌 JSON 转义形式 https:\/\/xx（push 时统一还原成正常 URL）
   const abs = /(?:https?:)?(?:\\?\/){2,3}[^"'\s<>{}()]+?\.(?:mp3|wav|m4a|aac|ogg)(?:\?[^"'\s<>{}()]*)?/gi
   const rel = /["'](\/[^"'\s<>{}]+?\.(?:mp3|wav|m4a|aac|ogg)(?:\?[^"'\s<>{}]*)?)["']/gi
+  // 音频语义字段的 URL 值：平台把 BGM 藏在 JSON（如 {"musicUrl":"https://.../get?id=1"}）时也能抓到
+  const keyed = /"(?:music(?:Url|_url|_src)?|bgm(?:Url|_url)?|audio(?:Url|_url|_src)?|voice(?:Url|_url)?|sound(?:Url|_url)?|src|url)"\s*:\s*"((?:https?:)?\\?\/{1,2}[^"']{10,300})"/gi
   let m
   while ((m = abs.exec(html)) && found.length < 8) push(m[0])
   while ((m = rel.exec(html)) && found.length < 8) push(m[1])
+  while ((m = keyed.exec(html)) && found.length < 8) push(m[1])
   return found
 }
 
