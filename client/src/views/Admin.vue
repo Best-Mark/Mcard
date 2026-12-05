@@ -842,7 +842,8 @@ const GROUP_META = {
   map: { i: 'location', desc: '高德地图 Key（IP 定位/逆地理/地理编码），未配置时自动降级到免费 API 与城市中心坐标。' },
   oss: { i: 'cloud', desc: '对象存储：local 本地 / aliyun 阿里云 OSS / tencent 腾讯云 COS。密钥只写不读，留空沿用已保存值；项目路径前缀用于多项目共用一个 Bucket 时隔离目录。' },
   share: { i: 'share', desc: '转发到微信好友/朋友圈的素材池：标题、描述、图片每行一条，缺哪样随机补哪样。留空自动用内置文案；图片仅 jpg/png/gif 生效。' },
-  notify: { i: 'mail', desc: '站内消息文案模板：收藏/交换/查看/关注更新四类，可用变量 {actorName}（操作者）、{cardName}（名片名）、{summary}（变更摘要）。留空自动用内置文案；「有人查看」可单独关闭。' }
+  notify: { i: 'mail', desc: '站内消息文案模板：收藏/交换/查看/关注更新四类，可用变量 {actorName}（操作者）、{cardName}（名片名）、{summary}（变更摘要）。留空自动用内置文案；「有人查看」可单独关闭。' },
+  plan: { i: 'package', desc: '注册即送套餐时长等套餐运营参数；套餐条目本身在「时段套餐」页维护。' }
 }
 const OPTIONS = {
   pay_mode: [['mock', 'mock · 模拟支付'], ['wechat', 'wechat · 微信支付']],
@@ -868,7 +869,7 @@ function restoreField(f) { cfg.value[f.key] = ''; showToast('已恢复为内置�
 
 // 配置分类：11 个分组按「站点运营 / 平台接入」两类收敛，入口是左侧栏「配置中心」子菜单；
 // 服务端未来新增分组自动归入「平台接入」，不会漏显
-const OPS_GROUP_KEYS = ['site', 'legal', 'share', 'promo']
+const OPS_GROUP_KEYS = ['site', 'legal', 'share', 'promo', 'plan']
 const activeCat = ref('ops')
 const catOf = key => (OPS_GROUP_KEYS.includes(key) ? 'ops' : 'tech')
 const visibleGroups = computed(() => cfgGroups.value.filter(g => catOf(g.key) === activeCat.value))
