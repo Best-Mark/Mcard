@@ -511,7 +511,16 @@
           <div class="card panel">
             <div class="table-wrap"><table><thead><tr><th>曲目</th><th>试听</th><th>大小</th><th>来源</th><th>操作</th></tr></thead>
               <tbody><tr v-for="m in musicList" :key="m.id">
-                <td><b>{{ m.name }}</b><div class="small muted">{{ String(m.created_at || '').slice(0, 10) }}</div></td>
+                <td>
+                  <template v-if="musicEditing === m.id">
+                    <input v-model="musicName" class="input" style="height:32px;max-width:200px" maxlength="40" @keyup.enter="saveMusicName(m)" @keyup.esc="musicEditing = null" />
+                    <button class="btn btn-sm btn-primary" :disabled="musicBusy" @click="saveMusicName(m)">保存</button>
+                    <button class="btn btn-sm btn-ghost" @click="musicEditing = null">取消</button>
+                  </template>
+                  <template v-else>
+                    <b>{{ m.name }}</b><div class="small muted">{{ String(m.created_at || '').slice(0, 10) }} · <button class="mu-edit" @click="startRename(m)">改名</button></div>
+                  </template>
+                </td>
                 <td><audio controls preload="none" style="height:36px;max-width:220px" :src="m.url"></audio></td>
                 <td class="small muted">{{ fmtMusicSize(m.size) }}</td>
                 <td><span class="small muted">{{ m.built_in ? '官方内置' : '后台上传' }}</span></td>
@@ -734,8 +743,9 @@ const orders = ref([]); const users = ref([]); const cfg = ref({}); const cfgGro
 // 图片字段「显式移除」标记：只有点过「移除」的字段，保存时才允许把空值写库（其余空值服务端视为未修改，防覆盖丢失）
 const cfgRemoved = ref({})
 const promoOverview = ref({}); const withdrawals = ref([]); const wdStatus = ref('')
-// 音乐库（宣传页背景音乐）：列表 / 上传 / 试听 / 删除
+// 音乐库（宣传页背景音乐）：列表 / 上传 / 试听 / 改名 / 删除
 const musicList = ref([]); const musicBusy = ref(false); const musicInput = ref(null)
+const musicEditing = ref(null); const musicName = ref('')
 const wdChannelText = c => ({ wechat: '微信', alipay: '支付宝', bank: '银行卡' })[c] || c
 const activeGroup = ref('site'); const revealed = ref({}); const manualSecrets = ref({}); const pendingSecrets = ref({})
 const smsPhone = ref(''); const smsBusy = ref(false)
@@ -1068,6 +1078,19 @@ async function delMusic(m) {
   catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
 }
 const fmtMusicSize = n => !n ? '—' : n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
+function startRename(m) { musicEditing.value = m.id; musicName.value = m.name }
+async function saveMusicName(m) {
+  const name = musicName.value.trim()
+  if (!name) return showToast('请填写曲目名称', 'error')
+  if (musicBusy.value) return
+  musicBusy.value = true
+  try {
+    await api.put(`/api/music/${m.id}`, { name })
+    musicEditing.value = null
+    showToast('已改名', 'success')
+    await loadMusic()
+  } catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
+}
 
 onMounted(() => {
   clockTimer = setInterval(() => { now.value = new Date() }, 1000)
@@ -1691,6 +1714,8 @@ async function saveUpdateConfig() {
 .region-form .field label { font-size: 12px; }
 .region-form-actions { display: flex; gap: 8px; align-items: flex-end; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.mu-edit { border: 0; background: transparent; padding: 0; color: var(--primary, #a62b2b); font-size: 12px; cursor: pointer; }
+.mu-edit:hover { text-decoration: underline; }
 
 /* 配置中心 */
 .config-section { max-width: 1100px; }

@@ -43,9 +43,24 @@ router.post('/', adminRequired, upload.single('file'), wrap(async (req, res) => 
     const cloud = await oss.putLocalFile(req.file.path, req.file.filename)
     if (cloud) url = cloud
   } catch { /* 降级本地 URL */ }
-  const name = String(req.body.name || path.basename(req.file.originalname, path.extname(req.file.originalname)) || '背景音乐').trim().slice(0, 40) || '背景音乐'
+  // multer 按 latin1 解析 multipart 文件名，中文会乱码；重新按 utf8 解出原始文件名
+  const originalBase = (() => {
+    try { return path.basename(Buffer.from(String(req.file.originalname || ''), 'latin1').toString('utf8'), path.extname(req.file.originalname)) }
+    catch { return '' }
+  })()
+  const name = String(req.body.name || originalBase || '背景音乐').trim().slice(0, 40) || '背景音乐'
   const info = db.prepare('INSERT INTO h5_music (name, url, size, built_in) VALUES (?, ?, ?, 0)').run(name, url, req.file.size)
   ok(res, { id: info.lastInsertRowid, name, url, size: req.file.size })
+}))
+
+// 改名：管理后台可随时修正曲目名称（url 不变，已选用该曲的宣传页不受影响）
+router.put('/:id', adminRequired, wrap((req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 40)
+  if (!name) return fail(res, 400, '请填写曲目名称')
+  const row = db.prepare('SELECT id FROM h5_music WHERE id = ?').get(req.params.id)
+  if (!row) return fail(res, 404, '曲目不存在')
+  db.prepare('UPDATE h5_music SET name = ? WHERE id = ?').run(name, row.id)
+  ok(res, { id: row.id, name })
 }))
 
 router.delete('/:id', adminRequired, wrap(async (req, res) => {
