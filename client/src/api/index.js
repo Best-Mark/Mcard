@@ -6,10 +6,11 @@ const api = axios.create({ baseURL: '', timeout: 20000 })
 let redirecting = false
 api.interceptors.request.use(cfg => {
   // 后台接口不只有 /api/admin 前缀：行政区划管理 /api/geo/admin/*、后台标记支付
-  // /api/orders/:id/mark-paid 也走后台鉴权，必须用 mcard_admin_token。
-  // 否则会误带 C 端 mcard_token（role=user）→ 403「需要管理权限」。
+  // /api/orders/:id/mark-paid、音乐库写操作 /api/music（POST/DELETE）也走后台鉴权，
+  // 必须用 mcard_admin_token。否则会误带 C 端 mcard_token（role=user）→ 403「需要管理权限」。
+  // GET /api/music（列表）匿名可读，带哪个 token 都不影响。
   const url = cfg.url || ''
-  const adminPath = url.startsWith('/api/admin') || url.startsWith('/api/geo/admin/') || /^\/api\/orders\/[^/]+\/mark-paid$/.test(url)
+  const adminPath = url.startsWith('/api/admin') || url.startsWith('/api/geo/admin/') || url.startsWith('/api/music') || /^\/api\/orders\/[^/]+\/mark-paid$/.test(url)
   let token = adminPath ? localStorage.getItem('mcard_admin_token') : localStorage.getItem('mcard_token')
   // 后台接口：管理面板未登录但会员侧是管理员时，会员 token 同样有后台权限
   // （服务端 adminRequired 就是校验用户角色），回落会员 token——
