@@ -500,6 +500,27 @@
         <ImageCropper v-model="cropperShow" title="修改站点 LOGO" :output-size="512" @confirm="onImageCropped" />
 
         <!-- 版本更新 -->
+        <!-- 音乐库：宣传页背景音乐，后台上传管理、C 端编辑器整页选用 -->
+        <section v-if="tab === 'music'">
+          <div class="panel-head stand-alone">
+            <h2>音乐库</h2><span class="small muted">宣传页背景音乐 · 共 {{ musicList.length }} 首</span>
+            <div class="spacer"></div>
+            <button class="btn btn-primary btn-sm" :disabled="musicBusy" @click="musicInput?.click()">{{ musicBusy ? '上传中…' : '+ 上传音乐' }}</button>
+            <input ref="musicInput" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" style="display:none" @change="uploadMusic" />
+          </div>
+          <div class="card panel">
+            <div class="table-wrap"><table><thead><tr><th>曲目</th><th>试听</th><th>大小</th><th>来源</th><th>操作</th></tr></thead>
+              <tbody><tr v-for="m in musicList" :key="m.id">
+                <td><b>{{ m.name }}</b><div class="small muted">{{ String(m.created_at || '').slice(0, 10) }}</div></td>
+                <td><audio controls preload="none" style="height:36px;max-width:220px" :src="m.url"></audio></td>
+                <td class="small muted">{{ fmtMusicSize(m.size) }}</td>
+                <td><span class="small muted">{{ m.built_in ? '官方内置' : '后台上传' }}</span></td>
+                <td><button class="btn btn-sm btn-danger" :disabled="musicBusy" @click="delMusic(m)">删除</button></td>
+              </tr></tbody></table></div>
+            <div v-if="!musicList.length" class="empty">还没有曲目，点击右上角上传</div>
+          </div>
+        </section>
+
         <section v-if="tab === 'update'">
           <div class="panel-head stand-alone"><h2>版本更新</h2><span class="small muted">检查版本 · 自动更新 · 服务管理</span></div>
 
@@ -687,7 +708,8 @@ const ICONS = {
   wechat: ['M9 4C5.1 4 2 6.5 2 9.6c0 1.8 1 3.5 2.6 4.6L4 17l2.6-1.3c.8.2 1.6.4 2.4.4h.4a5 5 0 0 1-.2-1.3c0-3 3-5.5 6.7-5.5h.5C15.6 6.3 12.6 4 9 4ZM6.5 8.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Zm4.6 0a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Z', 'M22 13.7c0-2.5-2.5-4.6-5.6-4.6s-5.6 2-5.6 4.6 2.5 4.6 5.6 4.6c.7 0 1.3-.1 1.9-.3l1.8.9-.5-1.6c1.5-.9 2.4-2.1 2.4-3.6Zm-7.5-1.2a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4Zm3.7 0a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4Z'],
   yuan: ['M12 2v20', 'M17 6H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6'],
   location: ['M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z', 'M12 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
-  cloud: ['M18 10h-1.3A7 7 0 1 0 6 16.7V18a2 2 0 0 0 2 2h10a4 4 0 0 0 0-10z']
+  cloud: ['M18 10h-1.3A7 7 0 1 0 6 16.7V18a2 2 0 0 0 2 2h10a4 4 0 0 0 0-10z'],
+  music: ['M9 18V5l12-2v13', 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', 'M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z']
 }
 const ic = n => ICONS[n] || ICONS.overview
 
@@ -695,6 +717,7 @@ const menus = [
   { k: 'overview', t: '数据概览', i: 'overview', group: 'main' }, { k: 'packages', t: '时段套餐', i: 'package', group: 'main' },
   { k: 'cards', t: '名片管理', i: 'card', group: 'main' }, { k: 'orders', t: '订单管理', i: 'order', group: 'main' },
   { k: 'users', t: '用户管理', i: 'users', group: 'main' }, { k: 'promo', t: '推广管理', i: 'promo', group: 'main' },
+  { k: 'music', t: '音乐库', i: 'music', group: 'main' },
   { k: 'config', t: '配置中心', i: 'config', group: 'sys' },
   { k: 'config-ops', t: '站点运营', i: 'ops', group: 'sys', cfgCat: 'ops' },
   { k: 'config-tech', t: '平台接入', i: 'tech', group: 'sys', cfgCat: 'tech' },
@@ -711,6 +734,8 @@ const orders = ref([]); const users = ref([]); const cfg = ref({}); const cfgGro
 // 图片字段「显式移除」标记：只有点过「移除」的字段，保存时才允许把空值写库（其余空值服务端视为未修改，防覆盖丢失）
 const cfgRemoved = ref({})
 const promoOverview = ref({}); const withdrawals = ref([]); const wdStatus = ref('')
+// 音乐库（宣传页背景音乐）：列表 / 上传 / 试听 / 删除
+const musicList = ref([]); const musicBusy = ref(false); const musicInput = ref(null)
 const wdChannelText = c => ({ wechat: '微信', alipay: '支付宝', bank: '银行卡' })[c] || c
 const activeGroup = ref('site'); const revealed = ref({}); const manualSecrets = ref({}); const pendingSecrets = ref({})
 const smsPhone = ref(''); const smsBusy = ref(false)
@@ -998,6 +1023,7 @@ async function loadTab(k) {
     if (k === 'orders') await loadOrders()
     if (k === 'users') users.value = (await api.get('/api/admin/users')).data.data
     if (k === 'promo') { promoOverview.value = (await api.get('/api/admin/promo/overview')).data.data; await loadWithdrawals() }
+    if (k === 'music') musicList.value = (await api.get('/api/music')).data.data
     if (k === 'config') {
       const d = (await api.get('/api/admin/config')).data.data
       cfg.value = d.values || {}
@@ -1017,6 +1043,31 @@ async function loadTab(k) {
 }
 async function loadCards() { cards.value = (await api.get('/api/admin/cards', { params: { q: cardQ.value, status: cardStatus.value } })).data.data }
 async function loadOrders() { orders.value = (await api.get('/api/admin/orders', { params: { status: orderStatus.value } })).data.data }
+
+// ---- 音乐库（宣传页背景音乐）----
+async function loadMusic() { musicList.value = (await api.get('/api/music')).data.data }
+async function uploadMusic(e) {
+  const file = e.target.files?.[0]
+  e.target.value = '' // 同一个文件也允许重选
+  if (!file || musicBusy.value) return
+  if (file.size > 10 * 1024 * 1024) return showToast('音频最大 10MB', 'error')
+  musicBusy.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    await api.post('/api/music', fd)
+    showToast('已上传，宣传页编辑器立即可选', 'success')
+    await loadMusic()
+  } catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
+}
+async function delMusic(m) {
+  if (musicBusy.value) return
+  if (!window.confirm(`删除曲目「${m.name}」？已选用它的宣传页将不再播放音乐。`)) return
+  musicBusy.value = true
+  try { await api.delete(`/api/music/${m.id}`); showToast('已删除', 'success'); await loadMusic() }
+  catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
+}
+const fmtMusicSize = n => !n ? '—' : n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
 
 onMounted(() => {
   clockTimer = setInterval(() => { now.value = new Date() }, 1000)

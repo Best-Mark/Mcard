@@ -112,7 +112,7 @@
               <span class="he-grp">本页</span>
               <button class="he-chip" @click="openBg">◧ 页面背景</button>
               <span class="he-grp">背景音乐</span>
-              <BottomSelect :model-value="musicModel" :options="MUSIC_PRESETS" title="背景音乐（整套宣传页同一首）" @update:modelValue="onMusicPick" />
+              <BottomSelect :model-value="musicModel" :options="musicOptions" title="背景音乐（整套宣传页同一首）" @update:modelValue="onMusicPick" />
               <span class="he-grp">整页模板</span>
               <button class="he-chip" @click="openTpls">套用官方模板…</button>
               <span class="he-grp">整页动效</span>
@@ -493,7 +493,8 @@ const TRANSITION_OPTS = [
   { value: 'auto', label: '智能（推荐）' },
   { value: 'slide', label: '滑动翻页' }, { value: 'fade', label: '淡入淡出' }, { value: 'flip', label: '翻页动效' }
 ]
-// 常用背景音乐（2026-11-28 用户要求扩充并重制）：站内自产免版权合成曲，循环无缝；选中的直接当 block.url
+// 背景音乐选曲（2026-12-05）：列表来自后台「音乐库」（/api/music，后台上传管理），
+// 内置 8 首作为拉取失败/空列表时的兜底；选中的直接当 block.url，「不用音乐」恒在末项。
 const MUSIC_PRESETS = [
   { value: '/music/bgm-calm.wav', label: '悠扬舒缓' },
   { value: '/music/bgm-soothe.wav', label: '空灵舒缓' },
@@ -505,6 +506,14 @@ const MUSIC_PRESETS = [
   { value: '/music/bgm-fresh.wav', label: '轻快活力' },
   { value: '', label: '不用音乐' }
 ]
+const musicOptions = ref([...MUSIC_PRESETS])
+async function loadMusicOptions() {
+  try {
+    const { data } = await api.get('/api/music')
+    const list = (data?.data || []).map(m => ({ value: m.url, label: m.name }))
+    if (list.length) musicOptions.value = [...list, { value: '', label: '不用音乐' }]
+  } catch { /* 兜底用内置曲 */ }
+}
 // 入场动效选项（'' = 智能默认，与渲染层 animOf 的类型默认一致；none = 关闭）
 const ANIM_OPTS = [
   { value: '', label: '默认（智能）' }, { value: 'none', label: '无动效' }, { value: 'up', label: '向上浮入' },
@@ -552,7 +561,7 @@ const pageMusic = computed(() => {
 })
 const musicModel = computed(() => {
   const u = pageMusic.value?.url || ''
-  return MUSIC_PRESETS.some(p => p.value === u) ? u : ''
+  return musicOptions.value.some(p => p.value === u) ? u : ''
 })
 function onMusicPick(v) {
   // 跨页收集全部 music 元素（历史数据/误操作可能多页各挂一个）
@@ -1054,6 +1063,7 @@ function confirmApplyTpl() {
 }
 
 onMounted(async () => {
+  loadMusicOptions() // 音乐库列表与主流程无关，失败静默走内置兜底
   try {
     const { data } = await api.get(`/api/h5/${route.params.id}`)
     page.value = data.data.page

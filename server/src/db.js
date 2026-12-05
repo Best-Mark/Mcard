@@ -312,6 +312,16 @@ CREATE TABLE IF NOT EXISTS user_assets (
 );
 CREATE INDEX IF NOT EXISTS idx_user_assets_user ON user_assets(user_id, created_at);
 
+-- 宣传页背景音乐库：管理后台上传管理，C 端编辑器整页选用（URL 唯一；官方内置曲目也入表统一管理）。
+CREATE TABLE IF NOT EXISTS h5_music (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL UNIQUE,
+  size INTEGER NOT NULL DEFAULT 0,
+  built_in INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- 推广佣金流水：首单奖 + 被邀请人每笔消费的返佣，逐笔留痕（唯一真相源）。
 -- promoter_id=拿佣金的人；invitee_id=带来收益的下线用户；order_id=对应订单。
 -- type: first_order=首次开通套餐的百分比奖（一生一次）；order=每单返佣（可叠加）；register=旧固定注册奖（仅历史展示，不再新发）。
@@ -448,6 +458,19 @@ if (!seeded('h5_card_linked_backfill_v1')) {
   db.transaction(() => {
     db.prepare("UPDATE h5_pages SET card_linked = 1 WHERE status = 'published'").run()
     insertSeedFlag.run('h5_card_linked_backfill_v1', '1')
+  })()
+}
+
+// 音乐库种子（2026-12-05）：8 首官方内置免版权曲入表，后台音乐库与 C 端编辑器统一从这里取。
+// 标记键只种一次：管理员删掉内置曲后重启不会「复活」。
+if (!seeded('h5_music_seed_v1')) {
+  db.transaction(() => {
+    const ins = db.prepare('INSERT OR IGNORE INTO h5_music (name, url, size, built_in) VALUES (?, ?, 0, 1)')
+    for (const t of [
+      ['悠扬舒缓', '/music/bgm-calm.wav'], ['空灵舒缓', '/music/bgm-soothe.wav'], ['禅意古风', '/music/bgm-zen.wav'], ['浪漫柔美', '/music/bgm-romantic.wav'],
+      ['清亮明快', '/music/bgm-light.wav'], ['温暖治愈', '/music/bgm-warm.wav'], ['沉稳大气', '/music/bgm-business.wav'], ['轻快活力', '/music/bgm-fresh.wav']
+    ]) ins.run(t[0], t[1])
+    insertSeedFlag.run('h5_music_seed_v1', '1')
   })()
 }
 
