@@ -505,8 +505,7 @@
           <div class="panel-head stand-alone">
             <h2>音乐库</h2><span class="small muted">宣传页背景音乐 · 共 {{ musicList.length }} 首</span>
             <div class="spacer"></div>
-            <input v-model="musicImportUrl" class="input" style="height:32px;width:min(300px,40vw)" placeholder="粘贴音频直链或易启秀/MAKA 页面链接" @keyup.enter="importMusic" />
-            <button class="btn btn-sm" :disabled="musicBusy || !musicImportUrl.trim()" @click="importMusic">{{ musicBusy ? '处理中…' : '链接导入' }}</button>
+            <button class="btn btn-sm" :disabled="musicBusy" @click="openMusicImport">链接导入</button>
             <button class="btn btn-primary btn-sm" :disabled="musicBusy" @click="musicInput?.click()">{{ musicBusy ? '上传中…' : '+ 上传音乐' }}</button>
             <input ref="musicInput" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/*" style="display:none" @change="uploadMusic" />
           </div>
@@ -657,6 +656,31 @@
         </div>
       </div>
     </div>
+    <!-- 链接导入音乐：弹窗两步式（提取临时预览试听 → 满意再入库），不把输入框常驻在列表页头 -->
+    <div v-if="musicImportModal" class="modal-mask" @click.self="musicImportModal = false">
+      <div class="modal">
+        <h3>链接导入音乐</h3>
+        <div class="field">
+          <label>音频直链或易启秀 / MAKA 作品链接</label>
+          <div style="display:flex;gap:8px">
+            <input v-model="musicImportUrl" class="input" placeholder="https://..." @keyup.enter="analyzeMusic" />
+            <button class="btn btn-primary" style="white-space:nowrap" :disabled="musicImportBusy || !musicImportUrl.trim()" @click="analyzeMusic">{{ musicImportBusy ? '提取中…' : '提取试听' }}</button>
+          </div>
+          <div class="small muted">提取到的只是临时预览（10 分钟内有效），试听满意再入库；平台改版可能提取失败，可改用音频直链或本地上传</div>
+        </div>
+        <div v-for="it in musicImportItems" :key="it.sid" class="mi-item">
+          <audio controls preload="metadata" style="width:100%;height:36px" :src="`/api/music/import/stream/${it.sid}`"></audio>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input v-model="musicImportNames[it.sid]" class="input" maxlength="40" placeholder="曲目名称" @keyup.enter="saveImportedMusic(it.sid)" />
+            <button class="btn btn-primary" style="white-space:nowrap" :disabled="musicImportBusy" @click="saveImportedMusic(it.sid)">入库</button>
+          </div>
+          <div class="small muted">{{ fmtMusicSize(it.size) }}</div>
+        </div>
+        <div class="btn-row" style="justify-content:flex-end;margin-top:12px">
+          <button class="btn btn-ghost" @click="musicImportModal = false">关闭</button>
+        </div>
+      </div>
+    </div>
     <!-- 代编辑用户名片（2026-11-30）：编辑能力只出现在后台自己的界面里，绝不铺到公开名片页
          （公开页对任何人都渲染访客视图——管理员看到别人的名片带编辑项会被理解为权限越界）。
          保存走 PUT /api/admin/cards/:id，服务端复用 /mine 同一套字段白名单与校验。 -->
@@ -748,7 +772,7 @@ const promoOverview = ref({}); const withdrawals = ref([]); const wdStatus = ref
 // 音乐库（宣传页背景音乐）：列表 / 上传 / 链接导入 / 试听 / 改名 / 删除
 const musicList = ref([]); const musicBusy = ref(false); const musicInput = ref(null)
 const musicEditing = ref(null); const musicName = ref('')
-const musicImportUrl = ref('')
+const musicImportModal = ref(false)
 const wdChannelText = c => ({ wechat: '微信', alipay: '支付宝', bank: '银行卡' })[c] || c
 const activeGroup = ref('site'); const revealed = ref({}); const manualSecrets = ref({}); const pendingSecrets = ref({})
 const smsPhone = ref(''); const smsBusy = ref(false)
@@ -1081,17 +1105,34 @@ async function delMusic(m) {
   try { await api.delete(`/api/music/${m.id}`); showToast('已删除', 'success'); await loadMusic() }
   catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
 }
-// 链接导入：音频直链直接转存；易启秀/MAKA 页面由服务端抓取提取（尽力而为，失败 toast 说明原因）
-async function importMusic() {
+// 链接导入：弹窗两步式——先提取临时预览试听，满意再入库；直链与易启秀/MAKA 作品链接都支持
+const musicImportUrl = ref(''); const musicImportBusy = ref(false); const musicImportItems = ref([]); const musicImportNames = ref({})
+function openMusicImport() {
+  musicImportModal.value = true
+  musicImportUrl.value = ''; musicImportItems.value = []; musicImportNames.value = {}
+}
+async function analyzeMusic() {
   const url = musicImportUrl.value.trim()
-  if (!url || musicBusy.value) return
-  musicBusy.value = true
+  if (!url || musicImportBusy.value) return
+  musicImportBusy.value = true
   try {
-    const { data } = await api.post('/api/music/import', { url }, { timeout: 60000 })
-    showToast(`已导入「${data.data.name}」`, 'success')
-    musicImportUrl.value = ''
+    const { data } = await api.post('/api/music/import/preview', { url }, { timeout: 60000 })
+    musicImportItems.value = data.data.items || []
+    const names = {}
+    for (const it of musicImportItems.value) names[it.sid] = it.name
+    musicImportNames.value = names
+  } catch (err) { showToast(err.message, 'error') } finally { musicImportBusy.value = false }
+}
+async function saveImportedMusic(sid) {
+  if (musicImportBusy.value) return
+  musicImportBusy.value = true
+  try {
+    const { data } = await api.post('/api/music/import/save', { sid, name: musicImportNames.value[sid] || '' })
+    showToast(`已入库「${data.data.name}」`, 'success')
+    musicImportItems.value = musicImportItems.value.filter(x => x.sid !== sid)
+    if (!musicImportItems.value.length) musicImportModal.value = false
     await loadMusic()
-  } catch (err) { showToast(err.message, 'error') } finally { musicBusy.value = false }
+  } catch (err) { showToast(err.message, 'error') } finally { musicImportBusy.value = false }
 }
 const fmtMusicSize = n => !n ? '—' : n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
 function startRename(m) { musicEditing.value = m.id; musicName.value = m.name }
@@ -1732,6 +1773,8 @@ async function saveUpdateConfig() {
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .mu-edit { border: 0; background: transparent; padding: 0; color: var(--primary, #a62b2b); font-size: 12px; cursor: pointer; }
 .mu-edit:hover { text-decoration: underline; }
+.mi-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, #f3f5f9); }
+.mi-item audio { width: 100%; height: 32px; margin-top: 8px; }
 
 /* 配置中心 */
 .config-section { max-width: 1100px; }
